@@ -57,14 +57,6 @@ app/src/main/java/com/example/carchat/
 - 联网搜索：`tools: [{ type: "web_search" }]`
 - **不要切换到 `/chat/completions` 端点 — 用户指定使用 Responses API**
 
-## 已知待修
-
-1. 图片/文件输入按钮未接入 FilePickerHelper
-2. 发送前无 API Key 校验
-3. resendLastMessage() 发送空字符串
-4. 首次启动不自动创建会话
-5. Toolbar 导航图标使用 overflow 而非 hamburger
-
 ## 可用 MCP 工具
 
 本会话已加载 `ark-docs-mcp`，提供以下能力：
