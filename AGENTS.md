@@ -4,6 +4,13 @@
 
 MVP 已实现，52 个 Java/XML 文件。
 
+## 编译验证规则
+
+- **每次提交前或功能完成后**，必须运行 `.\gradlew.bat compileDebugJavaWithJavac` 验证编译通过。
+- 不要求单元测试通过，只要求 **Java 编译成功**。
+- 若编译失败，修复代码后再提交，不得提交无法编译的代码。
+- 无 Android SDK 时，尝试 `sdkmanager "platforms;android-33"` 或使用 `--stacktrace` 诊断。
+
 ## 项目概要
 
 Android 12 车机对话助手，MVVM + Hilt + Room + OkHttp SSE，调用火山引擎 Ark Responses API（模型 `doubao-seed-2-0-mini-260428`）。
