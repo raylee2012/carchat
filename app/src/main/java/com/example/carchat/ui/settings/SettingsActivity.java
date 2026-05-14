@@ -1,0 +1,74 @@
+package com.example.carchat.ui.settings;
+
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.carchat.R;
+import com.example.carchat.data.local.ApiKeyManager;
+import com.example.carchat.data.remote.ArkApiService;
+
+import javax.inject.Inject;
+
+import dagger.hilt.android.AndroidEntryPoint;
+
+@AndroidEntryPoint
+public class SettingsActivity extends AppCompatActivity {
+
+    @Inject
+    ArkApiService arkApiService;
+
+    private EditText apiKeyInput;
+    private TextView statusText;
+    private Button btnSave;
+    private Button btnClear;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_settings);
+
+        apiKeyInput = findViewById(R.id.apiKeyInput);
+        statusText = findViewById(R.id.statusText);
+        btnSave = findViewById(R.id.btnSave);
+        btnClear = findViewById(R.id.btnClear);
+
+        String currentKey = ApiKeyManager.getApiKey(this);
+        if (!currentKey.isEmpty()) {
+            apiKeyInput.setText(currentKey);
+            statusText.setText("当前密钥已设置（" + maskKey(currentKey) + "）");
+            statusText.setTextColor(getColor(android.R.color.holo_green_dark));
+        } else {
+            statusText.setText("尚未设置 API Key");
+            statusText.setTextColor(getColor(android.R.color.darker_gray));
+        }
+
+        btnSave.setOnClickListener(v -> {
+            String key = apiKeyInput.getText().toString().trim();
+            if (key.isEmpty()) {
+                apiKeyInput.setError("密钥不能为空");
+                return;
+            }
+            ApiKeyManager.saveApiKey(this, key);
+            arkApiService.setApiKey(key);
+            statusText.setText("密钥已保存（" + maskKey(key) + "）");
+            statusText.setTextColor(getColor(android.R.color.holo_green_dark));
+        });
+
+        btnClear.setOnClickListener(v -> {
+            ApiKeyManager.saveApiKey(this, "");
+            arkApiService.setApiKey("");
+            apiKeyInput.setText("");
+            statusText.setText("密钥已清除");
+            statusText.setTextColor(getColor(android.R.color.darker_gray));
+        });
+    }
+
+    private String maskKey(String key) {
+        if (key.length() <= 8) return "****";
+        return key.substring(0, 4) + "****" + key.substring(key.length() - 4);
+    }
+}

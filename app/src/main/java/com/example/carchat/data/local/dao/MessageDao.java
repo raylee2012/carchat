@@ -1,0 +1,24 @@
+package com.example.carchat.data.local.dao;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.*;
+import com.example.carchat.data.local.entity.MessageEntity;
+import java.util.List;
+
+@Dao
+public interface MessageDao {
+    @Query("SELECT * FROM messages WHERE sessionId = :sessionId ORDER BY createdAt ASC")
+    LiveData<List<MessageEntity>> getMessagesBySessionId(String sessionId);
+
+    @Query("SELECT * FROM messages WHERE sessionId = :sessionId ORDER BY createdAt ASC")
+    List<MessageEntity> getMessagesBySessionIdSync(String sessionId);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertMessage(MessageEntity message);
+
+    @Query("DELETE FROM messages WHERE sessionId = :sessionId")
+    void deleteMessagesBySessionId(String sessionId);
+
+    @Query("SELECT COUNT(*) FROM messages WHERE sessionId = :sessionId")
+    LiveData<Integer> getMessageCount(String sessionId);
+}

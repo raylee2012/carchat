@@ -1,0 +1,136 @@
+package com.example.carchat.data.repository;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Transformations;
+
+import com.example.carchat.data.local.dao.MessageDao;
+import com.example.carchat.data.local.dao.SessionDao;
+import com.example.carchat.data.local.entity.MessageEntity;
+import com.example.carchat.data.local.entity.SessionEntity;
+import com.example.carchat.data.remote.ArkApiService;
+import com.example.carchat.data.remote.dto.ChatRequest;
+import com.example.carchat.domain.model.Message;
+import com.example.carchat.domain.usecase.SendMessageUseCase;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import android.os.Handler;
+import android.os.Looper;
+
+public class ChatRepository {
+    private final MessageDao messageDao;
+    private final SessionDao sessionDao;
+    private final ArkApiService apiService;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    public ChatRepository(MessageDao messageDao, SessionDao sessionDao,
+                          ArkApiService apiService) {
+        this.messageDao = messageDao;
+        this.sessionDao = sessionDao;
+        this.apiService = apiService;
+    }
+
+    public LiveData<List<Message>> getMessages(String sessionId) {
+        return Transformations.map(
+            messageDao.getMessagesBySessionId(sessionId),
+            entities -> {
+                List<Message> messages = new ArrayList<>();
+                for (MessageEntity e : entities) {
+                    messages.add(new Message(
+                        e.getId(), e.getSessionId(), e.getRole(),
+                        e.getContentType(), e.getContent(),
+                        e.getFileUrl(), e.getCreatedAt()
+                    ));
+                }
+                return messages;
+            }
+        );
+    }
+
+    public void sendMessage(String sessionId, String userText,
+                            boolean webSearch, SendMessageUseCase.SendCallback callback) {
+        executor.execute(() -> {
+            // 1. Ensure session exists
+            if (sessionDao.getSessionByIdSync(sessionId) == null) {
+                SessionEntity se = new SessionEntity(truncateTitle(userText));
+                se.setId(sessionId);
+                sessionDao.insertSession(se);
+            }
+
+            // 2. Save user message locally
+            MessageEntity userMsg = new MessageEntity(
+                sessionId, "user", "text", userText, null);
+            messageDao.insertMessage(userMsg);
+
+            // 3. Build API request with full conversation history
+            List<MessageEntity> history = messageDao.getMessagesBySessionIdSync(sessionId);
+            List<Map<String, Object>> inputList = new ArrayList<>();
+            for (MessageEntity msg : history) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("role", msg.getRole());
+                if ("user".equals(msg.getRole())) {
+                    item.put("content", msg.getContent());
+                } else if ("assistant".equals(msg.getRole()) && msg.getContent() != null
+                        && !msg.getContent().isEmpty()) {
+                    item.put("content", msg.getContent());
+                }
+                inputList.add(item);
+            }
+
+            ChatRequest request = new ChatRequest(
+                "doubao-seed-2-0-mini-260428",
+                inputList, webSearch, true
+            );
+
+            // 4. Create placeholder assistant message
+            MessageEntity assistantMsg = new MessageEntity(
+                sessionId, "assistant", "text", "", null);
+            messageDao.insertMessage(assistantMsg);
+
+            // 5. Stream API response
+            final StringBuilder fullContent = new StringBuilder();
+            apiService.streamChat(request, new ArkApiService.StreamCallback() {
+                @Override
+                public void onStreamContent(String delta) {
+                    fullContent.append(delta);
+                    mainHandler.post(() -> callback.onStreamContent(delta));
+                }
+
+                @Override
+                public void onComplete() {
+                    MessageEntity updated = new MessageEntity();
+                    updated.setId(assistantMsg.getId());
+                    updated.setSessionId(sessionId);
+                    updated.setRole("assistant");
+                    updated.setContentType("text");
+                    updated.setContent(fullContent.toString());
+                    updated.setFileUrl(null);
+                    updated.setCreatedAt(assistantMsg.getCreatedAt());
+                    messageDao.insertMessage(updated);
+
+                    // Update session title from first user message if title is empty
+                    Message domainMsg = new Message(
+                        assistantMsg.getId(), sessionId, "assistant", "text",
+                        fullContent.toString(), null, assistantMsg.getCreatedAt());
+                    mainHandler.post(() -> callback.onComplete(domainMsg));
+                }
+
+                @Override
+                public void onError(String error) {
+                    mainHandler.post(() -> callback.onError(error));
+                }
+            });
+        });
+    }
+
+    private String truncateTitle(String text) {
+        if (text == null) return "新对话";
+        return text.length() > 20 ? text.substring(0, 20) + "..." : text;
+    }
+}

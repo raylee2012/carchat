@@ -1,0 +1,235 @@
+package com.example.carchat.ui.chat;
+
+import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import androidx.arch.core.executor.ArchTaskExecutor;
+import androidx.arch.core.executor.TaskExecutor;
+
+import com.example.carchat.domain.model.Message;
+import com.example.carchat.domain.usecase.DeleteSessionUseCase;
+import com.example.carchat.domain.usecase.GetSessionsUseCase;
+import com.example.carchat.domain.usecase.SendMessageUseCase;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.util.List;
+
+public class ChatViewModelTest {
+
+    @Mock
+    private SendMessageUseCase sendMessageUseCase;
+    @Mock
+    private GetSessionsUseCase getSessionsUseCase;
+    @Mock
+    private DeleteSessionUseCase deleteSessionUseCase;
+    @Captor
+    private ArgumentCaptor<SendMessageUseCase.SendCallback> callbackCaptor;
+
+    private ChatViewModel viewModel;
+
+    @Before
+    public void setup() {
+        MockitoAnnotations.openMocks(this);
+
+        // Make LiveData work synchronously in tests
+        ArchTaskExecutor.getInstance().setDelegate(new TaskExecutor() {
+            @Override
+            public void executeOnDiskIO(Runnable runnable) {
+                runnable.run();
+            }
+
+            @Override
+            public void postToMainThread(Runnable runnable) {
+                runnable.run();
+            }
+
+            @Override
+            public boolean isMainThread() {
+                return true;
+            }
+        });
+
+        viewModel = new ChatViewModel(sendMessageUseCase, getSessionsUseCase, deleteSessionUseCase);
+    }
+
+    @After
+    public void tearDown() {
+        ArchTaskExecutor.getInstance().setDelegate(null);
+    }
+
+    @Test
+    public void initialLoadingState_isFalse() {
+        assertFalse(viewModel.getIsLoading().getValue());
+    }
+
+    @Test
+    public void initialErrorState_isNull() {
+        assertNull(viewModel.getError().getValue());
+    }
+
+    @Test
+    public void webSearchEnabled_byDefault() {
+        assertTrue(viewModel.isWebSearchEnabled());
+    }
+
+    @Test
+    public void setWebSearchEnabled_togglesValue() {
+        viewModel.setWebSearchEnabled(false);
+        assertFalse(viewModel.isWebSearchEnabled());
+
+        viewModel.setWebSearchEnabled(true);
+        assertTrue(viewModel.isWebSearchEnabled());
+    }
+
+    @Test
+    public void sendText_withoutSessionId_doesNothing() {
+        viewModel.sendText("hello");
+        verify(sendMessageUseCase, never()).execute(anyString(), anyString(), anyBoolean(), any());
+    }
+
+    @Test
+    public void sendText_withEmptyText_doesNothing() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("");
+        viewModel.sendText("   ");
+        viewModel.sendText(null);
+        verify(sendMessageUseCase, never()).execute(anyString(), anyString(), anyBoolean(), any());
+    }
+
+    @Test
+    public void sendText_updatesLoadingState() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("hello");
+        assertTrue(viewModel.getIsLoading().getValue());
+    }
+
+    @Test
+    public void sendText_addsUserMessageToList() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Hello world");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(2, messages.size()); // user message + placeholder
+
+        Message userMsg = messages.get(0);
+        assertEquals("user", userMsg.getRole());
+        assertEquals("Hello world", userMsg.getContent());
+    }
+
+    @Test
+    public void sendText_addsAssistantPlaceholder() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Hi");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(2, messages.size());
+
+        Message placeholder = messages.get(1);
+        assertEquals("assistant", placeholder.getRole());
+        assertTrue(placeholder.isStreaming());
+    }
+
+    @Test
+    public void onStreamContent_appendsToAssistantMessage() throws InterruptedException {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Hello");
+
+        // Capture the callback
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("Hello"), eq(true), callbackCaptor.capture());
+
+        SendMessageUseCase.SendCallback callback = callbackCaptor.getValue();
+
+        // Simulate streaming chunks
+        callback.onStreamContent("Hello");
+        callback.onStreamContent(" world");
+        callback.onStreamContent("!");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        Message assistantMsg = messages.get(1);
+        assertEquals("Hello world!", assistantMsg.getContent());
+    }
+
+    @Test
+    public void onComplete_replacesPlaceholderWithFinalMessage() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Hi");
+
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("Hi"), eq(true), callbackCaptor.capture());
+
+        Message finalMsg = new Message(
+            viewModel.getMessages().getValue().get(1).getId(),
+            "session-1", "assistant", "text",
+            "Final response", null, System.currentTimeMillis()
+        );
+
+        callbackCaptor.getValue().onComplete(finalMsg);
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals("Final response", messages.get(1).getContent());
+        assertFalse(messages.get(1).isStreaming());
+        assertFalse(viewModel.getIsLoading().getValue());
+    }
+
+    @Test
+    public void onError_updatesErrorState() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Hi");
+
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("Hi"), eq(true), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onError("Network error");
+
+        assertEquals("Network error", viewModel.getError().getValue());
+        assertFalse(viewModel.getIsLoading().getValue());
+    }
+
+    @Test
+    public void clearError_resetsErrorState() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Hi");
+
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("Hi"), eq(true), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onError("Error");
+        assertNotNull(viewModel.getError().getValue());
+
+        viewModel.clearError();
+        assertNull(viewModel.getError().getValue());
+    }
+
+    @Test
+    public void setWebSearchEnabled_affectsStreamingRequest() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.setWebSearchEnabled(false);
+        viewModel.sendText("No search");
+
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("No search"), eq(false), any());
+    }
+
+    @Test
+    public void multipleSendText_callsIgnoredWhileLoading() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("First");
+        viewModel.sendText("Second"); // Should be ignored while loading
+
+        verify(sendMessageUseCase, times(1))
+            .execute(anyString(), anyString(), anyBoolean(), any());
+    }
+}
