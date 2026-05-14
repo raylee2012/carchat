@@ -2,11 +2,68 @@
 
 ## 状态
 
-当前仓库为空，尚未初始化。
+MVP 已实现，52 个 Java/XML 文件。
 
-## 项目方向
+## 项目概要
 
-从仓库名和上下文推断，本项目与字节跳动 **豆包 (Doubao)** / 火山引擎 **Ark** 平台相关。
+Android 12 车机对话助手，MVVM + Hilt + Room + OkHttp SSE，调用火山引擎 Ark Responses API（模型 `doubao-seed-2-0-mini-260428`）。
+
+## 技术栈
+
+| 组件 | 选择 |
+|---|---|
+| 语言 | Java |
+| 架构 | MVVM + Repository + UseCase |
+| UI | XML + ViewBinding |
+| 数据库 | Room |
+| 网络 | OkHttp + SSE（Responses API） |
+| 图片 | Glide |
+| Markdown | Markwon |
+| DI | Hilt |
+| 导航 | Navigation Component + DrawerLayout |
+| 加密 | EncryptedSharedPreferences |
+
+## 项目结构
+
+```
+app/src/main/java/com/example/carchat/
+├── CarChatApp.java              # @HiltAndroidApp
+├── data/
+│   ├── local/
+│   │   ├── ApiKeyManager.java   # EncryptedSharedPreferences
+│   │   ├── AppDatabase.java     # Room singleton
+│   │   ├── dao/  (SessionDao, MessageDao)
+│   │   └── entity/ (SessionEntity, MessageEntity)
+│   ├── remote/
+│   │   ├── ArkApiService.java   # OkHttp SSE → /api/v3/responses
+│   │   └── dto/ (ChatRequest, ChatResponse)
+│   └── repository/ (ChatRepository, SessionRepository)
+├── domain/
+│   ├── model/ (Message, Session, FileInput)
+│   └── usecase/ (SendMessage, GetSessions, DeleteSession + impl)
+├── di/ (DatabaseModule, RepositoryModule)
+└── ui/
+    ├── MainActivity.java        # DrawerLayout + NavHostFragment
+    ├── chat/ (ChatFragment, ChatViewModel, MessageAdapter)
+    ├── sessionlist/ (SessionListFragment, ViewModel, Adapter)
+    ├── settings/ (SettingsActivity)
+    └── common/ (MarkdownRenderer, FilePickerHelper)
+```
+
+## API 格式
+
+- 端点：`POST https://ark.cn-beijing.volces.com/api/v3/responses`
+- SSE 流式返回 `response.output_text.delta` 事件，`[DONE]` 结束
+- 联网搜索：`tools: [{ type: "web_search" }]`
+- **不要切换到 `/chat/completions` 端点 — 用户指定使用 Responses API**
+
+## 已知待修
+
+1. 图片/文件输入按钮未接入 FilePickerHelper
+2. 发送前无 API Key 校验
+3. resendLastMessage() 发送空字符串
+4. 首次启动不自动创建会话
+5. Toolbar 导航图标使用 overflow 而非 hamburger
 
 ## 可用 MCP 工具
 
@@ -16,5 +73,3 @@
 - `ark_get_spec` / `ark_list_apis` — 查询 API 规格
 - `ark_search_examples` — 搜索代码示例
 - `ark_list_skills` / `ark_get_skill` — Ark Agent 技能
-
-在实现任何 API 调用逻辑前，优先使用 MCP 工具查询最新的模型 ID、端点格式和鉴权方式。
