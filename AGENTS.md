@@ -9,7 +9,8 @@ MVP 已实现，52 个 Java/XML 文件。
 - **每次提交前或功能完成后**，必须运行 `.\gradlew.bat assembleRelease` 验证编译通过。
 - 不要求单元测试通过，只要求 **assembleRelease 构建成功**。
 - 若编译失败，修复代码后再提交，不得提交无法编译的代码。
-- 无 Android SDK 时，尝试 `sdkmanager "platforms;android-33"` 或使用 `--stacktrace` 诊断。
+- 无 Android SDK 时，尝试 `sdkmanager "platforms;android-34"` 或使用 `--stacktrace` 诊断。
+- **提交代码前必须经过用户确认**，不得自行提交。
 
 ## 项目概要
 
