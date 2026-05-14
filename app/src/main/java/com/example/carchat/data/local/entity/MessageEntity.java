@@ -3,6 +3,7 @@ package com.example.carchat.data.local.entity;
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
+import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 import java.util.UUID;
@@ -27,6 +28,7 @@ public class MessageEntity {
     private String fileUrl;
     private long createdAt;
 
+    @Ignore
     public MessageEntity() {
         this.id = UUID.randomUUID().toString();
     }

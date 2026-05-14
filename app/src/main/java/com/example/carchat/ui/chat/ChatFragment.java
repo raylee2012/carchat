@@ -88,7 +88,7 @@ public class ChatFragment extends Fragment {
         });
 
         // Navigation drawer button (hamburger)
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_menu_moreoverflow_material);
+        toolbar.setNavigationIcon(R.drawable.ic_hamburger);
         toolbar.setNavigationOnClickListener(v -> {
             DrawerLayout drawer = requireActivity().findViewById(R.id.drawerLayout);
             if (drawer != null) {

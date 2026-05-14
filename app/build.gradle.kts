@@ -3,9 +3,15 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+configurations {
+    all {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
+}
+
 android {
     namespace = "com.example.carchat"
-    compileSdk = 33
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.example.carchat"
