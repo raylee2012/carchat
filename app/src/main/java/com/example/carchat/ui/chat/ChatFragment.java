@@ -1,13 +1,18 @@
 package com.example.carchat.ui.chat;
 
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
@@ -18,7 +23,9 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.carchat.R;
+import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.databinding.FragmentChatBinding;
+import com.example.carchat.ui.common.FilePickerHelper;
 import com.example.carchat.ui.common.MarkdownRenderer;
 import com.example.carchat.ui.settings.SettingsActivity;
 import com.google.android.material.snackbar.Snackbar;
@@ -34,6 +41,8 @@ public class ChatFragment extends Fragment {
     private ChatViewModel viewModel;
     private MessageAdapter adapter;
     private MarkdownRenderer markdownRenderer;
+    private ActivityResultLauncher<String> imagePickerLauncher;
+    private ActivityResultLauncher<String[]> filePickerLauncher;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -48,6 +57,14 @@ public class ChatFragment extends Fragment {
 
         viewModel = new ViewModelProvider(requireActivity()).get(ChatViewModel.class);
         markdownRenderer = new MarkdownRenderer(requireContext());
+
+        // Register pickers
+        imagePickerLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> handleFileResult(uri));
+        filePickerLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            uri -> handleFileResult(uri));
 
         // Setup Toolbar with web search toggle
         Toolbar toolbar = binding.toolbar;
@@ -70,8 +87,8 @@ public class ChatFragment extends Fragment {
             return false;
         });
 
-        // Navigation drawer button
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_menu_overflow_material);
+        // Navigation drawer button (hamburger)
+        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_menu_moreoverflow_material);
         toolbar.setNavigationOnClickListener(v -> {
             DrawerLayout drawer = requireActivity().findViewById(R.id.drawerLayout);
             if (drawer != null) {
@@ -116,16 +133,79 @@ public class ChatFragment extends Fragment {
             return false;
         });
 
-        // Placeholder for image/file buttons
+        // Image/file picker buttons
         binding.btnImage.setOnClickListener(v ->
-            Snackbar.make(binding.getRoot(), "图片功能", Snackbar.LENGTH_SHORT).show());
+            imagePickerLauncher.launch("image/*"));
         binding.btnFile.setOnClickListener(v ->
-            Snackbar.make(binding.getRoot(), "文件功能", Snackbar.LENGTH_SHORT).show());
+            filePickerLauncher.launch(new String[]{"text/plain", "application/pdf"}));
+    }
+
+    private void handleFileResult(Uri uri) {
+        if (uri == null) return;
+        String mimeType = requireContext().getContentResolver().getType(uri);
+        if (mimeType == null) mimeType = "";
+
+        if (mimeType.startsWith("image/")) {
+            // Read as base64 and send
+            String base64 = readImageAsBase64(uri);
+            if (base64 != null) {
+                viewModel.sendText("[图片: " + base64 + "]");
+            } else {
+                Snackbar.make(binding.getRoot(), "图片读取失败", Snackbar.LENGTH_SHORT).show();
+            }
+        } else if (FilePickerHelper.isTextFile(mimeType) || FilePickerHelper.isPdfFile(mimeType)) {
+            String content = FilePickerHelper.readTextContent(requireContext(), uri);
+            if (content != null && !content.isEmpty()) {
+                String fileName = getFileName(uri);
+                viewModel.sendText("[文件: " + fileName + "]\n" + content);
+            } else {
+                Snackbar.make(binding.getRoot(), "文件读取失败", Snackbar.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private String readImageAsBase64(Uri uri) {
+        try {
+            java.io.InputStream is = requireContext().getContentResolver().openInputStream(uri);
+            byte[] bytes = new byte[is.available()];
+            is.read(bytes);
+            is.close();
+            return android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String getFileName(Uri uri) {
+        String name = null;
+        android.database.Cursor cursor = requireContext().getContentResolver()
+            .query(uri, null, null, null, null);
+        if (cursor != null) {
+            int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+            if (idx >= 0) {
+                cursor.moveToFirst();
+                name = cursor.getString(idx);
+            }
+            cursor.close();
+        }
+        return name != null ? name : uri.getLastPathSegment();
     }
 
     private void sendMessage() {
         String text = binding.editText.getText().toString().trim();
         if (text.isEmpty()) return;
+
+        // Check API Key
+        if (!ApiKeyManager.hasApiKey(requireContext())) {
+            new AlertDialog.Builder(requireContext())
+                .setTitle("未设置 API Key")
+                .setMessage("请先设置火山引擎 Ark API Key")
+                .setPositiveButton("去设置", (d, w) ->
+                    startActivity(new Intent(requireContext(), SettingsActivity.class)))
+                .setNegativeButton("取消", null)
+                .show();
+            return;
+        }
 
         // Auto-create session ID if needed (first message)
         if (viewModel.getCurrentSessionId().getValue() == null) {
@@ -138,7 +218,7 @@ public class ChatFragment extends Fragment {
 
     private void resendLastMessage() {
         viewModel.clearError();
-        sendMessage();
+        viewModel.retryLastMessage();
     }
 
     @Override

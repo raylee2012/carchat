@@ -30,6 +30,7 @@ public class ChatViewModel extends ViewModel {
     private final MutableLiveData<String> currentSessionId = new MutableLiveData<>(null);
 
     private boolean webSearchEnabled = true;
+    private String lastSentText = null;
 
     @Inject
     public ChatViewModel(SendMessageUseCase sendMessageUseCase,
@@ -82,6 +83,7 @@ public class ChatViewModel extends ViewModel {
         if (Boolean.TRUE.equals(isLoading.getValue())) return;
 
         String trimmedText = text.trim();
+        lastSentText = trimmedText;
         isLoading.setValue(true);
         error.setValue(null);
 
@@ -159,5 +161,11 @@ public class ChatViewModel extends ViewModel {
 
     public void clearError() {
         error.setValue(null);
+    }
+
+    public void retryLastMessage() {
+        if (lastSentText != null) {
+            sendText(lastSentText);
+        }
     }
 }

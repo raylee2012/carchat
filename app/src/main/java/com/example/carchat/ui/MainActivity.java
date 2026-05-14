@@ -10,14 +10,16 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.carchat.R;
+import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.ActivityMainBinding;
-import com.example.carchat.ui.chat.ChatFragment;
 import com.example.carchat.ui.chat.ChatViewModel;
 import com.example.carchat.ui.sessionlist.SessionAdapter;
-import com.example.carchat.ui.sessionlist.SessionListFragment;
 import com.example.carchat.ui.sessionlist.SessionListViewModel;
 
 import java.util.ArrayList;
+import java.util.List;
+
+import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -30,6 +32,9 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView sessionDrawerRecycler;
     private SessionAdapter sessionAdapter;
     private SessionListViewModel sessionListViewModel;
+
+    @Inject
+    SessionRepository sessionRepository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,13 +76,18 @@ public class MainActivity extends AppCompatActivity {
             sessionAdapter.updateSessions(sessions);
         });
 
-        // Create initial session if none exists
+        // Auto-create initial session if none exists
         if (chatViewModel.getCurrentSessionId().getValue() == null) {
-            sessionListViewModel.getSessions().observe(this, sessions -> {
-                if (sessions != null && !sessions.isEmpty()) {
-                    chatViewModel.setCurrentSession(sessions.get(0).getId());
-                } else {
-                    android.util.Log.d("MainActivity", "No sessions yet - create one through chat");
+            sessionListViewModel.getSessions().observe(this, new androidx.lifecycle.Observer<List<com.example.carchat.domain.model.Session>>() {
+                @Override
+                public void onChanged(List<com.example.carchat.domain.model.Session> sessions) {
+                    if (sessions != null && !sessions.isEmpty()) {
+                        chatViewModel.setCurrentSession(sessions.get(0).getId());
+                    } else {
+                        sessionRepository.createSession("新对话",
+                            chatViewModel::setCurrentSession);
+                    }
+                    sessionListViewModel.getSessions().removeObserver(this);
                 }
             });
         }
