@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
+import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.FragmentChatBinding;
 import com.example.carchat.ui.common.FilePickerHelper;
 import com.example.carchat.ui.common.MarkdownRenderer;
@@ -32,6 +33,8 @@ import com.example.carchat.ui.settings.SettingsActivity;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
+
+import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -45,6 +48,9 @@ public class ChatFragment extends Fragment {
     private ActivityResultLauncher<String> imagePickerLauncher;
     private ActivityResultLauncher<String[]> filePickerLauncher;
     private int previousMessageCount = 0;
+
+    @Inject
+    SessionRepository sessionRepository;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -75,6 +81,11 @@ public class ChatFragment extends Fragment {
 
         // Settings menu item
         toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_new_session) {
+                sessionRepository.createSession("新对话",
+                    newId -> viewModel.setCurrentSession(newId));
+                return true;
+            }
             if (item.getItemId() == R.id.action_settings) {
                 startActivity(new Intent(requireContext(), SettingsActivity.class));
                 return true;

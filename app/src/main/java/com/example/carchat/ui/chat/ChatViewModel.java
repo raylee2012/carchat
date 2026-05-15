@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.Session;
+import com.example.carchat.data.repository.ChatRepository;
 import com.example.carchat.domain.usecase.DeleteSessionUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
 import com.example.carchat.domain.usecase.SendMessageUseCase;
@@ -23,6 +24,7 @@ public class ChatViewModel extends ViewModel {
     private final SendMessageUseCase sendMessageUseCase;
     private final GetSessionsUseCase getSessionsUseCase;
     private final DeleteSessionUseCase deleteSessionUseCase;
+    private final ChatRepository chatRepository;
 
     private final MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
@@ -35,10 +37,12 @@ public class ChatViewModel extends ViewModel {
     @Inject
     public ChatViewModel(SendMessageUseCase sendMessageUseCase,
                          GetSessionsUseCase getSessionsUseCase,
-                         DeleteSessionUseCase deleteSessionUseCase) {
+                         DeleteSessionUseCase deleteSessionUseCase,
+                         ChatRepository chatRepository) {
         this.sendMessageUseCase = sendMessageUseCase;
         this.getSessionsUseCase = getSessionsUseCase;
         this.deleteSessionUseCase = deleteSessionUseCase;
+        this.chatRepository = chatRepository;
     }
 
     public LiveData<List<Message>> getMessages() {
@@ -71,6 +75,10 @@ public class ChatViewModel extends ViewModel {
 
     public void setCurrentSession(String sessionId) {
         currentSessionId.setValue(sessionId);
+        // Clear old messages and load new session's history
+        messages.setValue(new ArrayList<>());
+        chatRepository.loadMessages(sessionId, list ->
+            messages.postValue(list));
     }
 
     public void deleteSession(String sessionId) {

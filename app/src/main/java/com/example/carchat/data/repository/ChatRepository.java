@@ -53,6 +53,18 @@ public class ChatRepository {
         );
     }
 
+    public void loadMessages(String sessionId, MessageListCallback callback) {
+        executor.execute(() -> {
+            List<MessageEntity> entities = messageDao.getMessagesBySessionIdSync(sessionId);
+            List<Message> list = new ArrayList<>();
+            for (MessageEntity e : entities) {
+                list.add(new Message(e.getId(), e.getSessionId(), e.getRole(),
+                    e.getContentType(), e.getContent(), e.getFileUrl(), e.getCreatedAt()));
+            }
+            mainHandler.post(() -> callback.onLoaded(list));
+        });
+    }
+
     public void sendMessage(String sessionId, String userText,
                             boolean webSearch, SendMessageUseCase.SendCallback callback) {
         executor.execute(() -> {
@@ -144,5 +156,9 @@ public class ChatRepository {
     private String truncateTitle(String text) {
         if (text == null) return "新对话";
         return text.length() > 20 ? text.substring(0, 20) + "..." : text;
+    }
+
+    public interface MessageListCallback {
+        void onLoaded(List<Message> messages);
     }
 }
