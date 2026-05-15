@@ -80,6 +80,17 @@ public class ChatRepository {
                 sessionId, "user", "text", safeContent(userText), null);
             messageDao.insertMessage(userMsg);
 
+            // 2.5 Update session title from first message if still default
+            SessionEntity session = sessionDao.getSessionByIdSync(sessionId);
+            if (session != null) {
+                String title = session.getTitle();
+                if (title == null || title.isEmpty() || "新对话".equals(title)) {
+                    session.setTitle(truncateTitle(userText));
+                    session.setUpdatedAt(System.currentTimeMillis());
+                    sessionDao.updateSession(session);
+                }
+            }
+
             // 3. Build API request — trim old messages if token budget exceeded
             List<MessageEntity> fullHistory = messageDao.getMessagesBySessionIdSync(sessionId);
             int maxChars = 80000;  // ~40K tokens estimated (2 chars/token)

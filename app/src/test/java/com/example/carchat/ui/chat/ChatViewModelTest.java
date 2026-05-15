@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import androidx.arch.core.executor.ArchTaskExecutor;
 import androidx.arch.core.executor.TaskExecutor;
 
+import com.example.carchat.data.repository.ChatRepository;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.usecase.DeleteSessionUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
@@ -30,6 +31,8 @@ public class ChatViewModelTest {
     private GetSessionsUseCase getSessionsUseCase;
     @Mock
     private DeleteSessionUseCase deleteSessionUseCase;
+    @Mock
+    private ChatRepository chatRepository;
     @Captor
     private ArgumentCaptor<SendMessageUseCase.SendCallback> callbackCaptor;
 
@@ -57,7 +60,7 @@ public class ChatViewModelTest {
             }
         });
 
-        viewModel = new ChatViewModel(sendMessageUseCase, getSessionsUseCase, deleteSessionUseCase);
+        viewModel = new ChatViewModel(sendMessageUseCase, getSessionsUseCase, deleteSessionUseCase, chatRepository);
     }
 
     @After
@@ -77,7 +80,7 @@ public class ChatViewModelTest {
 
     @Test
     public void webSearchEnabled_byDefault() {
-        assertTrue(viewModel.isWebSearchEnabled());
+        assertFalse(viewModel.isWebSearchEnabled());
     }
 
     @Test
@@ -118,7 +121,7 @@ public class ChatViewModelTest {
 
         List<Message> messages = viewModel.getMessages().getValue();
         assertNotNull(messages);
-        assertEquals(2, messages.size()); // user message + placeholder
+        assertEquals(1, messages.size()); // user message only (placeholder lazy-created on first delta)
 
         Message userMsg = messages.get(0);
         assertEquals("user", userMsg.getRole());
@@ -129,6 +132,12 @@ public class ChatViewModelTest {
     public void sendText_addsAssistantPlaceholder() {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hi");
+
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
+
+        // Placeholder is lazy-created on first delta
+        callbackCaptor.getValue().onStreamContent("");
 
         List<Message> messages = viewModel.getMessages().getValue();
         assertNotNull(messages);
@@ -146,7 +155,7 @@ public class ChatViewModelTest {
 
         // Capture the callback
         verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hello"), eq(true), callbackCaptor.capture());
+            eq("session-1"), eq("Hello"), eq(false), callbackCaptor.capture());
 
         SendMessageUseCase.SendCallback callback = callbackCaptor.getValue();
 
@@ -167,7 +176,10 @@ public class ChatViewModelTest {
         viewModel.sendText("Hi");
 
         verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hi"), eq(true), callbackCaptor.capture());
+            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
+
+        // Create placeholder first
+        callbackCaptor.getValue().onStreamContent("temp");
 
         Message finalMsg = new Message(
             viewModel.getMessages().getValue().get(1).getId(),
@@ -190,7 +202,7 @@ public class ChatViewModelTest {
         viewModel.sendText("Hi");
 
         verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hi"), eq(true), callbackCaptor.capture());
+            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
 
         callbackCaptor.getValue().onError("Network error");
 
@@ -204,7 +216,7 @@ public class ChatViewModelTest {
         viewModel.sendText("Hi");
 
         verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hi"), eq(true), callbackCaptor.capture());
+            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
 
         callbackCaptor.getValue().onError("Error");
         assertNotNull(viewModel.getError().getValue());
