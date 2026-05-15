@@ -84,7 +84,7 @@ public class ChatRepository {
             }
 
             ChatRequest request = new ChatRequest(
-                "doubao-seed-2-0-mini-260428",
+                "doubao-seed-2-0-lite-260428",
                 inputList, webSearch, true
             );
 

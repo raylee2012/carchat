@@ -19,7 +19,7 @@ MVP 已实现，52 个 Java/XML 文件。
 - 右上角菜单（overflow）：无
 - 左上角：汉堡菜单图标 → 滑出会话列表 Drawer
 
-Android 12 车机对话助手，MVVM + Hilt + Room + OkHttp SSE，调用火山引擎 Ark Responses API（模型 `doubao-seed-2-0-mini-260428`）。
+Android 12 车机对话助手，MVVM + Hilt + Room + OkHttp SSE，调用火山引擎 Ark Responses API（模型 `doubao-seed-2-0-lite-260428`）。
 
 ## 技术栈
 
