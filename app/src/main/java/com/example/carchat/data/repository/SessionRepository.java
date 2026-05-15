@@ -3,6 +3,9 @@ package com.example.carchat.data.repository;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import com.example.carchat.data.local.dao.SessionDao;
 import com.example.carchat.data.local.entity.SessionEntity;
 import com.example.carchat.domain.model.Session;
@@ -15,6 +18,7 @@ import java.util.concurrent.Executors;
 public class SessionRepository {
     private final SessionDao sessionDao;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public SessionRepository(SessionDao sessionDao) {
         this.sessionDao = sessionDao;
@@ -38,7 +42,7 @@ public class SessionRepository {
             SessionEntity entity = new SessionEntity(title);
             sessionDao.insertSession(entity);
             if (callback != null) {
-                callback.onCreated(entity.getId());
+                mainHandler.post(() -> callback.onCreated(entity.getId()));
             }
         });
     }
