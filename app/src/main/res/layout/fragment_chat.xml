@@ -43,7 +43,8 @@
             android:layout_height="48dp"
             android:src="@android:drawable/ic_menu_manage"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="文件" />
+            android:contentDescription="文件"
+            android:visibility="gone" />
 
         <EditText
             android:id="@+id/editText"

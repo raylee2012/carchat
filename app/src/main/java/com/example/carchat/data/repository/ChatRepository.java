@@ -75,9 +75,9 @@ public class ChatRepository {
                 sessionDao.insertSession(se);
             }
 
-            // 2. Save user message locally
+            // 2. Save user message locally (truncate large content)
             MessageEntity userMsg = new MessageEntity(
-                sessionId, "user", "text", userText, null);
+                sessionId, "user", "text", safeContent(userText), null);
             messageDao.insertMessage(userMsg);
 
             // 3. Build API request — trim old messages if token budget exceeded
@@ -133,7 +133,7 @@ public class ChatRepository {
                     updated.setSessionId(sessionId);
                     updated.setRole("assistant");
                     updated.setContentType("text");
-                    updated.setContent(fullContent.toString());
+                    updated.setContent(safeContent(fullContent.toString()));
                     updated.setFileUrl(null);
                     updated.setCreatedAt(assistantMsg.getCreatedAt());
                     messageDao.insertMessage(updated);
@@ -151,6 +151,12 @@ public class ChatRepository {
                 }
             });
         });
+    }
+
+    private String safeContent(String text) {
+        if (text == null) return "";
+        int maxLen = 65536; // 64KB limit for SQLite CursorWindow
+        return text.length() > maxLen ? text.substring(0, maxLen) : text;
     }
 
     private String truncateTitle(String text) {

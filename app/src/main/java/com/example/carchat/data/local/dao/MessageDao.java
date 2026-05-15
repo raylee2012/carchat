@@ -10,7 +10,9 @@ public interface MessageDao {
     @Query("SELECT * FROM messages WHERE sessionId = :sessionId ORDER BY createdAt ASC")
     LiveData<List<MessageEntity>> getMessagesBySessionId(String sessionId);
 
-    @Query("SELECT * FROM messages WHERE sessionId = :sessionId ORDER BY createdAt ASC")
+    @Query("SELECT id, sessionId, role, contentType, " +
+        "substr(content, 1, 50000) AS content, fileUrl, createdAt " +
+        "FROM messages WHERE sessionId = :sessionId ORDER BY createdAt ASC")
     List<MessageEntity> getMessagesBySessionIdSync(String sessionId);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
