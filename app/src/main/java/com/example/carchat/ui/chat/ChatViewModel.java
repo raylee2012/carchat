@@ -29,7 +29,7 @@ public class ChatViewModel extends ViewModel {
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<String> currentSessionId = new MutableLiveData<>(null);
 
-    private boolean webSearchEnabled = true;
+    private boolean webSearchEnabled = false;
     private String lastSentText = null;
 
     @Inject

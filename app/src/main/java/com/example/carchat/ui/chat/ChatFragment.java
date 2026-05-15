@@ -17,7 +17,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -69,17 +68,10 @@ public class ChatFragment extends Fragment {
             new ActivityResultContracts.OpenDocument(),
             uri -> handleFileResult(uri));
 
-        // Setup Toolbar with web search toggle
+        // Setup Toolbar
         Toolbar toolbar = binding.toolbar;
         toolbar.setTitle("车机助手");
         toolbar.inflateMenu(R.menu.menu_chat);
-
-        MenuItem searchItem = toolbar.getMenu().findItem(R.id.action_web_search);
-        SwitchCompat toggle = new SwitchCompat(toolbar.getContext());
-        toggle.setChecked(viewModel.isWebSearchEnabled());
-        toggle.setOnCheckedChangeListener((buttonView, isChecked) ->
-            viewModel.setWebSearchEnabled(isChecked));
-        searchItem.setActionView(toggle);
 
         // Settings menu item
         toolbar.setOnMenuItemClickListener(item -> {
