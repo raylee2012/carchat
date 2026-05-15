@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -49,13 +50,17 @@ public class SettingsActivity extends AppCompatActivity {
         btnSave.setOnClickListener(v -> {
             String key = apiKeyInput.getText().toString().trim();
             if (key.isEmpty()) {
-                apiKeyInput.setError("密钥不能为空");
+                apiKeyInput.setError("请输入 API Key");
                 return;
             }
-            ApiKeyManager.saveApiKey(this, key);
-            arkApiService.setApiKey(key);
-            statusText.setText("密钥已保存（" + maskKey(key) + "）");
-            statusText.setTextColor(getColor(android.R.color.holo_green_dark));
+            try {
+                ApiKeyManager.saveApiKey(this, key);
+                arkApiService.setApiKey(key);
+                Toast.makeText(this, "密钥保存成功", Toast.LENGTH_SHORT).show();
+                finish();
+            } catch (Exception e) {
+                Toast.makeText(this, "保存失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
         });
 
         btnClear.setOnClickListener(v -> {
