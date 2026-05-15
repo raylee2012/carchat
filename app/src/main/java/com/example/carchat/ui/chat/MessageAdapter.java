@@ -21,6 +21,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int TYPE_TEXT_ASSISTANT = 1;
     private static final int TYPE_IMAGE = 2;
     private static final int TYPE_FILE = 3;
+    private static final int TYPE_TYPING = 4;
 
     private List<Message> messages;
     private final MarkdownRenderer markdownRenderer;
@@ -34,6 +35,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public int getItemViewType(int position) {
         Message msg = messages.get(position);
         String contentType = msg.getContentType();
+        if ("typing".equals(contentType)) return TYPE_TYPING;
         if ("image".equals(contentType)) return TYPE_IMAGE;
         if ("pdf".equals(contentType) || "txt".equals(contentType)) return TYPE_FILE;
         return "user".equals(msg.getRole()) ? TYPE_TEXT_USER : TYPE_TEXT_ASSISTANT;
@@ -55,6 +57,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case TYPE_IMAGE: {
                 View view = inflater.inflate(R.layout.item_message_image, parent, false);
                 return new ImageViewHolder(view);
+            }
+            case TYPE_TYPING: {
+                View view = inflater.inflate(R.layout.item_typing_indicator, parent, false);
+                return new TypingViewHolder(view);
             }
             default: {
                 View view = inflater.inflate(R.layout.item_message_file, parent, false);
@@ -108,6 +114,17 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 }
                 break;
             }
+            case TYPE_TYPING:
+                ((TypingViewHolder) holder).bind();
+                break;
+        }
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewRecycled(holder);
+        if (holder instanceof TypingViewHolder) {
+            ((TypingViewHolder) holder).cancelAnimation();
         }
     }
 
@@ -165,6 +182,27 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         FileViewHolder(View itemView) {
             super(itemView);
             fileName = itemView.findViewById(R.id.fileName);
+        }
+    }
+
+    static class TypingViewHolder extends RecyclerView.ViewHolder {
+        private final com.airbnb.lottie.LottieAnimationView lottieView;
+
+        TypingViewHolder(View itemView) {
+            super(itemView);
+            lottieView = itemView.findViewById(R.id.lottieTyping);
+        }
+
+        void bind() {
+            if (lottieView != null) {
+                lottieView.playAnimation();
+            }
+        }
+
+        void cancelAnimation() {
+            if (lottieView != null) {
+                lottieView.cancelAnimation();
+            }
         }
     }
 }
