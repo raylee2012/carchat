@@ -121,11 +121,15 @@ public class ChatViewModelTest {
 
         List<Message> messages = viewModel.getMessages().getValue();
         assertNotNull(messages);
-        assertEquals(1, messages.size()); // user message only (placeholder lazy-created on first delta)
+        assertEquals(2, messages.size()); // user message + typing indicator
 
         Message userMsg = messages.get(0);
         assertEquals("user", userMsg.getRole());
         assertEquals("Hello world", userMsg.getContent());
+
+        Message typingMsg = messages.get(1);
+        assertEquals("assistant", typingMsg.getRole());
+        assertEquals("typing", typingMsg.getContentType());
     }
 
     @Test
@@ -136,7 +140,11 @@ public class ChatViewModelTest {
         verify(sendMessageUseCase).execute(
             eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
 
-        // Placeholder is lazy-created on first delta
+        // Before delta: user + typing
+        assertEquals(2, viewModel.getMessages().getValue().size());
+        assertEquals("typing", viewModel.getMessages().getValue().get(1).getContentType());
+
+        // First delta removes typing and creates assistant placeholder
         callbackCaptor.getValue().onStreamContent("");
 
         List<Message> messages = viewModel.getMessages().getValue();
@@ -146,6 +154,7 @@ public class ChatViewModelTest {
         Message placeholder = messages.get(1);
         assertEquals("assistant", placeholder.getRole());
         assertTrue(placeholder.isStreaming());
+        assertEquals("text", placeholder.getContentType());
     }
 
     @Test
@@ -153,7 +162,6 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hello");
 
-        // Capture the callback
         verify(sendMessageUseCase).execute(
             eq("session-1"), eq("Hello"), eq(false), callbackCaptor.capture());
 
@@ -166,6 +174,7 @@ public class ChatViewModelTest {
 
         List<Message> messages = viewModel.getMessages().getValue();
         assertNotNull(messages);
+        assertEquals(2, messages.size()); // user + assistant (typing removed)
         Message assistantMsg = messages.get(1);
         assertEquals("Hello world!", assistantMsg.getContent());
     }
@@ -191,6 +200,7 @@ public class ChatViewModelTest {
 
         List<Message> messages = viewModel.getMessages().getValue();
         assertNotNull(messages);
+        assertEquals(2, messages.size());
         assertEquals("Final response", messages.get(1).getContent());
         assertFalse(messages.get(1).isStreaming());
         assertFalse(viewModel.getIsLoading().getValue());
@@ -208,6 +218,7 @@ public class ChatViewModelTest {
 
         assertEquals("Network error", viewModel.getError().getValue());
         assertFalse(viewModel.getIsLoading().getValue());
+        assertEquals(1, viewModel.getMessages().getValue().size()); // only user remains
     }
 
     @Test
@@ -220,6 +231,7 @@ public class ChatViewModelTest {
 
         callbackCaptor.getValue().onError("Error");
         assertNotNull(viewModel.getError().getValue());
+        assertEquals(1, viewModel.getMessages().getValue().size());
 
         viewModel.clearError();
         assertNull(viewModel.getError().getValue());
@@ -243,5 +255,43 @@ public class ChatViewModelTest {
 
         verify(sendMessageUseCase, times(1))
             .execute(anyString(), anyString(), anyBoolean(), any());
+    }
+
+    @Test
+    public void typingIndicatorRemovedOnFirstDelta() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Test");
+
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("Test"), eq(false), callbackCaptor.capture());
+
+        // Before delta: user + typing
+        assertEquals(2, viewModel.getMessages().getValue().size());
+        assertEquals("typing", viewModel.getMessages().getValue().get(1).getContentType());
+
+        // First delta
+        callbackCaptor.getValue().onStreamContent("X");
+
+        // After delta: user + assistant placeholder (no typing)
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertEquals(2, messages.size());
+        assertEquals("text", messages.get(1).getContentType());
+    }
+
+    @Test
+    public void typingIndicatorRemovedOnError() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Test");
+
+        verify(sendMessageUseCase).execute(
+            eq("session-1"), eq("Test"), eq(false), callbackCaptor.capture());
+
+        assertEquals(2, viewModel.getMessages().getValue().size());
+
+        callbackCaptor.getValue().onError("Network error");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertEquals(1, messages.size()); // only user message remains
+        assertEquals("user", messages.get(0).getRole());
     }
 }
