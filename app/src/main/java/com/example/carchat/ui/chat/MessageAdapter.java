@@ -116,6 +116,22 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         notifyDataSetChanged();
     }
 
+    public void addMessage(Message msg) {
+        this.messages.add(msg);
+        notifyItemInserted(messages.size() - 1);
+    }
+
+    public void updateLastItem(Message msg) {
+        if (messages.isEmpty()) return;
+        int pos = messages.size() - 1;
+        messages.set(pos, msg);
+        notifyItemChanged(pos);
+    }
+
+    public void setMessageList(List<Message> list) {
+        this.messages = list;
+    }
+
     static class TextViewHolder extends RecyclerView.ViewHolder {
         TextView content;
 

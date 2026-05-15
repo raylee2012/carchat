@@ -72,14 +72,11 @@ public class ChatRepository {
             List<MessageEntity> history = messageDao.getMessagesBySessionIdSync(sessionId);
             List<Map<String, Object>> inputList = new ArrayList<>();
             for (MessageEntity msg : history) {
+                String c = msg.getContent();
+                if (c == null || c.isEmpty()) continue;
                 Map<String, Object> item = new HashMap<>();
                 item.put("role", msg.getRole());
-                if ("user".equals(msg.getRole())) {
-                    item.put("content", msg.getContent());
-                } else if ("assistant".equals(msg.getRole()) && msg.getContent() != null
-                        && !msg.getContent().isEmpty()) {
-                    item.put("content", msg.getContent());
-                }
+                item.put("content", c);
                 inputList.add(item);
             }
 

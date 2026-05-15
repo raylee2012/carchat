@@ -43,6 +43,7 @@ public class ChatFragment extends Fragment {
     private MarkdownRenderer markdownRenderer;
     private ActivityResultLauncher<String> imagePickerLauncher;
     private ActivityResultLauncher<String[]> filePickerLauncher;
+    private int previousMessageCount = 0;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -101,12 +102,25 @@ public class ChatFragment extends Fragment {
         binding.messageList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.messageList.setAdapter(adapter);
 
-        // Observe messages
+        // Observe messages — targeted updates to avoid full rebind
         viewModel.getMessages().observe(getViewLifecycleOwner(), messages -> {
-            adapter.updateMessages(messages);
-            if (messages != null && !messages.isEmpty()) {
-                binding.messageList.smoothScrollToPosition(messages.size() - 1);
+            if (messages == null) return;
+            int newCount = messages.size();
+            if (newCount == 0) {
+                adapter.updateMessages(messages);
+            } else if (newCount > previousMessageCount) {
+                // New message added — sync list and notify insert
+                adapter.setMessageList(messages);
+                adapter.notifyItemInserted(newCount - 1);
+                binding.messageList.smoothScrollToPosition(newCount - 1);
+            } else if (newCount == previousMessageCount && newCount > 0) {
+                // Streaming update — sync last item and notify change only
+                adapter.setMessageList(messages);
+                adapter.notifyItemChanged(newCount - 1);
+            } else {
+                adapter.updateMessages(messages);
             }
+            previousMessageCount = newCount;
         });
 
         // Observe loading state
