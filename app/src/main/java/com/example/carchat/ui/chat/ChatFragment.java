@@ -2,6 +2,8 @@ package com.example.carchat.ui.chat;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
@@ -181,9 +183,30 @@ public class ChatFragment extends Fragment {
     private String readImageAsBase64(Uri uri) {
         try {
             java.io.InputStream is = requireContext().getContentResolver().openInputStream(uri);
-            byte[] bytes = new byte[is.available()];
-            is.read(bytes);
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeStream(is, null, opts);
             is.close();
+
+            // Calculate sample size to limit max dimension to 1024px
+            int maxDim = Math.max(opts.outWidth, opts.outHeight);
+            int sampleSize = 1;
+            while (maxDim / sampleSize > 1024) {
+                sampleSize *= 2;
+            }
+
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = sampleSize;
+            is = requireContext().getContentResolver().openInputStream(uri);
+            Bitmap bitmap = BitmapFactory.decodeStream(is, null, opts);
+            is.close();
+
+            if (bitmap == null) return null;
+
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 75, baos);
+            byte[] bytes = baos.toByteArray();
+            bitmap.recycle();
             return android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
         } catch (Exception e) {
             return null;

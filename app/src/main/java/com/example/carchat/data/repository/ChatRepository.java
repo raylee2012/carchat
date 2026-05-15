@@ -68,8 +68,23 @@ public class ChatRepository {
                 sessionId, "user", "text", userText, null);
             messageDao.insertMessage(userMsg);
 
-            // 3. Build API request with full conversation history
-            List<MessageEntity> history = messageDao.getMessagesBySessionIdSync(sessionId);
+            // 3. Build API request — trim old messages if token budget exceeded
+            List<MessageEntity> fullHistory = messageDao.getMessagesBySessionIdSync(sessionId);
+            int maxChars = 80000;  // ~40K tokens estimated (2 chars/token)
+            int totalChars = 0;
+            for (MessageEntity m : fullHistory) {
+                if (m.getContent() != null) totalChars += m.getContent().length();
+            }
+            int fromIndex = 0;
+            if (totalChars > maxChars) {
+                int running = 0;
+                for (int i = fullHistory.size() - 1; i >= 0; i--) {
+                    String c = fullHistory.get(i).getContent();
+                    if (c != null) running += c.length();
+                    if (running > maxChars) { fromIndex = i + 1; break; }
+                }
+            }
+            List<MessageEntity> history = fullHistory.subList(fromIndex, fullHistory.size());
             List<Map<String, Object>> inputList = new ArrayList<>();
             for (MessageEntity msg : history) {
                 String c = msg.getContent();
