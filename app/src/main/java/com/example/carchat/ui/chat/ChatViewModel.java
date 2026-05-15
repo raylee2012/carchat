@@ -111,6 +111,16 @@ public class ChatViewModel extends ViewModel {
             System.currentTimeMillis()
         );
         current.add(userMsg);
+
+        // Add typing indicator placeholder
+        Message typingMsg = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sid, "assistant", "typing", "", null,
+            System.currentTimeMillis()
+        );
+        typingMsg.setStreaming(true);
+        current.add(typingMsg);
+
         messages.setValue(current);
 
         sendMessageUseCase.execute(sid, trimmed, webSearchEnabled,
@@ -118,28 +128,40 @@ public class ChatViewModel extends ViewModel {
                 @Override
                 public void onStreamContent(String delta) {
                     List<Message> currentList = messages.getValue();
-                    if (currentList != null) {
-                        Message last = currentList.isEmpty() ? null
-                            : currentList.get(currentList.size() - 1);
-                        // Lazy-create streaming placeholder on first delta
-                        if (last == null || !("assistant".equals(last.getRole()) && last.isStreaming())) {
-                            Message placeholder = new Message(
-                                java.util.UUID.randomUUID().toString(),
-                                sid, "assistant", "text", delta, null,
-                                System.currentTimeMillis());
-                            placeholder.setStreaming(true);
-                            List<Message> updated = new ArrayList<>(currentList);
-                            updated.add(placeholder);
+                    if (currentList == null) return;
+
+                    List<Message> updated = new ArrayList<>(currentList);
+                    // Remove typing indicator if present
+                    boolean hadTyping = false;
+                    for (int i = updated.size() - 1; i >= 0; i--) {
+                        if ("typing".equals(updated.get(i).getContentType())) {
+                            updated.remove(i);
+                            hadTyping = true;
+                        }
+                    }
+
+                    Message last = updated.isEmpty() ? null : updated.get(updated.size() - 1);
+                    if (last == null || !("assistant".equals(last.getRole()) && last.isStreaming())) {
+                        Message placeholder = new Message(
+                            java.util.UUID.randomUUID().toString(),
+                            sid, "assistant", "text", delta, null,
+                            System.currentTimeMillis());
+                        placeholder.setStreaming(true);
+                        updated.add(placeholder);
+                        messages.setValue(updated);
+                    } else {
+                        last.setContent(last.getContent() + delta);
+                        if (hadTyping) {
                             messages.setValue(updated);
                         } else {
-                            last.setContent(last.getContent() + delta);
-                            messages.setValue(new ArrayList<>(currentList));
+                            messages.setValue(new ArrayList<>(updated));
                         }
                     }
                 }
 
                 @Override
                 public void onComplete(Message fullMessage) {
+                    removeTypingIndicator(); // 确保 typing 已移除
                     List<Message> currentList = new ArrayList<>(messages.getValue());
                     // Replace the last streaming assistant message
                     for (int i = currentList.size() - 1; i >= 0; i--) {
@@ -158,6 +180,7 @@ public class ChatViewModel extends ViewModel {
 
                 @Override
                 public void onError(String err) {
+                    removeTypingIndicator(); // 确保 typing 已移除
                     List<Message> currentList = new ArrayList<>(messages.getValue());
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         Message msg = currentList.get(i);
@@ -177,6 +200,22 @@ public class ChatViewModel extends ViewModel {
 
     public void clearError() {
         error.setValue(null);
+    }
+
+    private void removeTypingIndicator() {
+        List<Message> currentList = messages.getValue();
+        if (currentList == null) return;
+        List<Message> updated = new ArrayList<>(currentList);
+        boolean removed = false;
+        for (int i = updated.size() - 1; i >= 0; i--) {
+            if ("typing".equals(updated.get(i).getContentType())) {
+                updated.remove(i);
+                removed = true;
+            }
+        }
+        if (removed) {
+            messages.setValue(updated);
+        }
     }
 
     public void retryLastMessage() {
