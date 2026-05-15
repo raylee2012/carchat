@@ -21,7 +21,10 @@ import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
+import android.util.Log;
+
 public class ArkApiService {
+    private static final String TAG = "ArkApiService";
     private static final String BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
     private final OkHttpClient client;
     private final Gson gson = new Gson();
@@ -42,6 +45,7 @@ public class ArkApiService {
 
     public void streamChat(ChatRequest request, StreamCallback callback) {
         String json = gson.toJson(request);
+        Log.d(TAG, "streamChat request: " + json);
         RequestBody body = RequestBody.create(json, MediaType.parse("application/json"));
         Request httpRequest = new Request.Builder()
             .url(BASE_URL + "/responses")
@@ -59,6 +63,7 @@ public class ArkApiService {
             @Override
             public void onEvent(@NotNull EventSource eventSource, @Nullable String id,
                                 @Nullable String type, @NotNull String data) {
+                Log.d(TAG, "SSE onEvent: type=" + type + ", data=" + data);
                 if ("[DONE]".equals(data) || completed) {
                     if (!completed) {
                         completed = true;
@@ -85,22 +90,26 @@ public class ArkApiService {
                         }
                     }
                 } catch (Exception e) {
-                    // Skip malformed chunks
+                    Log.e(TAG, "SSE parse error: " + e.getMessage() + ", raw data=" + data, e);
                 }
             }
 
             @Override
             public void onFailure(@NotNull EventSource eventSource,
                                   @Nullable Throwable t, @Nullable Response response) {
+                Log.e(TAG, "SSE onFailure: t=" + t + ", response=" + response);
                 String errorMsg;
                 if (t != null) {
                     errorMsg = t.getMessage();
+                    Log.e(TAG, "SSE failure Throwable", t);
                 } else if (response != null) {
                     try {
-                        errorMsg = "HTTP " + response.code() + ": " +
-                            (response.body() != null ? response.body().string() : "");
+                        String bodyStr = response.body() != null ? response.body().string() : "null";
+                        errorMsg = "HTTP " + response.code() + ": " + bodyStr;
+                        Log.e(TAG, "SSE failure response body: " + bodyStr);
                     } catch (IOException e) {
                         errorMsg = "HTTP " + response.code();
+                        Log.e(TAG, "SSE failure read body error", e);
                     }
                 } else {
                     errorMsg = "Unknown error";
