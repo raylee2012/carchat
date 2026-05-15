@@ -12,7 +12,11 @@ MVP 已实现，52 个 Java/XML 文件。
 - 无 Android SDK 时，尝试 `sdkmanager "platforms;android-34"` 或使用 `--stacktrace` 诊断。
 - **提交代码前必须经过用户确认**，不得自行提交。
 
-## 项目概要
+## UI 设计
+
+- 右上角 Toolbar：`SwitchCompat`（联网搜索开关）+ ⚙️ 设置图标（直接打开 SettingsActivity）
+- 右上角菜单（overflow）：无
+- 左上角：汉堡菜单图标 → 滑出会话列表 Drawer
 
 Android 12 车机对话助手，MVVM + Hilt + Room + OkHttp SSE，调用火山引擎 Ark Responses API（模型 `doubao-seed-2-0-mini-260428`）。
 
