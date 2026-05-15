@@ -11,7 +11,7 @@ public interface MessageDao {
     LiveData<List<MessageEntity>> getMessagesBySessionId(String sessionId);
 
     @Query("SELECT id, sessionId, role, contentType, " +
-        "substr(content, 1, 50000) AS content, fileUrl, createdAt " +
+        "substr(content, 1, 200000) AS content, fileUrl, createdAt " +
         "FROM messages WHERE sessionId = :sessionId ORDER BY createdAt ASC")
     List<MessageEntity> getMessagesBySessionIdSync(String sessionId);
 

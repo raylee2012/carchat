@@ -86,12 +86,20 @@ public class ChatViewModel extends ViewModel {
     }
 
     public void sendText(String text) {
+        sendMessage(text, "text");
+    }
+
+    public void sendImage(String dataUrl) {
+        sendMessage(dataUrl, "image");
+    }
+
+    private void sendMessage(String content, String contentType) {
         String sid = currentSessionId.getValue();
-        if (sid == null || text == null || text.trim().isEmpty()) return;
+        if (sid == null || content == null || content.trim().isEmpty()) return;
         if (Boolean.TRUE.equals(isLoading.getValue())) return;
 
-        String trimmedText = text.trim();
-        lastSentText = trimmedText;
+        String trimmed = content.trim();
+        lastSentText = trimmed;
         isLoading.setValue(true);
         error.setValue(null);
 
@@ -99,13 +107,13 @@ public class ChatViewModel extends ViewModel {
         List<Message> current = new ArrayList<>(messages.getValue());
         Message userMsg = new Message(
             java.util.UUID.randomUUID().toString(),
-            sid, "user", "text", trimmedText, null,
+            sid, "user", contentType, trimmed, null,
             System.currentTimeMillis()
         );
         current.add(userMsg);
         messages.setValue(current);
 
-        sendMessageUseCase.execute(sid, trimmedText, webSearchEnabled,
+        sendMessageUseCase.execute(sid, trimmed, webSearchEnabled,
             new SendMessageUseCase.SendCallback() {
                 @Override
                 public void onStreamContent(String delta) {

@@ -82,6 +82,11 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
             case TYPE_IMAGE: {
                 ImageViewHolder imageHolder = (ImageViewHolder) holder;
+                android.widget.FrameLayout.LayoutParams params =
+                    (android.widget.FrameLayout.LayoutParams) imageHolder.imageView.getLayoutParams();
+                params.gravity = "user".equals(msg.getRole())
+                    ? android.view.Gravity.END : android.view.Gravity.START;
+                imageHolder.imageView.setLayoutParams(params);
                 String url = msg.getContent();
                 if (url != null && !url.isEmpty()) {
                     com.bumptech.glide.Glide.with(holder.itemView.getContext())
@@ -138,13 +143,9 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         TextViewHolder(View itemView, boolean isUser) {
             super(itemView);
             content = itemView.findViewById(R.id.messageContent);
-            android.widget.LinearLayout.LayoutParams params =
-                (android.widget.LinearLayout.LayoutParams) content.getLayoutParams();
-            if (isUser) {
-                params.gravity = android.view.Gravity.END;
-            } else {
-                params.gravity = android.view.Gravity.START;
-            }
+            android.widget.FrameLayout.LayoutParams params =
+                (android.widget.FrameLayout.LayoutParams) content.getLayoutParams();
+            params.gravity = isUser ? android.view.Gravity.END : android.view.Gravity.START;
             content.setLayoutParams(params);
         }
     }

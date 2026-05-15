@@ -111,10 +111,12 @@ public class ChatFragment extends Fragment {
         viewModel.getMessages().observe(getViewLifecycleOwner(), messages -> {
             if (messages == null) return;
             int newCount = messages.size();
+            int diff = newCount - previousMessageCount;
             if (newCount == 0) {
-                adapter.updateMessages(messages);
-            } else if (newCount > previousMessageCount) {
-                // New message added — sync list and notify insert
+                adapter.setMessageList(messages);
+                adapter.notifyDataSetChanged();
+            } else if (diff == 1) {
+                // Single new message — sync list and notify insert
                 adapter.setMessageList(messages);
                 adapter.notifyItemInserted(newCount - 1);
                 binding.messageList.smoothScrollToPosition(newCount - 1);
@@ -123,7 +125,11 @@ public class ChatFragment extends Fragment {
                 adapter.setMessageList(messages);
                 adapter.notifyItemChanged(newCount - 1);
             } else {
+                // Session switch or bulk load — full refresh
                 adapter.updateMessages(messages);
+                if (newCount > 0) {
+                    binding.messageList.smoothScrollToPosition(newCount - 1);
+                }
             }
             previousMessageCount = newCount;
         });
@@ -165,10 +171,10 @@ public class ChatFragment extends Fragment {
         if (mimeType == null) mimeType = "";
 
         if (mimeType.startsWith("image/")) {
-            // Read as base64 and send
             String base64 = readImageAsBase64(uri);
             if (base64 != null) {
-                viewModel.sendText("[图片: " + base64 + "]");
+                String dataUrl = "data:image/jpeg;base64," + base64;
+                viewModel.sendImage(dataUrl);
             } else {
                 Snackbar.make(binding.getRoot(), "图片读取失败", Snackbar.LENGTH_SHORT).show();
             }
@@ -194,7 +200,7 @@ public class ChatFragment extends Fragment {
             // Calculate sample size to limit max dimension to 1024px
             int maxDim = Math.max(opts.outWidth, opts.outHeight);
             int sampleSize = 1;
-            while (maxDim / sampleSize > 1024) {
+            while (maxDim / sampleSize > 720) {
                 sampleSize *= 2;
             }
 
