@@ -30,9 +30,14 @@ public class ChatViewModel extends ViewModel {
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<String> currentSessionId = new MutableLiveData<>(null);
+    private final MutableLiveData<Boolean> loadingMore = new MutableLiveData<>(false);
 
     private boolean webSearchEnabled = false;
     private String lastSentText = null;
+    private int currentPage = 0;
+    private static final int PAGE_SIZE = 20;
+    private boolean hasMoreMessages = false;
+    private boolean isLoadingMore = false;
 
     @Inject
     public ChatViewModel(SendMessageUseCase sendMessageUseCase,
@@ -61,6 +66,10 @@ public class ChatViewModel extends ViewModel {
         return currentSessionId;
     }
 
+    public LiveData<Boolean> getLoadingMore() {
+        return loadingMore;
+    }
+
     public boolean isWebSearchEnabled() {
         return webSearchEnabled;
     }
@@ -75,10 +84,51 @@ public class ChatViewModel extends ViewModel {
 
     public void setCurrentSession(String sessionId) {
         currentSessionId.setValue(sessionId);
-        // Clear old messages and load new session's history
         messages.setValue(new ArrayList<>());
-        chatRepository.loadMessages(sessionId, 0, 20,
-            (list, hasMore) -> messages.postValue(list));
+        currentPage = 0;
+        hasMoreMessages = false;
+        isLoadingMore = false;
+        loadMessagesInternal(0);
+    }
+
+    private void loadMessagesInternal(int page) {
+        String sid = currentSessionId.getValue();
+        if (sid == null) return;
+        chatRepository.loadMessages(sid, page, PAGE_SIZE,
+            (list, hasMore) -> {
+                this.hasMoreMessages = hasMore;
+                if (page == 0) {
+                    messages.setValue(list);
+                } else {
+                    List<Message> current = messages.getValue();
+                    if (current == null) current = new ArrayList<>();
+                    current.addAll(0, list);
+                    messages.setValue(current);
+                }
+            });
+    }
+
+    public void loadMoreMessages() {
+        if (isLoadingMore || !hasMoreMessages) return;
+        isLoadingMore = true;
+        loadingMore.setValue(true);
+        currentPage++;
+        String sid = currentSessionId.getValue();
+        if (sid == null) {
+            isLoadingMore = false;
+            loadingMore.setValue(false);
+            return;
+        }
+        chatRepository.loadMessages(sid, currentPage, PAGE_SIZE,
+            (list, hasMore) -> {
+                this.hasMoreMessages = hasMore;
+                List<Message> current = messages.getValue();
+                if (current == null) current = new ArrayList<>();
+                current.addAll(0, list);
+                messages.setValue(current);
+                isLoadingMore = false;
+                loadingMore.setValue(false);
+            });
     }
 
     public void deleteSession(String sessionId) {
