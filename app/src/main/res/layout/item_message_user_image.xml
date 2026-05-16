@@ -7,7 +7,7 @@
     android:paddingVertical="@dimen/space_4"
     android:paddingHorizontal="@dimen/space_12">
 
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/bubbleCard"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -25,5 +25,5 @@
             android:layout_height="180dp"
             android:scaleType="centerCrop"
             android:contentDescription="图片消息" />
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 </androidx.constraintlayout.widget.ConstraintLayout>

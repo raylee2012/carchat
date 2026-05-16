@@ -180,6 +180,13 @@ public class ChatFragment extends Fragment {
             }
             return false;
         });
+        binding.editText.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                binding.editText.setBackgroundResource(R.drawable.bg_input_focused);
+            } else {
+                binding.editText.setBackgroundResource(R.drawable.bg_input);
+            }
+        });
 
         // Image/file picker buttons
         binding.btnImage.setOnClickListener(v ->

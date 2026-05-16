@@ -7,15 +7,15 @@
     android:paddingVertical="@dimen/space_4"
     android:paddingHorizontal="@dimen/space_12">
 
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/bubbleCard"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:cardBackgroundColor="@color/bubble_assistant"
         app:cardCornerRadius="8dp"
         app:cardElevation="0dp"
-        app:cardStrokeColor="@color/bubble_assistant_stroke"
-        app:cardStrokeWidth="1dp"
+        app:strokeColor="@color/bubble_assistant_stroke"
+        app:strokeWidth="1dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -27,5 +27,5 @@
             android:layout_height="180dp"
             android:scaleType="centerCrop"
             android:contentDescription="图片消息" />
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 </androidx.constraintlayout.widget.ConstraintLayout>
