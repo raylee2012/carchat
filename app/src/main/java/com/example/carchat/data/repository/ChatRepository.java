@@ -53,15 +53,22 @@ public class ChatRepository {
         );
     }
 
-    public void loadMessages(String sessionId, MessageListCallback callback) {
+    public void loadMessages(String sessionId, int page, int pageSize,
+                             MessageListCallback callback) {
         executor.execute(() -> {
-            List<MessageEntity> entities = messageDao.getMessagesBySessionIdSync(sessionId);
+            int offset = page * pageSize;
+            List<MessageEntity> entities = messageDao.getMessagesBySessionIdPaged(
+                sessionId, pageSize, offset);
+            // Query returns DESC (newest first), reverse to ASC (chronological)
+            java.util.Collections.reverse(entities);
             List<Message> list = new ArrayList<>();
             for (MessageEntity e : entities) {
                 list.add(new Message(e.getId(), e.getSessionId(), e.getRole(),
                     e.getContentType(), e.getContent(), e.getFileUrl(), e.getCreatedAt()));
             }
-            mainHandler.post(() -> callback.onLoaded(list));
+            int totalCount = messageDao.getMessageCountSync(sessionId);
+            boolean hasMore = totalCount > offset + entities.size();
+            mainHandler.post(() -> callback.onLoaded(list, hasMore));
         });
     }
 
@@ -176,6 +183,6 @@ public class ChatRepository {
     }
 
     public interface MessageListCallback {
-        void onLoaded(List<Message> messages);
+        void onLoaded(List<Message> messages, boolean hasMore);
     }
 }

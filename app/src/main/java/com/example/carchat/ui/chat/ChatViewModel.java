@@ -77,8 +77,8 @@ public class ChatViewModel extends ViewModel {
         currentSessionId.setValue(sessionId);
         // Clear old messages and load new session's history
         messages.setValue(new ArrayList<>());
-        chatRepository.loadMessages(sessionId, list ->
-            messages.postValue(list));
+        chatRepository.loadMessages(sessionId, 0, 20,
+            (list, hasMore) -> messages.postValue(list));
     }
 
     public void deleteSession(String sessionId) {
