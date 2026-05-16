@@ -178,6 +178,11 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.messages = list;
     }
 
+    public long getOldestMessageTime() {
+        if (messages.isEmpty()) return Long.MAX_VALUE;
+        return messages.get(0).getCreatedAt();
+    }
+
     static class TextViewHolder extends RecyclerView.ViewHolder {
         TextView content;
 

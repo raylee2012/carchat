@@ -22,6 +22,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
@@ -115,6 +116,10 @@ public class ChatFragment extends Fragment {
             if (newCount == 0) {
                 adapter.setMessageList(messages);
                 adapter.notifyDataSetChanged();
+            } else if (diff > 0 && previousMessageCount > 0 && messages.get(0).getCreatedAt() < adapter.getOldestMessageTime()) {
+                // Loaded more history messages (inserted at head)
+                adapter.setMessageList(messages);
+                adapter.notifyItemRangeInserted(0, diff);
             } else if (diff == 1) {
                 // Single new message — sync list and notify insert
                 adapter.setMessageList(messages);
@@ -134,9 +139,27 @@ public class ChatFragment extends Fragment {
             previousMessageCount = newCount;
         });
 
+        // Observe loading more state
+        viewModel.getLoadingMore().observe(getViewLifecycleOwner(), loading -> {
+            adapter.setLoadingMore(Boolean.TRUE.equals(loading));
+        });
+
         // Observe loading state
         viewModel.getIsLoading().observe(getViewLifecycleOwner(), loading -> {
             binding.btnSend.setEnabled(!Boolean.TRUE.equals(loading));
+        });
+
+        // Setup scroll listener for pagination
+        binding.messageList.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                super.onScrolled(recyclerView, dx, dy);
+                LinearLayoutManager layoutManager =
+                    (LinearLayoutManager) recyclerView.getLayoutManager();
+                if (layoutManager != null && layoutManager.findFirstVisibleItemPosition() <= 2) {
+                    viewModel.loadMoreMessages();
+                }
+            }
         });
 
         // Observe errors
