@@ -17,28 +17,54 @@ import java.util.List;
 
 public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-    private static final int TYPE_TEXT_USER = 0;
-    private static final int TYPE_TEXT_ASSISTANT = 1;
-    private static final int TYPE_IMAGE = 2;
-    private static final int TYPE_FILE = 3;
-    private static final int TYPE_TYPING = 4;
+    private static final int TYPE_USER_TEXT = 0;
+    private static final int TYPE_ASSISTANT_TEXT = 1;
+    private static final int TYPE_USER_IMAGE = 2;
+    private static final int TYPE_ASSISTANT_IMAGE = 3;
+    private static final int TYPE_FILE = 4;
+    private static final int TYPE_TYPING = 5;
+    private static final int TYPE_LOADING_MORE = 6;
 
     private List<Message> messages;
     private final MarkdownRenderer markdownRenderer;
+    private boolean isLoadingMore = false;
 
     public MessageAdapter(List<Message> messages, MarkdownRenderer markdownRenderer) {
         this.messages = messages;
         this.markdownRenderer = markdownRenderer;
     }
 
+    public void setLoadingMore(boolean loading) {
+        boolean changed = this.isLoadingMore != loading;
+        this.isLoadingMore = loading;
+        if (changed) {
+            if (loading) {
+                notifyItemInserted(0);
+            } else {
+                notifyItemRemoved(0);
+            }
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        int count = messages.size();
+        if (isLoadingMore) count++;
+        return count;
+    }
+
     @Override
     public int getItemViewType(int position) {
-        Message msg = messages.get(position);
+        if (isLoadingMore && position == 0) return TYPE_LOADING_MORE;
+        int msgPos = isLoadingMore ? position - 1 : position;
+        Message msg = messages.get(msgPos);
         String contentType = msg.getContentType();
         if ("typing".equals(contentType)) return TYPE_TYPING;
-        if ("image".equals(contentType)) return TYPE_IMAGE;
+        if ("image".equals(contentType)) {
+            return "user".equals(msg.getRole()) ? TYPE_USER_IMAGE : TYPE_ASSISTANT_IMAGE;
+        }
         if ("pdf".equals(contentType) || "txt".equals(contentType)) return TYPE_FILE;
-        return "user".equals(msg.getRole()) ? TYPE_TEXT_USER : TYPE_TEXT_ASSISTANT;
+        return "user".equals(msg.getRole()) ? TYPE_USER_TEXT : TYPE_ASSISTANT_TEXT;
     }
 
     @NonNull
@@ -46,21 +72,29 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         switch (viewType) {
-            case TYPE_TEXT_USER: {
-                View view = inflater.inflate(R.layout.item_message_text, parent, false);
-                return new TextViewHolder(view, true);
+            case TYPE_USER_TEXT: {
+                View view = inflater.inflate(R.layout.item_message_user_text, parent, false);
+                return new TextViewHolder(view);
             }
-            case TYPE_TEXT_ASSISTANT: {
-                View view = inflater.inflate(R.layout.item_message_text, parent, false);
-                return new TextViewHolder(view, false);
+            case TYPE_ASSISTANT_TEXT: {
+                View view = inflater.inflate(R.layout.item_message_assistant_text, parent, false);
+                return new TextViewHolder(view);
             }
-            case TYPE_IMAGE: {
-                View view = inflater.inflate(R.layout.item_message_image, parent, false);
+            case TYPE_USER_IMAGE: {
+                View view = inflater.inflate(R.layout.item_message_user_image, parent, false);
+                return new ImageViewHolder(view);
+            }
+            case TYPE_ASSISTANT_IMAGE: {
+                View view = inflater.inflate(R.layout.item_message_assistant_image, parent, false);
                 return new ImageViewHolder(view);
             }
             case TYPE_TYPING: {
                 View view = inflater.inflate(R.layout.item_typing_indicator, parent, false);
                 return new TypingViewHolder(view);
+            }
+            case TYPE_LOADING_MORE: {
+                View view = inflater.inflate(R.layout.item_loading_more, parent, false);
+                return new LoadingMoreViewHolder(view);
             }
             default: {
                 View view = inflater.inflate(R.layout.item_message_file, parent, false);
@@ -71,28 +105,23 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-        Message msg = messages.get(position);
-        switch (holder.getItemViewType()) {
-            case TYPE_TEXT_USER:
-            case TYPE_TEXT_ASSISTANT: {
+        int viewType = holder.getItemViewType();
+        if (viewType == TYPE_LOADING_MORE) return;
+
+        int msgPos = isLoadingMore ? position - 1 : position;
+        Message msg = messages.get(msgPos);
+
+        switch (viewType) {
+            case TYPE_USER_TEXT:
+            case TYPE_ASSISTANT_TEXT: {
                 TextViewHolder textHolder = (TextViewHolder) holder;
                 String content = msg.getContent() != null ? msg.getContent() : "";
                 markdownRenderer.render(textHolder.content, content);
-
-                if ("user".equals(msg.getRole())) {
-                    textHolder.content.setBackgroundResource(android.R.color.holo_blue_light);
-                } else {
-                    textHolder.content.setBackgroundResource(android.R.color.white);
-                }
                 break;
             }
-            case TYPE_IMAGE: {
+            case TYPE_USER_IMAGE:
+            case TYPE_ASSISTANT_IMAGE: {
                 ImageViewHolder imageHolder = (ImageViewHolder) holder;
-                android.widget.FrameLayout.LayoutParams params =
-                    (android.widget.FrameLayout.LayoutParams) imageHolder.imageView.getLayoutParams();
-                params.gravity = "user".equals(msg.getRole())
-                    ? android.view.Gravity.END : android.view.Gravity.START;
-                imageHolder.imageView.setLayoutParams(params);
                 String url = msg.getContent();
                 if (url != null && !url.isEmpty()) {
                     com.bumptech.glide.Glide.with(holder.itemView.getContext())
@@ -128,11 +157,6 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 
-    @Override
-    public int getItemCount() {
-        return messages.size();
-    }
-
     public void updateMessages(List<Message> newMessages) {
         this.messages = newMessages;
         notifyDataSetChanged();
@@ -157,13 +181,9 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     static class TextViewHolder extends RecyclerView.ViewHolder {
         TextView content;
 
-        TextViewHolder(View itemView, boolean isUser) {
+        TextViewHolder(View itemView) {
             super(itemView);
             content = itemView.findViewById(R.id.messageContent);
-            android.widget.FrameLayout.LayoutParams params =
-                (android.widget.FrameLayout.LayoutParams) content.getLayoutParams();
-            params.gravity = isUser ? android.view.Gravity.END : android.view.Gravity.START;
-            content.setLayoutParams(params);
         }
     }
 
@@ -203,6 +223,12 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             if (lottieView != null) {
                 lottieView.cancelAnimation();
             }
+        }
+    }
+
+    static class LoadingMoreViewHolder extends RecyclerView.ViewHolder {
+        LoadingMoreViewHolder(View itemView) {
+            super(itemView);
         }
     }
 }
