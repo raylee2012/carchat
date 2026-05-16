@@ -123,7 +123,7 @@ app/src/main/java/com/example/carchat/
 | `bubble_user` | `#007AFF` | `#0A84FF` | 用户气泡 |
 | `bubble_assistant` | `#F5F5F5` | `#2C2C2E` | 助手气泡 |
 | `text_primary` | `#212121` | `#FFFFFF` | 主文字 |
-| `text_secondary` | `#757575` | `#8E8E93` | 次要文字 |
+| `text_secondary` | `#757575` | `#8E9E93` | 次要文字 |
 | `error` | `#D32F2F` | `#FF453A` | 错误/删除按钮 |
 | `divider` | `#E8E8E8` | `#3A3A3C` | 分割线/边框 |
 
