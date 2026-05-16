@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing -->
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_32">32dp</dimen>
+    <dimen name="space_64">64dp</dimen>
+    
+    <!-- Bubble -->
+    <dimen name="bubble_corner_radius">12dp</dimen>
+    <dimen name="bubble_padding">10dp</dimen>
+    <dimen name="bubble_max_width">240dp</dimen>
+    <dimen name="bubble_margin_horizontal">12dp</dimen>
+    <dimen name="bubble_margin_opposite">64dp</dimen>
+    
+    <!-- Text -->
+    <dimen name="text_size_body">15sp</dimen>
+    <dimen name="text_size_title">16sp</dimen>
+    <dimen name="text_size_caption">12sp</dimen>
+    <dimen name="text_size_headline">20sp</dimen>
+</resources>
