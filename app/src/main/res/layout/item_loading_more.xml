@@ -17,5 +17,5 @@
         android:layout_marginStart="8dp"
         android:text="加载中..."
         android:textSize="13sp"
-        android:textColor="#999999" />
+        android:textColor="@color/text_hint" />
 </LinearLayout>
