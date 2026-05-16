@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary -->
+    <color name="primary">#0A84FF</color>
+    <color name="primary_dark">#409CFF</color>
+    <color name="on_primary">#FFFFFF</color>
+
+    <!-- Background / Surface -->
+    <color name="background">#121212</color>
+    <color name="surface">#1E1E1E</color>
+
+    <!-- Bubble -->
+    <color name="bubble_user">#0A84FF</color>
+    <color name="bubble_user_text">#FFFFFF</color>
+    <color name="bubble_assistant">#2C2C2E</color>
+    <color name="bubble_assistant_text">#E5E5EA</color>
+    <color name="bubble_assistant_stroke">#3A3A3C</color>
+
+    <!-- Input -->
+    <color name="input_background">#2C2C2E</color>
+    <color name="input_background_focused">#1E1E1E</color>
+    <color name="input_stroke">#3A3A3C</color>
+    <color name="input_stroke_focused">#0A84FF</color>
+
+    <!-- Text -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="text_hint">#636366</color>
+
+    <!-- Error -->
+    <color name="error">#FF453A</color>
+
+    <!-- Divider / Border -->
+    <color name="divider">#3A3A3C</color>
+</resources>

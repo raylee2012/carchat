@@ -25,5 +25,5 @@
         android:layout_width="280dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:background="@android:color/white" />
+        android:background="@color/surface" />
 </androidx.drawerlayout.widget.DrawerLayout>

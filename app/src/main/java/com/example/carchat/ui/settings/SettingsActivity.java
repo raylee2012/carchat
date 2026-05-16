@@ -1,16 +1,17 @@
 package com.example.carchat.ui.settings;
 
 import android.os.Bundle;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 
 import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.data.remote.ArkApiService;
+import com.google.android.material.button.MaterialButton;
 
 import javax.inject.Inject;
 
@@ -24,13 +25,17 @@ public class SettingsActivity extends AppCompatActivity {
 
     private EditText apiKeyInput;
     private TextView statusText;
-    private Button btnSave;
-    private Button btnClear;
+    private MaterialButton btnSave;
+    private MaterialButton btnClear;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
+        toolbar.setNavigationOnClickListener(v -> finish());
 
         apiKeyInput = findViewById(R.id.apiKeyInput);
         statusText = findViewById(R.id.statusText);
@@ -41,10 +46,10 @@ public class SettingsActivity extends AppCompatActivity {
         if (!currentKey.isEmpty()) {
             apiKeyInput.setText(currentKey);
             statusText.setText("当前密钥已设置（" + maskKey(currentKey) + "）");
-            statusText.setTextColor(getColor(android.R.color.holo_green_dark));
+            statusText.setTextColor(getColor(R.color.primary));
         } else {
             statusText.setText("尚未设置 API Key");
-            statusText.setTextColor(getColor(android.R.color.darker_gray));
+            statusText.setTextColor(getColor(R.color.text_secondary));
         }
 
         btnSave.setOnClickListener(v -> {
@@ -68,7 +73,7 @@ public class SettingsActivity extends AppCompatActivity {
             arkApiService.setApiKey("");
             apiKeyInput.setText("");
             statusText.setText("密钥已清除");
-            statusText.setTextColor(getColor(android.R.color.darker_gray));
+            statusText.setTextColor(getColor(R.color.text_secondary));
         });
     }
 
