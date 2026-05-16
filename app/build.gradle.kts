@@ -75,6 +75,9 @@ dependencies {
     // Lottie
     implementation("com.airbnb.android:lottie:6.4.1")
 
+    // CardView
+    implementation("androidx.cardview:cardview:1.0.0")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.8.0")
