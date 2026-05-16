@@ -23,4 +23,12 @@ public interface MessageDao {
 
     @Query("SELECT COUNT(*) FROM messages WHERE sessionId = :sessionId")
     LiveData<Integer> getMessageCount(String sessionId);
+
+    @Query("SELECT id, sessionId, role, contentType, " +
+        "substr(content, 1, 200000) AS content, fileUrl, createdAt " +
+        "FROM messages WHERE sessionId = :sessionId ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
+    List<MessageEntity> getMessagesBySessionIdPaged(String sessionId, int limit, int offset);
+
+    @Query("SELECT COUNT(*) FROM messages WHERE sessionId = :sessionId")
+    int getMessageCountSync(String sessionId);
 }
