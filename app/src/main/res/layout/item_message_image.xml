@@ -6,8 +6,8 @@
 
     <ImageView
         android:id="@+id/messageImage"
-        android:layout_width="200dp"
-        android:layout_height="200dp"
+        android:layout_width="320dp"
+        android:layout_height="320dp"
         android:scaleType="centerCrop"
         android:contentDescription="图片消息" />
 </FrameLayout>
