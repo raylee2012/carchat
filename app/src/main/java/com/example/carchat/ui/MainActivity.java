@@ -5,7 +5,6 @@ import android.view.Gravity;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.lifecycle.ViewModelProvider;
@@ -43,9 +42,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Immersive status bar — edge-to-edge display
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -78,18 +74,6 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         sessionDrawerRecycler.setAdapter(sessionAdapter);
-
-        // Handle edge-to-edge status bar inset for drawer
-        ViewCompat.setOnApplyWindowInsetsListener(sessionDrawerRecycler, (v, insets) -> {
-            int statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-            v.setPadding(
-                v.getPaddingLeft(),
-                statusBarTop,
-                v.getPaddingRight(),
-                v.getPaddingBottom()
-            );
-            return insets;
-        });
 
         sessionListViewModel.getSessions().observe(this, sessions -> {
             sessionAdapter.updateSessions(sessions);

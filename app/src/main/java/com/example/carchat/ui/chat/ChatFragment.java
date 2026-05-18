@@ -52,6 +52,7 @@ public class ChatFragment extends Fragment {
     private ActivityResultLauncher<String> imagePickerLauncher;
     private ActivityResultLauncher<String[]> filePickerLauncher;
     private int previousMessageCount = 0;
+    private boolean isAtBottom = true;
 
     @Inject
     SessionRepository sessionRepository;
@@ -127,23 +128,24 @@ public class ChatFragment extends Fragment {
                 adapter.setMessageList(messages);
                 adapter.notifyDataSetChanged();
             } else if (diff > 0 && previousMessageCount > 0 && messages.get(0).getCreatedAt() < adapter.getOldestMessageTime()) {
-                // Loaded more history messages (inserted at head)
+                // Loaded more history messages (inserted at head) — keep scroll position
                 adapter.setMessageList(messages);
                 adapter.notifyItemRangeInserted(0, diff);
             } else if (diff == 1) {
                 // Single new message — sync list and notify insert
                 adapter.setMessageList(messages);
                 adapter.notifyItemInserted(newCount - 1);
-                binding.messageList.smoothScrollToPosition(newCount - 1);
+                if (isAtBottom) scrollToBottom();
             } else if (newCount == previousMessageCount && newCount > 0) {
                 // Streaming update — sync last item and notify change only
                 adapter.setMessageList(messages);
                 adapter.notifyItemChanged(newCount - 1);
+                if (isAtBottom) scrollToBottom();
             } else {
-                // Session switch or bulk load — full refresh
+                // Session switch or bulk load — full refresh, always scroll to bottom
                 adapter.updateMessages(messages);
                 if (newCount > 0) {
-                    binding.messageList.smoothScrollToPosition(newCount - 1);
+                    scrollToBottom();
                 }
             }
             previousMessageCount = newCount;
@@ -159,16 +161,22 @@ public class ChatFragment extends Fragment {
             binding.btnSend.setEnabled(!Boolean.TRUE.equals(loading));
         });
 
-        // Setup scroll listener for pagination
+        // Setup scroll listener for pagination + track if user is at bottom
         binding.messageList.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
                 LinearLayoutManager layoutManager =
                     (LinearLayoutManager) recyclerView.getLayoutManager();
-                if (layoutManager != null && layoutManager.findFirstVisibleItemPosition() <= 2) {
+                if (layoutManager == null) return;
+                // Pagination: load more when near top
+                if (layoutManager.findFirstVisibleItemPosition() <= 2) {
                     viewModel.loadMoreMessages();
                 }
+                // Track if user is at bottom (last or second-last fully visible)
+                int lastVisible = layoutManager.findLastCompletelyVisibleItemPosition();
+                int itemCount = adapter.getItemCount();
+                isAtBottom = lastVisible >= itemCount - 2;
             }
         });
 
@@ -203,36 +211,6 @@ public class ChatFragment extends Fragment {
             imagePickerLauncher.launch("image/*"));
         binding.btnFile.setOnClickListener(v ->
             filePickerLauncher.launch(new String[]{"text/plain", "application/pdf"}));
-
-        // Handle edge-to-edge insets (navigation bar + IME keyboard)
-        int originalInputPaddingBottom = getResources().getDimensionPixelSize(R.dimen.input_bar_padding_bottom);
-        int originalMessagePadding = getResources().getDimensionPixelSize(R.dimen.message_list_padding);
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.inputBar, (v, insets) -> {
-            int bottom = insets.getInsets(
-                WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.ime()
-            ).bottom;
-            v.setPadding(
-                v.getPaddingLeft(),
-                v.getPaddingTop(),
-                v.getPaddingRight(),
-                originalInputPaddingBottom + bottom
-            );
-            return insets;
-        });
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.messageList, (v, insets) -> {
-            int bottom = insets.getInsets(
-                WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.ime()
-            ).bottom;
-            v.setPadding(
-                originalMessagePadding,
-                originalMessagePadding,
-                originalMessagePadding,
-                originalMessagePadding + bottom
-            );
-            return insets;
-        });
     }
 
     private void handleFileResult(Uri uri) {
@@ -305,6 +283,13 @@ public class ChatFragment extends Fragment {
             cursor.close();
         }
         return name != null ? name : uri.getLastPathSegment();
+    }
+
+    private void scrollToBottom() {
+        int lastPosition = adapter.getItemCount() - 1;
+        if (lastPosition >= 0) {
+            binding.messageList.scrollToPosition(lastPosition);
+        }
     }
 
     private void sendMessage() {
