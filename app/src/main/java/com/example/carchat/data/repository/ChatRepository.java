@@ -82,9 +82,10 @@ public class ChatRepository {
                 sessionDao.insertSession(se);
             }
 
-            // 2. Save user message locally (truncate large content)
+            // 2. Save user message locally (don't truncate images — base64 data must be complete)
+            String contentToSave = "image".equals(contentType) ? userText : safeContent(userText);
             MessageEntity userMsg = new MessageEntity(
-                sessionId, "user", contentType, safeContent(userText), null);
+                sessionId, "user", contentType, contentToSave, null);
             messageDao.insertMessage(userMsg);
 
             // 2.5 Update session title from first message if still default
@@ -121,7 +122,17 @@ public class ChatRepository {
                 if (c == null || c.isEmpty()) continue;
                 Map<String, Object> item = new HashMap<>();
                 item.put("role", msg.getRole());
-                item.put("content", c);
+                if ("image".equals(msg.getContentType())) {
+                    // Responses API requires structured content for images
+                    List<Map<String, Object>> contentList = new ArrayList<>();
+                    Map<String, Object> imagePart = new HashMap<>();
+                    imagePart.put("type", "input_image");
+                    imagePart.put("image_url", c);
+                    contentList.add(imagePart);
+                    item.put("content", contentList);
+                } else {
+                    item.put("content", c);
+                }
                 inputList.add(item);
             }
 
@@ -173,7 +184,8 @@ public class ChatRepository {
 
     private String safeContent(String text) {
         if (text == null) return "";
-        int maxLen = 65536; // 64KB limit for SQLite CursorWindow
+        // Android 9+ (API 28+) CursorWindow limit is 2MB; minSdk is 31
+        int maxLen = 1048576; // 1MB limit for text content
         return text.length() > maxLen ? text.substring(0, maxLen) : text;
     }
 
