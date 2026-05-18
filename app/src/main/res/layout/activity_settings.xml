@@ -86,5 +86,73 @@
             android:layout_marginTop="8dp"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:textColor="@color/error" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="16dp"
+            android:background="@color/divider" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="系统提示词"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="设置 AI 助手的系统提示词，控制回答风格"
+            android:textSize="14sp"
+            android:textColor="@color/text_secondary"
+            android:paddingBottom="8dp" />
+
+        <EditText
+            android:id="@+id/systemPromptInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="80dp"
+            android:hint="输入系统提示词..."
+            android:inputType="textMultiLine"
+            android:padding="12dp"
+            android:textSize="14sp"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_hint"
+            android:background="@drawable/bg_input"
+            android:gravity="top|start" />
+
+        <TextView
+            android:id="@+id/promptStatusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:textSize="12sp"
+            android:textColor="@color/text_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSavePrompt"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="保存提示词"
+            android:textAllCaps="false"
+            android:textSize="16sp"
+            android:backgroundTint="@color/primary"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResetPrompt"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="恢复默认"
+            android:textAllCaps="false"
+            android:textSize="16sp"
+            android:layout_marginTop="8dp"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:textColor="@color/error" />
     </LinearLayout>
 </LinearLayout>

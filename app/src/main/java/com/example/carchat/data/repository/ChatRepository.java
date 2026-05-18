@@ -3,6 +3,9 @@ package com.example.carchat.data.repository;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
 
+import android.content.Context;
+
+import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.data.local.dao.MessageDao;
 import com.example.carchat.data.local.dao.SessionDao;
 import com.example.carchat.data.local.entity.MessageEntity;
@@ -23,14 +26,16 @@ import android.os.Handler;
 import android.os.Looper;
 
 public class ChatRepository {
+    private final Context context;
     private final MessageDao messageDao;
     private final SessionDao sessionDao;
     private final ArkApiService apiService;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    public ChatRepository(MessageDao messageDao, SessionDao sessionDao,
+    public ChatRepository(Context context, MessageDao messageDao, SessionDao sessionDao,
                           ArkApiService apiService) {
+        this.context = context.getApplicationContext();
         this.messageDao = messageDao;
         this.sessionDao = sessionDao;
         this.apiService = apiService;
@@ -136,8 +141,10 @@ public class ChatRepository {
                 inputList.add(item);
             }
 
+            String systemPrompt = ApiKeyManager.getSystemPrompt(context);
             ChatRequest request = new ChatRequest(
                 "doubao-seed-2-0-lite-260428",
+                systemPrompt,
                 inputList, webSearch, true
             );
 

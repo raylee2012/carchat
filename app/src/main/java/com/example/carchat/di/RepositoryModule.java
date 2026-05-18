@@ -37,10 +37,11 @@ public class RepositoryModule {
 
     @Provides
     @Singleton
-    public ChatRepository provideChatRepository(MessageDao messageDao,
+    public ChatRepository provideChatRepository(@ApplicationContext Context context,
+                                                 MessageDao messageDao,
                                                  SessionDao sessionDao,
                                                  ArkApiService arkApiService) {
-        return new ChatRepository(messageDao, sessionDao, arkApiService);
+        return new ChatRepository(context, messageDao, sessionDao, arkApiService);
     }
 
     @Provides

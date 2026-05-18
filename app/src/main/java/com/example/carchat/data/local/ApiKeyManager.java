@@ -9,6 +9,8 @@ import androidx.security.crypto.MasterKey;
 public class ApiKeyManager {
     private static final String PREF_NAME = "carchat_secure_prefs";
     private static final String KEY_API_KEY = "api_key";
+    private static final String KEY_SYSTEM_PROMPT = "system_prompt";
+    private static final String DEFAULT_SYSTEM_PROMPT = "你是一个简洁的助手。回答尽量简短，直击要点，不要多余的解释。能用一句话说清楚就不要用两句话。";
 
     public static void saveApiKey(Context context, String apiKey) {
         try {
@@ -50,5 +52,47 @@ public class ApiKeyManager {
 
     public static boolean hasApiKey(Context context) {
         return !getApiKey(context).isEmpty();
+    }
+
+    public static void saveSystemPrompt(Context context, String prompt) {
+        try {
+            MasterKey masterKey = new MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build();
+            SharedPreferences prefs = EncryptedSharedPreferences.create(
+                context,
+                PREF_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
+            prefs.edit().putString(KEY_SYSTEM_PROMPT, prompt).apply();
+        } catch (Exception e) {
+            context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .edit().putString(KEY_SYSTEM_PROMPT, prompt).apply();
+        }
+    }
+
+    public static String getSystemPrompt(Context context) {
+        try {
+            MasterKey masterKey = new MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build();
+            SharedPreferences prefs = EncryptedSharedPreferences.create(
+                context,
+                PREF_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
+            return prefs.getString(KEY_SYSTEM_PROMPT, DEFAULT_SYSTEM_PROMPT);
+        } catch (Exception e) {
+            return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_SYSTEM_PROMPT, DEFAULT_SYSTEM_PROMPT);
+        }
+    }
+
+    public static void resetSystemPrompt(Context context) {
+        saveSystemPrompt(context, DEFAULT_SYSTEM_PROMPT);
     }
 }

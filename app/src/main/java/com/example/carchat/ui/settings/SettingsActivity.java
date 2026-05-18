@@ -27,6 +27,10 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView statusText;
     private MaterialButton btnSave;
     private MaterialButton btnClear;
+    private EditText systemPromptInput;
+    private TextView promptStatusText;
+    private MaterialButton btnSavePrompt;
+    private MaterialButton btnResetPrompt;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +46,10 @@ public class SettingsActivity extends AppCompatActivity {
         statusText = findViewById(R.id.statusText);
         btnSave = findViewById(R.id.btnSave);
         btnClear = findViewById(R.id.btnClear);
+        systemPromptInput = findViewById(R.id.systemPromptInput);
+        promptStatusText = findViewById(R.id.promptStatusText);
+        btnSavePrompt = findViewById(R.id.btnSavePrompt);
+        btnResetPrompt = findViewById(R.id.btnResetPrompt);
 
         String currentKey = ApiKeyManager.getApiKey(this);
         if (!currentKey.isEmpty()) {
@@ -52,6 +60,12 @@ public class SettingsActivity extends AppCompatActivity {
             statusText.setText("尚未设置 API Key");
             statusText.setTextColor(getColor(R.color.text_secondary));
         }
+
+        // Load system prompt
+        String currentPrompt = ApiKeyManager.getSystemPrompt(this);
+        systemPromptInput.setText(currentPrompt);
+        promptStatusText.setText("提示词已加载");
+        promptStatusText.setTextColor(getColor(R.color.text_secondary));
 
         btnSave.setOnClickListener(v -> {
             String key = apiKeyInput.getText().toString().trim();
@@ -75,6 +89,31 @@ public class SettingsActivity extends AppCompatActivity {
             apiKeyInput.setText("");
             statusText.setText("密钥已清除");
             statusText.setTextColor(getColor(R.color.text_secondary));
+        });
+
+        btnSavePrompt.setOnClickListener(v -> {
+            String prompt = systemPromptInput.getText().toString().trim();
+            if (prompt.isEmpty()) {
+                systemPromptInput.setError("提示词不能为空");
+                return;
+            }
+            try {
+                ApiKeyManager.saveSystemPrompt(this, prompt);
+                promptStatusText.setText("提示词保存成功");
+                promptStatusText.setTextColor(getColor(R.color.primary));
+                Toast.makeText(this, "提示词保存成功", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "保存失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+
+        btnResetPrompt.setOnClickListener(v -> {
+            ApiKeyManager.resetSystemPrompt(this);
+            String defaultPrompt = ApiKeyManager.getSystemPrompt(this);
+            systemPromptInput.setText(defaultPrompt);
+            promptStatusText.setText("已恢复默认提示词");
+            promptStatusText.setTextColor(getColor(R.color.text_secondary));
+            Toast.makeText(this, "已恢复默认提示词", Toast.LENGTH_SHORT).show();
         });
     }
 
