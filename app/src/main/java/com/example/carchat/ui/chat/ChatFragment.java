@@ -18,6 +18,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -79,6 +82,13 @@ public class ChatFragment extends Fragment {
         Toolbar toolbar = binding.toolbar;
         toolbar.setTitle("车机助手");
         toolbar.inflateMenu(R.menu.menu_chat);
+
+        // Extend Toolbar under status bar (immersive) — only apply status bar inset, do NOT consume IME
+        ViewCompat.setOnApplyWindowInsetsListener(toolbar, (v, insets) -> {
+            int statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+            v.setPadding(v.getPaddingLeft(), statusBarTop, v.getPaddingRight(), v.getPaddingBottom());
+            return insets;
+        });
 
         // Settings menu item
         toolbar.setOnMenuItemClickListener(item -> {
@@ -193,6 +203,36 @@ public class ChatFragment extends Fragment {
             imagePickerLauncher.launch("image/*"));
         binding.btnFile.setOnClickListener(v ->
             filePickerLauncher.launch(new String[]{"text/plain", "application/pdf"}));
+
+        // Handle edge-to-edge insets (navigation bar + IME keyboard)
+        int originalInputPaddingBottom = getResources().getDimensionPixelSize(R.dimen.input_bar_padding_bottom);
+        int originalMessagePadding = getResources().getDimensionPixelSize(R.dimen.message_list_padding);
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.inputBar, (v, insets) -> {
+            int bottom = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.ime()
+            ).bottom;
+            v.setPadding(
+                v.getPaddingLeft(),
+                v.getPaddingTop(),
+                v.getPaddingRight(),
+                originalInputPaddingBottom + bottom
+            );
+            return insets;
+        });
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.messageList, (v, insets) -> {
+            int bottom = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.ime()
+            ).bottom;
+            v.setPadding(
+                originalMessagePadding,
+                originalMessagePadding,
+                originalMessagePadding,
+                originalMessagePadding + bottom
+            );
+            return insets;
+        });
     }
 
     private void handleFileResult(Uri uri) {

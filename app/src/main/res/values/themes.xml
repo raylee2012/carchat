@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.CarChat" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Base.Theme.CarChat" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="android:colorBackground">@color/background</item>
@@ -7,6 +7,10 @@
         <item name="colorError">@color/error</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.CarChat" parent="Base.Theme.CarChat">
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

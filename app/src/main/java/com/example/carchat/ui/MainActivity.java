@@ -4,7 +4,9 @@ import android.os.Bundle;
 import android.view.Gravity;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -76,6 +78,18 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         sessionDrawerRecycler.setAdapter(sessionAdapter);
+
+        // Handle edge-to-edge status bar inset for drawer
+        ViewCompat.setOnApplyWindowInsetsListener(sessionDrawerRecycler, (v, insets) -> {
+            int statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+            v.setPadding(
+                v.getPaddingLeft(),
+                statusBarTop,
+                v.getPaddingRight(),
+                v.getPaddingBottom()
+            );
+            return insets;
+        });
 
         sessionListViewModel.getSessions().observe(this, sessions -> {
             sessionAdapter.updateSessions(sessions);

@@ -13,7 +13,6 @@
         android:minHeight="?attr/actionBarSize"
         android:background="@color/surface"
         android:elevation="0dp"
-        android:fitsSystemWindows="true"
         app:titleTextColor="@color/text_primary"
         android:theme="@style/ThemeOverlay.AppCompat.Light" />
 
