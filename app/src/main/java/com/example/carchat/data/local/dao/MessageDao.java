@@ -31,4 +31,11 @@ public interface MessageDao {
 
     @Query("SELECT COUNT(*) FROM messages WHERE sessionId = :sessionId")
     int getMessageCountSync(String sessionId);
+
+    @Query("SELECT * FROM messages WHERE id = :id LIMIT 1")
+    LiveData<MessageEntity> getMessageById(String id);
+
+    @Query("SELECT id, sessionId, role, contentType, content, fileUrl, createdAt " +
+        "FROM messages WHERE id = :id LIMIT 1")
+    MessageEntity getMessageByIdSync(String id);
 }

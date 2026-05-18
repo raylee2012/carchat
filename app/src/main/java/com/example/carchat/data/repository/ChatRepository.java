@@ -189,6 +189,22 @@ public class ChatRepository {
         });
     }
 
+    public void getMessageById(String messageId, SingleMessageCallback callback) {
+        executor.execute(() -> {
+            MessageEntity entity = messageDao.getMessageByIdSync(messageId);
+            if (entity != null) {
+                Message msg = new Message(
+                    entity.getId(), entity.getSessionId(), entity.getRole(),
+                    entity.getContentType(), entity.getContent(),
+                    entity.getFileUrl(), entity.getCreatedAt()
+                );
+                mainHandler.post(() -> callback.onLoaded(msg));
+            } else {
+                mainHandler.post(() -> callback.onError("消息未找到"));
+            }
+        });
+    }
+
     private String safeContent(String text) {
         if (text == null) return "";
         // Android 9+ (API 28+) CursorWindow limit is 2MB; minSdk is 31
@@ -203,5 +219,10 @@ public class ChatRepository {
 
     public interface MessageListCallback {
         void onLoaded(List<Message> messages, boolean hasMore);
+    }
+
+    public interface SingleMessageCallback {
+        void onLoaded(Message message);
+        void onError(String error);
     }
 }

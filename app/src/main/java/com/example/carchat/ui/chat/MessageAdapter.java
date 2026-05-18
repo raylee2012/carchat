@@ -25,6 +25,16 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int TYPE_TYPING = 5;
     private static final int TYPE_LOADING_MORE = 6;
 
+    private OnImageClickListener imageClickListener;
+
+    public interface OnImageClickListener {
+        void onImageClick(String messageId, String sessionId);
+    }
+
+    public void setOnImageClickListener(OnImageClickListener listener) {
+        this.imageClickListener = listener;
+    }
+
     private List<Message> messages;
     private final MarkdownRenderer markdownRenderer;
     private boolean isLoadingMore = false;
@@ -130,6 +140,13 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         .error(android.R.drawable.ic_menu_report_image)
                         .into(imageHolder.imageView);
                 }
+                String messageId = msg.getId();
+                String sessionId = msg.getSessionId();
+                holder.itemView.setOnClickListener(v -> {
+                    if (imageClickListener != null) {
+                        imageClickListener.onImageClick(messageId, sessionId);
+                    }
+                });
                 break;
             }
             case TYPE_FILE: {

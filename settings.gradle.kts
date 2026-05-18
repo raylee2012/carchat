@@ -15,6 +15,7 @@ dependencyResolutionManagement {
         maven("https://maven.aliyun.com/repository/google")
         google()
         mavenCentral()
+        maven("https://jitpack.io")
     }
 }
 rootProject.name = "CarChat"

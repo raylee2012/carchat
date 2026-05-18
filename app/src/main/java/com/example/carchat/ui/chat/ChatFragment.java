@@ -29,6 +29,7 @@ import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.FragmentChatBinding;
 import com.example.carchat.ui.common.FilePickerHelper;
 import com.example.carchat.ui.common.MarkdownRenderer;
+import com.example.carchat.ui.preview.ImagePreviewActivity;
 import com.example.carchat.ui.settings.SettingsActivity;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -106,6 +107,13 @@ public class ChatFragment extends Fragment {
         adapter = new MessageAdapter(new ArrayList<>(), markdownRenderer);
         binding.messageList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.messageList.setAdapter(adapter);
+
+        adapter.setOnImageClickListener((messageId, sessionId) -> {
+            Intent intent = new Intent(requireContext(), ImagePreviewActivity.class);
+            intent.putExtra(ImagePreviewActivity.EXTRA_MESSAGE_ID, messageId);
+            startActivity(intent);
+            requireActivity().overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        });
 
         // Observe messages — targeted updates to avoid full rebind
         viewModel.getMessages().observe(getViewLifecycleOwner(), messages -> {
