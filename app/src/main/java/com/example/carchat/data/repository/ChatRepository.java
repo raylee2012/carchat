@@ -72,7 +72,7 @@ public class ChatRepository {
         });
     }
 
-    public void sendMessage(String sessionId, String userText,
+    public void sendMessage(String sessionId, String userText, String contentType,
                             boolean webSearch, SendMessageUseCase.SendCallback callback) {
         executor.execute(() -> {
             // 1. Ensure session exists
@@ -84,7 +84,7 @@ public class ChatRepository {
 
             // 2. Save user message locally (truncate large content)
             MessageEntity userMsg = new MessageEntity(
-                sessionId, "user", "text", safeContent(userText), null);
+                sessionId, "user", contentType, safeContent(userText), null);
             messageDao.insertMessage(userMsg);
 
             // 2.5 Update session title from first message if still default

@@ -173,7 +173,7 @@ public class ChatViewModel extends ViewModel {
 
         messages.setValue(current);
 
-        sendMessageUseCase.execute(sid, trimmed, webSearchEnabled,
+        sendMessageUseCase.execute(sid, trimmed, contentType, webSearchEnabled,
             new SendMessageUseCase.SendCallback() {
                 @Override
                 public void onStreamContent(String delta) {

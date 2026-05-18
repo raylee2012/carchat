@@ -1,4 +1,4 @@
-# douBaoChat — AGENTS.md
+# douBaoChat AGENTS.md
 
 ## 状态
 
@@ -62,6 +62,21 @@ MVP 已实现，Material 3 手机风格 UI 已完成（~65 个 Java/XML 文件�
 | 发送 | `ic_send.xml` | 底部发送按钮 |
 | 删除 | `ic_delete.xml` | 会话列表删除 |
 | 更多 | `ic_more.xml` | 预留（隐藏）|
+
+## 数据流设计
+
+### 消息类型传递（contentType）
+`contentType` 必须在全链路中透传，从 ViewModel 一直保存到数据库：
+
+```
+ChatViewModel.sendImage(dataUrl)
+  → contentType="image"
+  → SendMessageUseCase.execute(sid, text, contentType, webSearch, callback)
+  → ChatRepository.sendMessage(sid, text, contentType, webSearch, callback)
+  → MessageEntity(sessionId, "user", contentType, content, fileUrl)  // 保存到 Room
+```
+
+**注意：** `ChatRepository.sendMessage()` 的 `contentType` 参数不可省略或硬编码为 `"text"`，否则图片消息保存到数据库后会丢失类型信息，切换会话重新加载时会显示为 base64 文本而非图片。
 
 ## 技术栈
 

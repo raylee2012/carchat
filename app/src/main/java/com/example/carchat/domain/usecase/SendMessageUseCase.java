@@ -3,7 +3,7 @@ package com.example.carchat.domain.usecase;
 import com.example.carchat.domain.model.Message;
 
 public interface SendMessageUseCase {
-    void execute(String sessionId, String text, boolean webSearch,
+    void execute(String sessionId, String text, String contentType, boolean webSearch,
                  SendCallback callback);
 
     interface SendCallback {
