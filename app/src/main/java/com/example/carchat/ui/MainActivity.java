@@ -4,6 +4,7 @@ import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -66,6 +67,11 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         sessionDrawerRecycler.setAdapter(sessionAdapter);
+
+        // Add divider between session items
+        DividerItemDecoration divider = new DividerItemDecoration(this, DividerItemDecoration.VERTICAL);
+        divider.setDrawable(getResources().getDrawable(R.drawable.divider_session, getTheme()));
+        sessionDrawerRecycler.addItemDecoration(divider);
 
         sessionListViewModel.getSessions().observe(this, sessions -> {
             sessionAdapter.updateSessions(sessions);
