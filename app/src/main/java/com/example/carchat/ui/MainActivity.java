@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.carchat.R;
 import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.ActivityMainBinding;
+import com.example.carchat.domain.model.Session;
 import com.example.carchat.ui.chat.ChatViewModel;
 import com.example.carchat.ui.sessionlist.SessionAdapter;
 import com.example.carchat.ui.sessionlist.SessionListViewModel;
@@ -51,8 +52,8 @@ public class MainActivity extends AppCompatActivity {
         sessionAdapter = new SessionAdapter(new ArrayList<>(),
             new SessionAdapter.OnSessionClickListener() {
                 @Override
-                public void onSessionClick(String sessionId) {
-                    chatViewModel.setCurrentSession(sessionId);
+                public void onSessionClick(String sessionId, String title) {
+                    chatViewModel.setCurrentSession(sessionId, title);
                 }
 
                 @Override
@@ -83,10 +84,11 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void onChanged(List<com.example.carchat.domain.model.Session> sessions) {
                     if (sessions != null && !sessions.isEmpty()) {
-                        chatViewModel.setCurrentSession(sessions.get(0).getId());
+                        Session firstSession = sessions.get(0);
+                        chatViewModel.setCurrentSession(firstSession.getId(), firstSession.getTitle());
                     } else {
                         sessionRepository.createSession("新对话",
-                            chatViewModel::setCurrentSession);
+                            newId -> chatViewModel.setCurrentSession(newId, "新对话"));
                     }
                     sessionListViewModel.getSessions().removeObserver(this);
                 }

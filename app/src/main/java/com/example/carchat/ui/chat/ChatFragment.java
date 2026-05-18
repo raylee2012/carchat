@@ -82,8 +82,8 @@ public class ChatFragment extends Fragment {
         // Settings menu item
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_new_session) {
-                sessionRepository.createSession("新对话",
-                    newId -> viewModel.setCurrentSession(newId));
+                    sessionRepository.createSession("新对话",
+                    newId -> viewModel.setCurrentSession(newId, "新对话"));
                 return true;
             }
             if (item.getItemId() == R.id.action_settings) {
@@ -91,6 +91,15 @@ public class ChatFragment extends Fragment {
                 return true;
             }
             return false;
+        });
+
+        // Observe session title changes
+        viewModel.getCurrentSessionTitle().observe(getViewLifecycleOwner(), title -> {
+            if (title != null && !title.isEmpty()) {
+                binding.toolbarTitle.setText(title);
+            } else {
+                binding.toolbarTitle.setText("车机助手");
+            }
         });
 
         // Setup RecyclerView
@@ -289,7 +298,7 @@ public class ChatFragment extends Fragment {
 
         // Auto-create session ID if needed (first message)
         if (viewModel.getCurrentSessionId().getValue() == null) {
-            viewModel.setCurrentSession(java.util.UUID.randomUUID().toString());
+            viewModel.setCurrentSession(java.util.UUID.randomUUID().toString(), "新对话");
         }
 
         viewModel.sendText(text);

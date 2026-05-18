@@ -46,7 +46,7 @@ public class SessionListFragment extends Fragment {
         adapter = new SessionAdapter(new java.util.ArrayList<>(),
             new SessionAdapter.OnSessionClickListener() {
                 @Override
-                public void onSessionClick(String sessionId) {
+                public void onSessionClick(String sessionId, String title) {
                     if (getParentFragment() instanceof OnSessionSelectedListener) {
                         ((OnSessionSelectedListener) getParentFragment()).onSessionSelected(sessionId);
                     } else if (getActivity() instanceof OnSessionSelectedListener) {

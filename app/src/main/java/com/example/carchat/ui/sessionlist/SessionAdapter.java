@@ -23,7 +23,7 @@ public class SessionAdapter extends RecyclerView.Adapter<SessionAdapter.ViewHold
     private OnSessionClickListener listener;
 
     public interface OnSessionClickListener {
-        void onSessionClick(String sessionId);
+        void onSessionClick(String sessionId, String title);
         void onSessionDelete(String sessionId);
     }
 
@@ -41,14 +41,12 @@ public class SessionAdapter extends RecyclerView.Adapter<SessionAdapter.ViewHold
 
     @Override public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Session session = sessions.get(position);
-        String title = session.getTitle();
-        if (title == null || title.isEmpty()) {
-            title = "新对话";
-        }
+        String rawTitle = session.getTitle();
+        final String title = (rawTitle == null || rawTitle.isEmpty()) ? "新对话" : rawTitle;
         holder.title.setText(title);
         holder.time.setText(formatTime(session.getUpdatedAt()));
         holder.itemView.setOnClickListener(v ->
-            listener.onSessionClick(session.getId()));
+            listener.onSessionClick(session.getId(), title));
         holder.deleteBtn.setOnClickListener(v ->
             listener.onSessionDelete(session.getId()));
     }

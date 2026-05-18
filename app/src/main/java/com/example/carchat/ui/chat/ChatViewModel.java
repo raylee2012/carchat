@@ -30,6 +30,7 @@ public class ChatViewModel extends ViewModel {
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<String> currentSessionId = new MutableLiveData<>(null);
+    private final MutableLiveData<String> currentSessionTitle = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> loadingMore = new MutableLiveData<>(false);
 
     private boolean webSearchEnabled = false;
@@ -66,6 +67,10 @@ public class ChatViewModel extends ViewModel {
         return currentSessionId;
     }
 
+    public LiveData<String> getCurrentSessionTitle() {
+        return currentSessionTitle;
+    }
+
     public LiveData<Boolean> getLoadingMore() {
         return loadingMore;
     }
@@ -83,7 +88,12 @@ public class ChatViewModel extends ViewModel {
     }
 
     public void setCurrentSession(String sessionId) {
+        setCurrentSession(sessionId, null);
+    }
+
+    public void setCurrentSession(String sessionId, String title) {
         currentSessionId.setValue(sessionId);
+        currentSessionTitle.setValue(title);
         messages.setValue(new ArrayList<>());
         currentPage = 0;
         hasMoreMessages = false;
