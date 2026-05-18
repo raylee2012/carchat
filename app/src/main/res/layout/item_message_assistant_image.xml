@@ -23,8 +23,8 @@
 
         <ImageView
             android:id="@+id/messageImage"
-            android:layout_width="280dp"
-            android:layout_height="280dp"
+            android:layout_width="300dp"
+            android:layout_height="300dp"
             android:scaleType="centerCrop"
             android:contentDescription="图片消息" />
     </com.google.android.material.card.MaterialCardView>
