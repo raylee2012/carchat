@@ -244,7 +244,7 @@ public class ChatFragment extends Fragment {
             // Calculate sample size to limit max dimension to 1024px
             int maxDim = Math.max(opts.outWidth, opts.outHeight);
             int sampleSize = 1;
-            while (maxDim / sampleSize > 720) {
+            while (maxDim / sampleSize > 1080) {
                 sampleSize *= 2;
             }
 
