@@ -1,12 +1,8 @@
 package com.example.carchat.ui;
 
 import android.os.Bundle;
-import android.view.Gravity;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -29,7 +25,6 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
-    private DrawerLayout drawerLayout;
     private ChatViewModel chatViewModel;
     private RecyclerView sessionDrawerRecycler;
     private SessionAdapter sessionAdapter;
@@ -45,13 +40,11 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        drawerLayout = binding.drawerLayout;
-
         // Shared ViewModels (activity-scoped)
         chatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         sessionListViewModel = new ViewModelProvider(this).get(SessionListViewModel.class);
 
-        // Setup session drawer
+        // Setup session list sidebar
         sessionDrawerRecycler = binding.sessionDrawer;
         sessionDrawerRecycler.setLayoutManager(new LinearLayoutManager(this));
         sessionAdapter = new SessionAdapter(new ArrayList<>(),
@@ -59,7 +52,6 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void onSessionClick(String sessionId) {
                     chatViewModel.setCurrentSession(sessionId);
-                    drawerLayout.closeDrawer(Gravity.START);
                 }
 
                 @Override

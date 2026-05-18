@@ -7,7 +7,6 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -18,10 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
+
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -81,15 +77,7 @@ public class ChatFragment extends Fragment {
 
         // Setup Toolbar
         Toolbar toolbar = binding.toolbar;
-        toolbar.setTitle("车机助手");
         toolbar.inflateMenu(R.menu.menu_chat);
-
-        // Extend Toolbar under status bar (immersive) — only apply status bar inset, do NOT consume IME
-        ViewCompat.setOnApplyWindowInsetsListener(toolbar, (v, insets) -> {
-            int statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-            v.setPadding(v.getPaddingLeft(), statusBarTop, v.getPaddingRight(), v.getPaddingBottom());
-            return insets;
-        });
 
         // Settings menu item
         toolbar.setOnMenuItemClickListener(item -> {
@@ -103,15 +91,6 @@ public class ChatFragment extends Fragment {
                 return true;
             }
             return false;
-        });
-
-        // Navigation drawer button (hamburger)
-        toolbar.setNavigationIcon(R.drawable.ic_hamburger);
-        toolbar.setNavigationOnClickListener(v -> {
-            DrawerLayout drawer = requireActivity().findViewById(R.id.drawerLayout);
-            if (drawer != null) {
-                drawer.openDrawer(Gravity.START);
-            }
         });
 
         // Setup RecyclerView
