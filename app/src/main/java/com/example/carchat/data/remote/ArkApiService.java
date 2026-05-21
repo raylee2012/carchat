@@ -74,30 +74,42 @@ public class ArkApiService {
                 try {
                     com.google.gson.JsonObject obj = gson.fromJson(data, com.google.gson.JsonObject.class);
                     String typeStr = obj.has("type") ? obj.get("type").getAsString() : "";
+                    Log.d(TAG, "SSE parsed typeStr=" + typeStr + " keys=" + obj.keySet());
 
                     if ("response.output_text.delta".equals(typeStr)) {
                         if (obj.has("delta")) {
                             String delta = obj.get("delta").getAsString();
+                            Log.d(TAG, "SSE output_text.delta=" + delta);
                             if (delta != null && !delta.isEmpty()) {
                                 contentBuilder.append(delta);
                                 callback.onStreamContent(delta);
                             }
+                        } else {
+                            Log.w(TAG, "SSE output_text.delta event missing delta field");
                         }
                     } else if ("response.completed".equals(typeStr)) {
+                        Log.d(TAG, "SSE response.completed, contentBuilderLen=" + contentBuilder.length());
                         if (!completed) {
                             completed = true;
                             callback.onComplete();
                         }
+                    } else if ("response.created".equals(typeStr) || "response.in_progress".equals(typeStr)) {
+                        // Ignore lifecycle events
+                        Log.d(TAG, "SSE lifecycle: " + typeStr);
+                    } else {
+                        Log.w(TAG, "SSE unhandled type: " + typeStr + " data=" + data);
                     }
 
                     // 检测 tool_calls（兼容 chat.completions 格式或 Responses API 中的工具事件）
                     if (obj.has("tool_calls")) {
+                        Log.d(TAG, "SSE has tool_calls");
                         java.lang.reflect.Type listType = new com.google.gson.reflect.TypeToken<java.util.List<com.example.carchat.data.remote.dto.ChatResponse.ToolCall>>(){}.getType();
                         java.util.List<com.example.carchat.data.remote.dto.ChatResponse.ToolCall> toolCalls = gson.fromJson(obj.get("tool_calls"), listType);
                         if (toolCalls != null && !toolCalls.isEmpty()) {
                             callback.onToolCalls(toolCalls);
                         }
                     } else if (obj.has("choices")) {
+                        Log.d(TAG, "SSE has choices (chat.completions format)");
                         com.example.carchat.data.remote.dto.ChatResponse response = gson.fromJson(data, com.example.carchat.data.remote.dto.ChatResponse.class);
                         if (response != null && response.getChoices() != null && !response.getChoices().isEmpty()) {
                             com.example.carchat.data.remote.dto.ChatResponse.Choice choice = response.getChoices().get(0);

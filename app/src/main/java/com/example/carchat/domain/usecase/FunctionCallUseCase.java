@@ -2,6 +2,7 @@ package com.example.carchat.domain.usecase;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import com.example.carchat.data.local.ToolRegistry;
 import com.example.carchat.data.remote.ArkApiService;
@@ -24,6 +25,7 @@ import javax.inject.Inject;
 
 public class FunctionCallUseCase {
 
+    private static final String TAG = "FunctionCall";
     private static final int MAX_TOOL_ROUNDS = 5;
     private final ArkApiService apiService;
     private final ToolRegistry toolRegistry;
@@ -45,11 +47,13 @@ public class FunctionCallUseCase {
 
     public void execute(String sessionId, String userText, String contentType,
                         boolean webSearch, FunctionCallCallback callback) {
+        Log.d(TAG, "execute: sessionId=" + sessionId + " text=" + userText.substring(0, Math.min(20, userText.length())));
         List<Map<String, Object>> input = new ArrayList<>();
         input.add(Map.of("role", "user", "content", userText));
 
         String systemPrompt = buildSystemPrompt();
         JsonArray tools = toolRegistry.toApiSchema();
+        Log.d(TAG, "tools schema size=" + tools.size());
 
         ChatRequest request = new ChatRequest(
             "doubao-pro-32k-240615",
@@ -66,17 +70,20 @@ public class FunctionCallUseCase {
 
             @Override
             public void onStreamContent(String delta) {
+                Log.d(TAG, "onStreamContent: delta=" + delta);
                 contentBuilder.append(delta);
                 mainHandler.post(() -> callback.onStreamContent(delta));
             }
 
             @Override
             public void onToolCalls(List<ChatResponse.ToolCall> toolCalls) {
+                Log.d(TAG, "onToolCalls: count=" + toolCalls.size());
                 pendingToolCalls = toolCalls;
             }
 
             @Override
             public void onComplete() {
+                Log.d(TAG, "onComplete: contentBuilderLen=" + contentBuilder.length() + " pendingToolCalls=" + (pendingToolCalls != null));
                 if (pendingToolCalls != null && !pendingToolCalls.isEmpty()) {
                     handleToolCalls(sessionId, pendingToolCalls, input, webSearch, callback);
                 } else {
@@ -86,12 +93,14 @@ public class FunctionCallUseCase {
                         contentBuilder.toString(), null,
                         System.currentTimeMillis()
                     );
+                    Log.d(TAG, "onComplete finalMsg content=" + finalMsg.getContent());
                     mainHandler.post(() -> callback.onComplete(finalMsg));
                 }
             }
 
             @Override
             public void onError(String error) {
+                Log.e(TAG, "onError: " + error);
                 mainHandler.post(() -> callback.onError(error));
             }
         });
@@ -100,6 +109,7 @@ public class FunctionCallUseCase {
     private void handleToolCalls(String sessionId, List<ChatResponse.ToolCall> apiToolCalls,
                                  List<Map<String, Object>> conversation,
                                  boolean webSearch, FunctionCallCallback callback) {
+        Log.d(TAG, "handleToolCalls: count=" + apiToolCalls.size());
         // 构建 assistant tool_calls 消息
         JsonObject assistantMsg = new JsonObject();
         assistantMsg.addProperty("role", "assistant");
@@ -121,6 +131,7 @@ public class FunctionCallUseCase {
                         ToolResult.Status.ERROR, "执行失败: " + e.getMessage());
                 }
             }
+            Log.d(TAG, "toolResult: " + tc.getFunction().getName() + " -> " + result.getContent());
 
             JsonObject toolMsg = new JsonObject();
             toolMsg.addProperty("role", "tool");
@@ -144,17 +155,19 @@ public class FunctionCallUseCase {
 
             @Override
             public void onStreamContent(String delta) {
+                Log.d(TAG, "secondRound onStreamContent: delta=" + delta);
                 finalContent.append(delta);
                 mainHandler.post(() -> callback.onStreamContent(delta));
             }
 
             @Override
             public void onToolCalls(List<ChatResponse.ToolCall> toolCalls) {
-                // 静默模式下不应再次出现 tool_calls
+                Log.w(TAG, "secondRound unexpected tool_calls");
             }
 
             @Override
             public void onComplete() {
+                Log.d(TAG, "secondRound onComplete: len=" + finalContent.length());
                 Message finalMsg = new Message(
                     java.util.UUID.randomUUID().toString(),
                     sessionId, "assistant", "text",
@@ -166,6 +179,7 @@ public class FunctionCallUseCase {
 
             @Override
             public void onError(String error) {
+                Log.e(TAG, "secondRound onError: " + error);
                 mainHandler.post(() -> callback.onError(error));
             }
         });
