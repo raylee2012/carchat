@@ -6,13 +6,17 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.Session;
+import com.example.carchat.domain.model.ToolCall;
+import com.example.carchat.domain.model.ToolCallDecision;
 import com.example.carchat.data.repository.ChatRepository;
 import com.example.carchat.domain.usecase.DeleteSessionUseCase;
+import com.example.carchat.domain.usecase.FunctionCallUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
 import com.example.carchat.domain.usecase.SendMessageUseCase;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
@@ -22,6 +26,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 public class ChatViewModel extends ViewModel {
 
     private final SendMessageUseCase sendMessageUseCase;
+    private final FunctionCallUseCase functionCallUseCase;
     private final GetSessionsUseCase getSessionsUseCase;
     private final DeleteSessionUseCase deleteSessionUseCase;
     private final ChatRepository chatRepository;
@@ -42,10 +47,12 @@ public class ChatViewModel extends ViewModel {
 
     @Inject
     public ChatViewModel(SendMessageUseCase sendMessageUseCase,
+                         FunctionCallUseCase functionCallUseCase,
                          GetSessionsUseCase getSessionsUseCase,
                          DeleteSessionUseCase deleteSessionUseCase,
                          ChatRepository chatRepository) {
         this.sendMessageUseCase = sendMessageUseCase;
+        this.functionCallUseCase = functionCallUseCase;
         this.getSessionsUseCase = getSessionsUseCase;
         this.deleteSessionUseCase = deleteSessionUseCase;
         this.chatRepository = chatRepository;
@@ -183,47 +190,29 @@ public class ChatViewModel extends ViewModel {
 
         messages.setValue(current);
 
-        sendMessageUseCase.execute(sid, trimmed, contentType, webSearchEnabled,
-            new SendMessageUseCase.SendCallback() {
+        functionCallUseCase.execute(sid, trimmed, contentType, webSearchEnabled,
+            new FunctionCallUseCase.FunctionCallCallback() {
+                @Override
+                public void onToolPlan(List<ToolCall> plan, Consumer<List<ToolCallDecision>> onDecision) {
+                    // TODO: 显式模式处理（后续 Task 完善）
+                    // 暂时全部允许（静默回退）
+                    List<ToolCallDecision> decisions = new ArrayList<>();
+                    for (ToolCall tc : plan) {
+                        decisions.add(new ToolCallDecision(tc.getId(), ToolCallDecision.Decision.APPROVED));
+                    }
+                    onDecision.accept(decisions);
+                }
+
                 @Override
                 public void onStreamContent(String delta) {
-                    List<Message> currentList = messages.getValue();
-                    if (currentList == null) return;
-
-                    List<Message> updated = new ArrayList<>(currentList);
-                    // Remove typing indicator if present
-                    boolean hadTyping = false;
-                    for (int i = updated.size() - 1; i >= 0; i--) {
-                        if ("typing".equals(updated.get(i).getContentType())) {
-                            updated.remove(i);
-                            hadTyping = true;
-                        }
-                    }
-
-                    Message last = updated.isEmpty() ? null : updated.get(updated.size() - 1);
-                    if (last == null || !("assistant".equals(last.getRole()) && last.isStreaming())) {
-                        Message placeholder = new Message(
-                            java.util.UUID.randomUUID().toString(),
-                            sid, "assistant", "text", delta, null,
-                            System.currentTimeMillis());
-                        placeholder.setStreaming(true);
-                        updated.add(placeholder);
-                        messages.setValue(updated);
-                    } else {
-                        last.setContent(last.getContent() + delta);
-                        if (hadTyping) {
-                            messages.setValue(updated);
-                        } else {
-                            messages.setValue(new ArrayList<>(updated));
-                        }
-                    }
+                    // 复用现有 handleStreamContent 逻辑
+                    handleStreamContent(delta, sid);
                 }
 
                 @Override
                 public void onComplete(Message fullMessage) {
-                    removeTypingIndicator(); // 确保 typing 已移除
+                    cancelPendingStreamContent();
                     List<Message> currentList = new ArrayList<>(messages.getValue());
-                    // Replace the last streaming assistant message
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         Message msg = currentList.get(i);
                         if ("assistant".equals(msg.getRole()) && msg.isStreaming()) {
@@ -240,7 +229,7 @@ public class ChatViewModel extends ViewModel {
 
                 @Override
                 public void onError(String err) {
-                    removeTypingIndicator(); // 确保 typing 已移除
+                    cancelPendingStreamContent();
                     List<Message> currentList = new ArrayList<>(messages.getValue());
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         Message msg = currentList.get(i);
@@ -276,6 +265,43 @@ public class ChatViewModel extends ViewModel {
         if (removed) {
             messages.setValue(updated);
         }
+    }
+
+    private void handleStreamContent(String delta, String sid) {
+        List<Message> currentList = messages.getValue();
+        if (currentList == null) return;
+
+        List<Message> updated = new ArrayList<>(currentList);
+        // Remove typing indicator if present
+        boolean hadTyping = false;
+        for (int i = updated.size() - 1; i >= 0; i--) {
+            if ("typing".equals(updated.get(i).getContentType())) {
+                updated.remove(i);
+                hadTyping = true;
+            }
+        }
+
+        Message last = updated.isEmpty() ? null : updated.get(updated.size() - 1);
+        if (last == null || !("assistant".equals(last.getRole()) && last.isStreaming())) {
+            Message placeholder = new Message(
+                java.util.UUID.randomUUID().toString(),
+                sid, "assistant", "text", delta, null,
+                System.currentTimeMillis());
+            placeholder.setStreaming(true);
+            updated.add(placeholder);
+            messages.setValue(updated);
+        } else {
+            last.setContent(last.getContent() + delta);
+            if (hadTyping) {
+                messages.setValue(updated);
+            } else {
+                messages.setValue(new ArrayList<>(updated));
+            }
+        }
+    }
+
+    private void cancelPendingStreamContent() {
+        removeTypingIndicator();
     }
 
     public void retryLastMessage() {
