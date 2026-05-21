@@ -9,6 +9,24 @@ public class ChatResponse {
     private long created;
     private String object;
     private List<Choice> choices;
+    private List<ToolCall> tool_calls;
+
+    public static class ToolCall {
+        private String id;
+        private String type;
+        private Function function;
+
+        public static class Function {
+            private String name;
+            private String arguments;
+            public String getName() { return name; }
+            public String getArguments() { return arguments; }
+        }
+
+        public String getId() { return id; }
+        public String getType() { return type; }
+        public Function getFunction() { return function; }
+    }
 
     public static class Choice {
         private int index;
@@ -24,9 +42,11 @@ public class ChatResponse {
     public static class Delta {
         private String content;
         private String role;
+        private List<ToolCall> tool_calls;
 
         public String getContent() { return content; }
         public String getRole() { return role; }
+        public List<ToolCall> getToolCalls() { return tool_calls; }
     }
 
     public String getId() { return id; }
@@ -34,4 +54,5 @@ public class ChatResponse {
     public long getCreated() { return created; }
     public String getObject() { return object; }
     public List<Choice> getChoices() { return choices; }
+    public List<ToolCall> getToolCalls() { return tool_calls; }
 }

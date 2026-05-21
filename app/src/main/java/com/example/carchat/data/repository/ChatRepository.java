@@ -145,7 +145,7 @@ public class ChatRepository {
             ChatRequest request = new ChatRequest(
                 "doubao-seed-2-0-lite-260428",
                 systemPrompt,
-                inputList, webSearch, true
+                inputList, null, webSearch, true
             );
 
             // 4. Create placeholder assistant message
