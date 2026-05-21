@@ -8,7 +8,7 @@ public class ChatRequest {
     private String model;
     private String instructions;
     private List<Map<String, Object>> input;
-    private List<Tool> tools;
+    @SerializedName("tools")
     private com.google.gson.JsonArray toolsJson;
     private boolean stream;
 
@@ -42,7 +42,6 @@ public class ChatRequest {
     public String getModel() { return model; }
     public String getInstructions() { return instructions; }
     public List<Map<String, Object>> getInput() { return input; }
-    public List<Tool> getTools() { return tools; }
     public com.google.gson.JsonArray getToolsJson() { return toolsJson; }
     public boolean isStream() { return stream; }
 }
