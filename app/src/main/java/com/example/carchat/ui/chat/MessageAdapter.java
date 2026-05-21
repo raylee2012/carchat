@@ -24,6 +24,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int TYPE_FILE = 4;
     private static final int TYPE_TYPING = 5;
     private static final int TYPE_LOADING_MORE = 6;
+    private static final int TYPE_TOOL_PLAN = 7;
 
     private OnImageClickListener imageClickListener;
 
@@ -74,6 +75,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             return "user".equals(msg.getRole()) ? TYPE_USER_IMAGE : TYPE_ASSISTANT_IMAGE;
         }
         if ("pdf".equals(contentType) || "txt".equals(contentType)) return TYPE_FILE;
+        if ("tool_plan".equals(contentType)) return TYPE_TOOL_PLAN;
         return "user".equals(msg.getRole()) ? TYPE_USER_TEXT : TYPE_ASSISTANT_TEXT;
     }
 
@@ -105,6 +107,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case TYPE_LOADING_MORE: {
                 View view = inflater.inflate(R.layout.item_loading_more, parent, false);
                 return new LoadingMoreViewHolder(view);
+            }
+            case TYPE_TOOL_PLAN: {
+                View view = inflater.inflate(R.layout.item_tool_plan, parent, false);
+                return new ToolPlanViewHolder(view);
             }
             default: {
                 View view = inflater.inflate(R.layout.item_message_file, parent, false);
@@ -162,6 +168,9 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
             case TYPE_TYPING:
                 ((TypingViewHolder) holder).bind();
+                break;
+            case TYPE_TOOL_PLAN:
+                // TODO: 显式模式回调绑定（后续 Task 完善）
                 break;
         }
     }
