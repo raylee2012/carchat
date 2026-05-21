@@ -24,8 +24,10 @@ import java.util.concurrent.Executors;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 public class ChatRepository {
+    private static final String TAG = "ChatRepository";
     private final Context context;
     private final MessageDao messageDao;
     private final SessionDao sessionDao;
@@ -160,6 +162,12 @@ public class ChatRepository {
                 public void onStreamContent(String delta) {
                     fullContent.append(delta);
                     mainHandler.post(() -> callback.onStreamContent(delta));
+                }
+
+                @Override
+                public void onToolCalls(java.util.List<com.example.carchat.data.remote.dto.ChatResponse.ToolCall> toolCalls) {
+                    // TODO: 在 Task 7 (FunctionCallUseCase) 中实现工具调用处理
+                    Log.d(TAG, "onToolCalls: " + toolCalls);
                 }
 
                 @Override
