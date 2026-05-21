@@ -1,15 +1,18 @@
 package com.example.carchat.data.local;
 
 import android.content.Context;
+import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.example.carchat.data.local.dao.MessageDao;
 import com.example.carchat.data.local.dao.SessionDao;
 import com.example.carchat.data.local.entity.MessageEntity;
 import com.example.carchat.data.local.entity.SessionEntity;
 
-@Database(entities = {SessionEntity.class, MessageEntity.class}, version = 1, exportSchema = false)
+@Database(entities = {SessionEntity.class, MessageEntity.class}, version = 2, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     private static volatile AppDatabase INSTANCE;
 
@@ -24,10 +27,20 @@ public abstract class AppDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         AppDatabase.class,
                         "carchat_db"
-                    ).build();
+                    ).addMigrations(MIGRATION_1_2).build();
                 }
             }
         }
         return INSTANCE;
     }
+
+    static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE messages ADD COLUMN tool_call_id TEXT");
+            db.execSQL("ALTER TABLE messages ADD COLUMN tool_calls_json TEXT");
+            db.execSQL("ALTER TABLE messages ADD COLUMN mode TEXT");
+            db.execSQL("ALTER TABLE messages ADD COLUMN original_user_text TEXT");
+        }
+    };
 }

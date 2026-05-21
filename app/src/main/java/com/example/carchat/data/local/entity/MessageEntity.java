@@ -27,6 +27,10 @@ public class MessageEntity {
     private String content;
     private String fileUrl;
     private long createdAt;
+    private String toolCallId;
+    private String toolCallsJson;
+    private String mode;
+    private String originalUserText;
 
     @Ignore
     public MessageEntity() {
@@ -58,4 +62,12 @@ public class MessageEntity {
     public void setFileUrl(String fileUrl) { this.fileUrl = fileUrl; }
     public long getCreatedAt() { return createdAt; }
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
+    public String getToolCallId() { return toolCallId; }
+    public void setToolCallId(String toolCallId) { this.toolCallId = toolCallId; }
+    public String getToolCallsJson() { return toolCallsJson; }
+    public void setToolCallsJson(String toolCallsJson) { this.toolCallsJson = toolCallsJson; }
+    public String getMode() { return mode; }
+    public void setMode(String mode) { this.mode = mode; }
+    public String getOriginalUserText() { return originalUserText; }
+    public void setOriginalUserText(String originalUserText) { this.originalUserText = originalUserText; }
 }
