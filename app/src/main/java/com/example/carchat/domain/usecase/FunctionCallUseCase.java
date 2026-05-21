@@ -56,7 +56,7 @@ public class FunctionCallUseCase {
         Log.d(TAG, "tools schema size=" + tools.size());
 
         ChatRequest request = new ChatRequest(
-            "doubao-pro-32k-240615",
+            "doubao-seed-2-0-lite-260428",
             systemPrompt,
             input,
             tools,
@@ -142,7 +142,7 @@ public class FunctionCallUseCase {
 
         // 再次请求模型获取最终总结
         ChatRequest request = new ChatRequest(
-            "doubao-pro-32k-240615",
+            "doubao-seed-2-0-lite-260428",
             buildSystemPrompt(),
             conversation,
             toolRegistry.toApiSchema(),
