@@ -3,7 +3,12 @@ package com.example.carchat.domain.usecase.executors;
 import com.example.carchat.domain.model.ToolResult;
 import com.example.carchat.domain.usecase.ToolExecutor;
 
+import javax.inject.Inject;
+
 public class QueryVehicleStatusExecutor implements ToolExecutor {
+    @Inject
+    public QueryVehicleStatusExecutor() {}
+
     @Override
     public ToolResult execute(String argumentsJson) throws Exception {
         // TODO: 接入真实车控 SDK
