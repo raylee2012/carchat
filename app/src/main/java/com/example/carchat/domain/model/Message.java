@@ -10,6 +10,10 @@ public class Message {
     private long createdAt;
     private boolean isError;
     private boolean isStreaming;
+    private String toolCallId;
+    private java.util.List<ToolCall> toolCalls;
+    private String mode;
+    private String originalUserText;
 
     public Message(String id, String sessionId, String role, String contentType,
                    String content, String fileUrl, long createdAt) {
@@ -40,4 +44,12 @@ public class Message {
     public void setError(boolean error) { isError = error; }
     public boolean isStreaming() { return isStreaming; }
     public void setStreaming(boolean streaming) { isStreaming = streaming; }
+    public String getToolCallId() { return toolCallId; }
+    public void setToolCallId(String toolCallId) { this.toolCallId = toolCallId; }
+    public java.util.List<ToolCall> getToolCalls() { return toolCalls; }
+    public void setToolCalls(java.util.List<ToolCall> toolCalls) { this.toolCalls = toolCalls; }
+    public String getMode() { return mode; }
+    public void setMode(String mode) { this.mode = mode; }
+    public String getOriginalUserText() { return originalUserText; }
+    public void setOriginalUserText(String originalUserText) { this.originalUserText = originalUserText; }
 }
