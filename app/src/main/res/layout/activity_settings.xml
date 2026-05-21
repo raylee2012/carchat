@@ -154,5 +154,35 @@
             android:layout_marginTop="8dp"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:textColor="@color/error" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="16dp"
+            android:background="@color/divider" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="工具调用透明度"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="控制工具调用过程的显示方式"
+            android:textSize="14sp"
+            android:textColor="@color/text_secondary"
+            android:paddingBottom="8dp" />
+
+        <Spinner
+            android:id="@+id/spinner_tool_transparency"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
     </LinearLayout>
 </LinearLayout>

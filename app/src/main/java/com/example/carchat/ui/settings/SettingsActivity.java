@@ -1,7 +1,11 @@
 package com.example.carchat.ui.settings;
 
 import android.os.Bundle;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -66,6 +70,26 @@ public class SettingsActivity extends AppCompatActivity {
         systemPromptInput.setText(currentPrompt);
         promptStatusText.setText("提示词已加载");
         promptStatusText.setTextColor(getColor(R.color.text_secondary));
+
+        // Tool transparency spinner
+        Spinner spinner = findViewById(R.id.spinner_tool_transparency);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_item,
+            new String[]{"智能判断", "始终静默", "始终显式"});
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+
+        String savedMode = ApiKeyManager.getToolTransparencyMode(this);
+        spinner.setSelection(savedMode.equals("silent") ? 1 : savedMode.equals("visible") ? 2 : 0);
+
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String mode = position == 0 ? "smart" : position == 1 ? "silent" : "visible";
+                ApiKeyManager.setToolTransparencyMode(SettingsActivity.this, mode);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
 
         btnSave.setOnClickListener(v -> {
             String key = apiKeyInput.getText().toString().trim();
