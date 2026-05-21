@@ -1,6 +1,7 @@
 package com.example.carchat.data.local.entity;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Ignore;
@@ -27,9 +28,13 @@ public class MessageEntity {
     private String content;
     private String fileUrl;
     private long createdAt;
+    @ColumnInfo(name = "tool_call_id")
     private String toolCallId;
+    @ColumnInfo(name = "tool_calls_json")
     private String toolCallsJson;
+    @ColumnInfo(name = "mode")
     private String mode;
+    @ColumnInfo(name = "original_user_text")
     private String originalUserText;
 
     @Ignore

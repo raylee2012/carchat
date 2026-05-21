@@ -1,5 +1,8 @@
 package com.example.carchat.domain.usecase;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import com.example.carchat.data.local.ToolRegistry;
 import com.example.carchat.data.remote.ArkApiService;
 import com.example.carchat.data.remote.dto.ChatRequest;
@@ -25,6 +28,7 @@ public class FunctionCallUseCase {
     private final ArkApiService apiService;
     private final ToolRegistry toolRegistry;
     private final Gson gson = new Gson();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Inject
     public FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry) {
@@ -63,7 +67,7 @@ public class FunctionCallUseCase {
             @Override
             public void onStreamContent(String delta) {
                 contentBuilder.append(delta);
-                callback.onStreamContent(delta);
+                mainHandler.post(() -> callback.onStreamContent(delta));
             }
 
             @Override
@@ -82,13 +86,13 @@ public class FunctionCallUseCase {
                         contentBuilder.toString(), null,
                         System.currentTimeMillis()
                     );
-                    callback.onComplete(finalMsg);
+                    mainHandler.post(() -> callback.onComplete(finalMsg));
                 }
             }
 
             @Override
             public void onError(String error) {
-                callback.onError(error);
+                mainHandler.post(() -> callback.onError(error));
             }
         });
     }
@@ -141,7 +145,7 @@ public class FunctionCallUseCase {
             @Override
             public void onStreamContent(String delta) {
                 finalContent.append(delta);
-                callback.onStreamContent(delta);
+                mainHandler.post(() -> callback.onStreamContent(delta));
             }
 
             @Override
@@ -157,12 +161,12 @@ public class FunctionCallUseCase {
                     finalContent.toString(), null,
                     System.currentTimeMillis()
                 );
-                callback.onComplete(finalMsg);
+                mainHandler.post(() -> callback.onComplete(finalMsg));
             }
 
             @Override
             public void onError(String error) {
-                callback.onError(error);
+                mainHandler.post(() -> callback.onError(error));
             }
         });
     }
