@@ -225,6 +225,13 @@ chatRepository.updateSessionTitle(sid, trimmed);
                         Message msg = currentList.get(i);
                         if ("assistant".equals(msg.getRole()) && msg.isStreaming()) {
                             currentList.set(i, fullMessage);
+                            for (int j = currentList.size() - 1; j >= 0; j--) {
+                                Message m = currentList.get(j);
+                                if ("tool_plan".equals(m.getContentType())) {
+                                    m.setDecisionConsumer(null);
+                                    break;
+                                }
+                            }
                             messages.setValue(currentList);
                             isLoading.setValue(false);
                             chatRepository.saveMessageSync(fullMessage);
