@@ -177,7 +177,9 @@ public class ChatViewModel extends ViewModel {
             sid, "user", contentType, trimmed, null,
             System.currentTimeMillis()
         );
-        current.add(userMsg);
+current.add(userMsg);
+chatRepository.saveMessageSync(userMsg);
+chatRepository.updateSessionTitle(sid, trimmed);
 
         // Add typing indicator placeholder
         Message typingMsg = new Message(
@@ -194,13 +196,19 @@ public class ChatViewModel extends ViewModel {
             new FunctionCallUseCase.FunctionCallCallback() {
                 @Override
                 public void onToolPlan(List<ToolCall> plan, Consumer<List<ToolCallDecision>> onDecision) {
-                    // TODO: 显式模式处理（后续 Task 完善）
-                    // 暂时全部允许（静默回退）
-                    List<ToolCallDecision> decisions = new ArrayList<>();
-                    for (ToolCall tc : plan) {
-                        decisions.add(new ToolCallDecision(tc.getId(), ToolCallDecision.Decision.APPROVED));
-                    }
-                    onDecision.accept(decisions);
+                    cancelPendingStreamContent();
+                    String sid = currentSessionId.getValue();
+                    if (sid == null) return;
+                    Message planMsg = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sid, "assistant", "tool_plan", "", null,
+                        System.currentTimeMillis()
+                    );
+                    planMsg.setToolCalls(plan);
+                    planMsg.setDecisionConsumer(onDecision);
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    currentList.add(planMsg);
+                    messages.setValue(currentList);
                 }
 
                 @Override
@@ -219,26 +227,62 @@ public class ChatViewModel extends ViewModel {
                             currentList.set(i, fullMessage);
                             messages.setValue(currentList);
                             isLoading.setValue(false);
+                            chatRepository.saveMessageSync(fullMessage);
                             return;
                         }
                     }
-                    currentList.add(fullMessage);
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        Message msg = currentList.get(i);
+                        if ("tool_plan".equals(msg.getContentType())) {
+                            msg.setDecisionConsumer(null);
+                            break;
+                        }
+                    }
+                    if (fullMessage.getContent() != null && !fullMessage.getContent().isEmpty()) {
+                        currentList.add(fullMessage);
+                    }
                     messages.setValue(currentList);
                     isLoading.setValue(false);
+                    chatRepository.saveMessageSync(fullMessage);
                 }
 
                 @Override
                 public void onError(String err) {
                     cancelPendingStreamContent();
                     List<Message> currentList = new ArrayList<>(messages.getValue());
+                    boolean found = false;
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         Message msg = currentList.get(i);
                         if ("assistant".equals(msg.getRole()) && msg.isStreaming()) {
                             msg.setError(true);
                             msg.setStreaming(false);
                             msg.setContent("[Error: " + err + "]");
+                            found = true;
                             break;
                         }
+                    }
+                    if (!found) {
+                        for (int i = currentList.size() - 1; i >= 0; i--) {
+                            Message msg = currentList.get(i);
+                            if ("tool_plan".equals(msg.getContentType())) {
+                                msg.setError(true);
+                                msg.setContent("[Error: " + err + "]");
+                                msg.setDecisionConsumer(null);
+                                found = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!found) {
+                        Message errMsg = new Message(
+                            java.util.UUID.randomUUID().toString(),
+                            currentSessionId.getValue(),
+                            "assistant", "text",
+                            "[Error: " + err + "]", null,
+                            System.currentTimeMillis()
+                        );
+                        errMsg.setError(true);
+                        currentList.add(errMsg);
                     }
                     messages.setValue(currentList);
                     error.setValue(err);

@@ -19,6 +19,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import android.util.Log;
@@ -58,6 +60,7 @@ public class ArkApiService {
         EventSource.Factory factory = EventSources.createFactory(client);
         factory.newEventSource(httpRequest, new EventSourceListener() {
             private final StringBuilder contentBuilder = new StringBuilder();
+            private final Map<String, PendingFunctionCall> pendingCalls = new LinkedHashMap<>();
             private boolean completed = false;
 
             @Override
@@ -67,7 +70,7 @@ public class ArkApiService {
                 if ("[DONE]".equals(data) || completed) {
                     if (!completed) {
                         completed = true;
-                        callback.onComplete();
+                        emitToolCallsAndComplete(callback);
                     }
                     return;
                 }
@@ -76,33 +79,66 @@ public class ArkApiService {
                     String typeStr = obj.has("type") ? obj.get("type").getAsString() : "";
                     Log.d(TAG, "SSE parsed typeStr=" + typeStr + " keys=" + obj.keySet());
 
-                    if ("response.output_text.delta".equals(typeStr)) {
+                    if ("response.output_text.delta".equals(typeStr) || "response.reasoning_summary_text.delta".equals(typeStr)) {
                         if (obj.has("delta")) {
                             String delta = obj.get("delta").getAsString();
-                            Log.d(TAG, "SSE output_text.delta=" + delta);
+                            Log.d(TAG, "SSE output_text/reasoning.delta=" + delta);
                             if (delta != null && !delta.isEmpty()) {
                                 contentBuilder.append(delta);
                                 callback.onStreamContent(delta);
                             }
                         } else {
-                            Log.w(TAG, "SSE output_text.delta event missing delta field");
+                            Log.w(TAG, "SSE output_text/reasoning event missing delta field");
+                        }
+                    } else if ("response.output_item.added".equals(typeStr)) {
+                        if (obj.has("item") && obj.get("item").isJsonObject()) {
+                            com.google.gson.JsonObject item = obj.get("item").getAsJsonObject();
+                            String itemType = item.has("type") ? item.get("type").getAsString() : "";
+                            if ("function_call".equals(itemType)) {
+                                String callId = item.has("call_id") ? item.get("call_id").getAsString() : "";
+                                String fname = item.has("name") ? item.get("name").getAsString() : "";
+                                Log.d(TAG, "SSE function_call added: name=" + fname + " callId=" + callId);
+                                PendingFunctionCall pending = new PendingFunctionCall();
+                                pending.callId = callId;
+                                pending.name = fname;
+                                pendingCalls.put(callId, pending);
+                            } else {
+                                Log.d(TAG, "SSE output_item.added: itemType=" + itemType);
+                            }
+                        }
+                    } else if ("response.function_call_arguments.delta".equals(typeStr)) {
+                        if (obj.has("delta")) {
+                            String delta = obj.get("delta").getAsString();
+                            Log.d(TAG, "SSE function_call_arguments.delta=" + delta);
+                            if (delta != null && !delta.isEmpty()) {
+                                String callId = obj.has("call_id") ? obj.get("call_id").getAsString() : "";
+                                PendingFunctionCall pending = callId.isEmpty() ? null : pendingCalls.get(callId);
+                                if (pending == null && !pendingCalls.isEmpty()) {
+                                    pending = pendingCalls.values().iterator().next();
+                                }
+                                if (pending != null) {
+                                    pending.arguments.append(delta);
+                                }
+                            }
                         }
                     } else if ("response.completed".equals(typeStr)) {
-                        Log.d(TAG, "SSE response.completed, contentBuilderLen=" + contentBuilder.length());
+                        Log.d(TAG, "SSE response.completed, contentBuilderLen=" + contentBuilder.length() + " pendingCalls=" + pendingCalls.size());
                         if (!completed) {
                             completed = true;
-                            callback.onComplete();
+                            emitToolCallsAndComplete(callback);
                         }
-                    } else if ("response.created".equals(typeStr) || "response.in_progress".equals(typeStr)) {
-                        // Ignore lifecycle events
+                    } else if ("response.created".equals(typeStr) || "response.in_progress".equals(typeStr)
+                            || "response.reasoning_summary_part.added".equals(typeStr)
+                            || "response.reasoning_summary_text.done".equals(typeStr)
+                            || "response.output_item.done".equals(typeStr)
+                            || "response.function_call_arguments.done".equals(typeStr)) {
                         Log.d(TAG, "SSE lifecycle: " + typeStr);
                     } else {
                         Log.w(TAG, "SSE unhandled type: " + typeStr + " data=" + data);
                     }
 
-                    // 检测 tool_calls（兼容 chat.completions 格式或 Responses API 中的工具事件）
                     if (obj.has("tool_calls")) {
-                        Log.d(TAG, "SSE has tool_calls");
+                        Log.d(TAG, "SSE has top-level tool_calls");
                         java.lang.reflect.Type listType = new com.google.gson.reflect.TypeToken<java.util.List<com.example.carchat.data.remote.dto.ChatResponse.ToolCall>>(){}.getType();
                         java.util.List<com.example.carchat.data.remote.dto.ChatResponse.ToolCall> toolCalls = gson.fromJson(obj.get("tool_calls"), listType);
                         if (toolCalls != null && !toolCalls.isEmpty()) {
@@ -126,6 +162,25 @@ public class ArkApiService {
                 } catch (Exception e) {
                     Log.e(TAG, "SSE parse error: " + e.getMessage() + ", raw data=" + data, e);
                 }
+            }
+
+            private void emitToolCallsAndComplete(StreamCallback callback) {
+                if (!pendingCalls.isEmpty()) {
+                    Log.d(TAG, "SSE emitting pendingCalls: count=" + pendingCalls.size());
+                    java.util.List<com.example.carchat.data.remote.dto.ChatResponse.ToolCall> toolCalls = new java.util.ArrayList<>();
+                    for (PendingFunctionCall pending : pendingCalls.values()) {
+                        com.example.carchat.data.remote.dto.ChatResponse.ToolCall tc = new com.example.carchat.data.remote.dto.ChatResponse.ToolCall();
+                        tc.setId(pending.callId != null ? pending.callId : "");
+                        tc.setType("function");
+                        com.example.carchat.data.remote.dto.ChatResponse.ToolCall.Function func = new com.example.carchat.data.remote.dto.ChatResponse.ToolCall.Function();
+                        func.setName(pending.name != null ? pending.name : "");
+                        func.setArguments(pending.arguments.toString());
+                        tc.setFunction(func);
+                        toolCalls.add(tc);
+                    }
+                    callback.onToolCalls(toolCalls);
+                }
+                callback.onComplete();
             }
 
             @Override
@@ -153,9 +208,14 @@ public class ArkApiService {
 
             @Override
             public void onClosed(@NotNull EventSource eventSource) {
-                // Normal close, don't trigger callback if already completed
             }
         });
+    }
+
+    private static class PendingFunctionCall {
+        String callId;
+        String name;
+        StringBuilder arguments = new StringBuilder();
     }
 
     public interface StreamCallback {

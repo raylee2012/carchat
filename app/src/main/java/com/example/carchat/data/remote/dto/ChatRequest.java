@@ -11,6 +11,7 @@ public class ChatRequest {
     @SerializedName("tools")
     private com.google.gson.JsonArray toolsJson;
     private boolean stream;
+    private com.google.gson.JsonObject thinking;
 
     public static class Tool {
         @SerializedName("type")
@@ -24,6 +25,14 @@ public class ChatRequest {
                        List<Map<String, Object>> input,
                        com.google.gson.JsonArray toolsJson,
                        boolean webSearch, boolean stream) {
+        this(model, instructions, input, toolsJson, webSearch, stream, false);
+    }
+
+    public ChatRequest(String model, String instructions,
+                       List<Map<String, Object>> input,
+                       com.google.gson.JsonArray toolsJson,
+                       boolean webSearch, boolean stream,
+                       boolean disableThinking) {
         this.model = model;
         this.instructions = instructions;
         this.input = input;
@@ -36,6 +45,10 @@ public class ChatRequest {
             com.google.gson.JsonObject webSearchTool = new com.google.gson.JsonObject();
             webSearchTool.addProperty("type", "web_search");
             this.toolsJson.add(webSearchTool);
+        }
+        if (disableThinking) {
+            this.thinking = new com.google.gson.JsonObject();
+            this.thinking.addProperty("type", "disabled");
         }
     }
 

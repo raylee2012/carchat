@@ -99,7 +99,7 @@ Authorization: Bearer {API_KEY}
 Content-Type: application/json
 
 {
-  model: "doubao-seed-2-0-mini-260428",
+  model: "doubao-seed-2-0-pro-260215",
   input: [...messages],
   tools: [{ type: "web_search" }],  // 联网搜索开关
   stream: true

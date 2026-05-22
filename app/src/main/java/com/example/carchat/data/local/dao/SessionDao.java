@@ -22,6 +22,9 @@ public interface SessionDao {
     @Update
     void updateSession(SessionEntity session);
 
+    @Query("UPDATE sessions SET title = :title, updatedAt = :updatedAt WHERE id = :id")
+    void updateSessionTitleDirect(String id, String title, long updatedAt);
+
     @Delete
     void deleteSession(SessionEntity session);
 

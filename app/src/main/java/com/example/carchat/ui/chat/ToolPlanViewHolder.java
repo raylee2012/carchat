@@ -36,39 +36,56 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
         btnConfirm = itemView.findViewById(R.id.btn_confirm);
 
         btnApproveAll.setOnClickListener(v -> {
-            if (currentPlan == null) return;
+            if (currentPlan == null || decisionCallback == null) return;
+            List<ToolCall> plan = currentPlan;
+            Consumer<List<ToolCallDecision>> cb = decisionCallback;
             List<ToolCallDecision> decisions = new ArrayList<>();
-            for (ToolCall tc : currentPlan) {
+            for (ToolCall tc : plan) {
                 decisions.add(new ToolCallDecision(tc.getId(), ToolCallDecision.Decision.APPROVED));
             }
-            if (decisionCallback != null) decisionCallback.accept(decisions);
             disableButtons();
+            cb.accept(decisions);
         });
 
         btnRejectAll.setOnClickListener(v -> {
-            if (currentPlan == null) return;
+            if (currentPlan == null || decisionCallback == null) return;
+            List<ToolCall> plan = currentPlan;
+            Consumer<List<ToolCallDecision>> cb = decisionCallback;
             List<ToolCallDecision> decisions = new ArrayList<>();
-            for (ToolCall tc : currentPlan) {
+            for (ToolCall tc : plan) {
                 decisions.add(new ToolCallDecision(tc.getId(), ToolCallDecision.Decision.REJECTED));
             }
-            if (decisionCallback != null) decisionCallback.accept(decisions);
             disableButtons();
+            cb.accept(decisions);
         });
 
         btnConfirm.setOnClickListener(v -> {
-            if (currentPlan == null) return;
+            if (currentPlan == null || decisionCallback == null) return;
+            List<ToolCall> plan = currentPlan;
+            Consumer<List<ToolCallDecision>> cb = decisionCallback;
             List<ToolCallDecision> decisions = new ArrayList<>();
-            for (ToolCall tc : currentPlan) {
+            for (ToolCall tc : plan) {
                 decisions.add(new ToolCallDecision(tc.getId(), ToolCallDecision.Decision.APPROVED));
             }
-            if (decisionCallback != null) decisionCallback.accept(decisions);
             disableButtons();
+            cb.accept(decisions);
         });
     }
 
     public void bind(List<ToolCall> plan, Consumer<List<ToolCallDecision>> onDecision) {
         this.currentPlan = plan;
         this.decisionCallback = onDecision;
+
+        boolean wasExecuted = "executed".equals(itemView.getTag());
+        itemView.setTag(null);
+
+        btnApproveAll.setEnabled(!wasExecuted);
+        btnRejectAll.setEnabled(!wasExecuted);
+        btnConfirm.setEnabled(!wasExecuted);
+        if (!wasExecuted) {
+            tvPlanTitle.setText("我将为您执行以下操作：");
+        }
+
         llToolItems.removeAllViews();
 
         for (ToolCall tc : plan) {
@@ -82,9 +99,34 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
     }
 
     private void disableButtons() {
+        currentPlan = null;
+        decisionCallback = null;
         btnApproveAll.setEnabled(false);
         btnRejectAll.setEnabled(false);
         btnConfirm.setEnabled(false);
         tvPlanTitle.setText("正在执行...");
+        itemView.setTag("executed");
+    }
+
+    public void bindCompleted(List<ToolCall> plan) {
+        this.currentPlan = null;
+        this.decisionCallback = null;
+        itemView.setTag(null);
+        btnApproveAll.setEnabled(false);
+        btnRejectAll.setEnabled(false);
+        btnConfirm.setEnabled(false);
+        tvPlanTitle.setText("执行完成");
+
+        llToolItems.removeAllViews();
+        if (plan != null) {
+            for (ToolCall tc : plan) {
+                TextView tv = new TextView(itemView.getContext());
+                tv.setText("🔧 " + tc.getToolName());
+                tv.setTextColor(itemView.getContext().getResources().getColor(R.color.text_primary, null));
+                tv.setTextSize(14);
+                tv.setPadding(0, 4, 0, 4);
+                llToolItems.addView(tv);
+            }
+        }
     }
 }

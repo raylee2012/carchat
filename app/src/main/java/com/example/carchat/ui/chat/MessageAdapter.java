@@ -169,9 +169,14 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case TYPE_TYPING:
                 ((TypingViewHolder) holder).bind();
                 break;
-            case TYPE_TOOL_PLAN:
-                // TODO: 显式模式回调绑定（后续 Task 完善）
-                break;
+                case TYPE_TOOL_PLAN:
+                    ToolPlanViewHolder planHolder = (ToolPlanViewHolder) holder;
+                    if (msg.getToolCalls() != null && msg.getDecisionConsumer() != null) {
+                        planHolder.bind(msg.getToolCalls(), msg.getDecisionConsumer());
+                    } else {
+                        planHolder.bindCompleted(msg.getToolCalls());
+                    }
+                    break;
         }
     }
 

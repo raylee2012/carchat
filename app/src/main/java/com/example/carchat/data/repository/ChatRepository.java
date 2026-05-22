@@ -197,6 +197,26 @@ public class ChatRepository {
         });
     }
 
+    public void saveMessageSync(Message domainMessage) {
+        executor.execute(() -> {
+            MessageEntity entity = new MessageEntity();
+            entity.setId(domainMessage.getId());
+            entity.setSessionId(domainMessage.getSessionId());
+            entity.setRole(domainMessage.getRole());
+            entity.setContentType(domainMessage.getContentType());
+            entity.setContent(safeContent(domainMessage.getContent()));
+            entity.setFileUrl(domainMessage.getFileUrl());
+            entity.setCreatedAt(domainMessage.getCreatedAt());
+            entity.setToolCallId(domainMessage.getToolCallId());
+            if (domainMessage.getToolCalls() != null && !domainMessage.getToolCalls().isEmpty()) {
+                entity.setToolCallsJson(new com.google.gson.Gson().toJson(domainMessage.getToolCalls()));
+            }
+            entity.setMode(domainMessage.getMode());
+            entity.setOriginalUserText(domainMessage.getOriginalUserText());
+            messageDao.insertMessage(entity);
+        });
+    }
+
     public void getMessageById(String messageId, SingleMessageCallback callback) {
         executor.execute(() -> {
             MessageEntity entity = messageDao.getMessageByIdSync(messageId);
@@ -209,6 +229,20 @@ public class ChatRepository {
                 mainHandler.post(() -> callback.onLoaded(msg));
             } else {
                 mainHandler.post(() -> callback.onError("消息未找到"));
+            }
+        });
+    }
+
+    public void updateSessionTitle(String sessionId, String userText) {
+        executor.execute(() -> {
+            SessionEntity session = sessionDao.getSessionByIdSync(sessionId);
+            if (session != null) {
+                String title = session.getTitle();
+                if (title == null || title.isEmpty() || "新对话".equals(title)) {
+                    String newTitle = truncateTitle(userText);
+                    long now = System.currentTimeMillis();
+                    sessionDao.updateSessionTitleDirect(sessionId, newTitle, now);
+                }
             }
         });
     }

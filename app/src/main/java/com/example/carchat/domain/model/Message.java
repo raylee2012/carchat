@@ -14,6 +14,7 @@ public class Message {
     private java.util.List<ToolCall> toolCalls;
     private String mode;
     private String originalUserText;
+    private transient java.util.function.Consumer<java.util.List<ToolCallDecision>> decisionConsumer;
 
     public Message(String id, String sessionId, String role, String contentType,
                    String content, String fileUrl, long createdAt) {
@@ -52,4 +53,6 @@ public class Message {
     public void setMode(String mode) { this.mode = mode; }
     public String getOriginalUserText() { return originalUserText; }
     public void setOriginalUserText(String originalUserText) { this.originalUserText = originalUserText; }
+    public java.util.function.Consumer<java.util.List<ToolCallDecision>> getDecisionConsumer() { return decisionConsumer; }
+    public void setDecisionConsumer(java.util.function.Consumer<java.util.List<ToolCallDecision>> decisionConsumer) { this.decisionConsumer = decisionConsumer; }
 }

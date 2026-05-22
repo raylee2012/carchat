@@ -49,18 +49,23 @@ public class FunctionCallUseCase {
                         boolean webSearch, FunctionCallCallback callback) {
         Log.d(TAG, "execute: sessionId=" + sessionId + " text=" + userText.substring(0, Math.min(20, userText.length())));
         List<Map<String, Object>> input = new ArrayList<>();
-        input.add(Map.of("role", "user", "content", userText));
+        Map<String, Object> userMsg = new java.util.LinkedHashMap<>();
+        userMsg.put("type", "message");
+        userMsg.put("role", "user");
+        userMsg.put("content", userText);
+        input.add(userMsg);
 
         String systemPrompt = buildSystemPrompt();
         JsonArray tools = toolRegistry.toApiSchema();
         Log.d(TAG, "tools schema size=" + tools.size());
 
         ChatRequest request = new ChatRequest(
-            "doubao-seed-2-0-lite-260428",
+            "doubao-seed-2-0-pro-260215",
             systemPrompt,
             input,
             tools,
             webSearch,
+            true,
             true
         );
 
@@ -85,7 +90,26 @@ public class FunctionCallUseCase {
             public void onComplete() {
                 Log.d(TAG, "onComplete: contentBuilderLen=" + contentBuilder.length() + " pendingToolCalls=" + (pendingToolCalls != null));
                 if (pendingToolCalls != null && !pendingToolCalls.isEmpty()) {
-                    handleToolCalls(sessionId, pendingToolCalls, input, webSearch, callback);
+                    if (hasHighSensitivity(pendingToolCalls)) {
+                        List<ToolCall> plan = convertToDomainToolCalls(pendingToolCalls);
+                        Log.d(TAG, "onComplete: showing plan for " + plan.size() + " HIGH-sensitivity tools");
+                        mainHandler.post(() -> callback.onToolPlan(plan, decisions -> {
+                            List<ChatResponse.ToolCall> approvedApiCalls = filterApproved(pendingToolCalls, decisions);
+                            if (!approvedApiCalls.isEmpty()) {
+                                handleToolCalls(sessionId, approvedApiCalls, input, webSearch, callback);
+                            } else {
+                                Message cancelMsg = new Message(
+                                    java.util.UUID.randomUUID().toString(),
+                                    sessionId, "assistant", "text",
+                                    "操作已取消", null,
+                                    System.currentTimeMillis()
+                                );
+                                mainHandler.post(() -> callback.onComplete(cancelMsg));
+                            }
+                        }));
+                    } else {
+                        handleToolCalls(sessionId, pendingToolCalls, input, webSearch, callback);
+                    }
                 } else {
                     Message finalMsg = new Message(
                         java.util.UUID.randomUUID().toString(),
@@ -106,18 +130,65 @@ public class FunctionCallUseCase {
         });
     }
 
+    private boolean hasHighSensitivity(List<ChatResponse.ToolCall> apiToolCalls) {
+        for (ChatResponse.ToolCall tc : apiToolCalls) {
+            ToolDefinition def = toolRegistry.getTool(tc.getFunction().getName());
+            if (def != null && def.getSensitivity() == com.example.carchat.domain.model.Tool.Sensitivity.HIGH) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<ToolCall> convertToDomainToolCalls(List<ChatResponse.ToolCall> apiToolCalls) {
+        List<ToolCall> plan = new ArrayList<>();
+        for (ChatResponse.ToolCall tc : apiToolCalls) {
+            plan.add(new ToolCall(tc.getId(), tc.getFunction().getName(), tc.getFunction().getArguments()));
+        }
+        return plan;
+    }
+
+    private List<ChatResponse.ToolCall> filterApproved(List<ChatResponse.ToolCall> apiToolCalls,
+                                                        List<ToolCallDecision> decisions) {
+        List<ChatResponse.ToolCall> approved = new ArrayList<>();
+        for (ChatResponse.ToolCall tc : apiToolCalls) {
+            for (ToolCallDecision d : decisions) {
+                if (tc.getId().equals(d.getToolCallId()) && d.getDecision() == ToolCallDecision.Decision.APPROVED) {
+                    approved.add(tc);
+                    break;
+                }
+            }
+        }
+        return approved;
+    }
+
     private void handleToolCalls(String sessionId, List<ChatResponse.ToolCall> apiToolCalls,
                                  List<Map<String, Object>> conversation,
                                  boolean webSearch, FunctionCallCallback callback) {
         Log.d(TAG, "handleToolCalls: count=" + apiToolCalls.size());
-        // 构建 assistant tool_calls 消息
+        // 注入 assistant 回复消息 + function_call + function_call_output
+        // 注意：Responses API 的 input 数组中，消息项需要 type: "message" 以区别于工具项
         JsonObject assistantMsg = new JsonObject();
+        assistantMsg.addProperty("type", "message");
         assistantMsg.addProperty("role", "assistant");
-        assistantMsg.add("tool_calls", gson.toJsonTree(apiToolCalls));
+        assistantMsg.addProperty("content", "好的，正在为您执行操作。");
         conversation.add(gson.fromJson(assistantMsg, Map.class));
 
-        // 执行所有工具（静默模式）
+        // 注入 function_call 和 function_call_output（Responses API 原生格式）
         for (ChatResponse.ToolCall tc : apiToolCalls) {
+            String args = tc.getFunction().getArguments();
+            if (args == null || args.isEmpty()) {
+                args = "{}";
+            }
+            Log.d(TAG, "handleToolCalls tc: name=" + tc.getFunction().getName() + " id=" + tc.getId() + " args=" + args);
+
+            JsonObject callObj = new JsonObject();
+            callObj.addProperty("type", "function_call");
+            callObj.addProperty("call_id", tc.getId());
+            callObj.addProperty("name", tc.getFunction().getName());
+            callObj.addProperty("arguments", args);
+            conversation.add(gson.fromJson(callObj, Map.class));
+
             ToolDefinition def = toolRegistry.getTool(tc.getFunction().getName());
             ToolResult result;
             if (def == null) {
@@ -125,7 +196,7 @@ public class FunctionCallUseCase {
                     ToolResult.Status.ERROR, "未知工具");
             } else {
                 try {
-                    result = def.getExecutor().execute(tc.getFunction().getArguments());
+                    result = def.getExecutor().execute(args);
                 } catch (Exception e) {
                     result = new ToolResult(tc.getId(), tc.getFunction().getName(),
                         ToolResult.Status.ERROR, "执行失败: " + e.getMessage());
@@ -133,22 +204,24 @@ public class FunctionCallUseCase {
             }
             Log.d(TAG, "toolResult: " + tc.getFunction().getName() + " -> " + result.getContent());
 
-            JsonObject toolMsg = new JsonObject();
-            toolMsg.addProperty("role", "tool");
-            toolMsg.addProperty("tool_call_id", tc.getId());
-            toolMsg.addProperty("content", result.getContent());
-            conversation.add(gson.fromJson(toolMsg, Map.class));
+            JsonObject outputObj = new JsonObject();
+            outputObj.addProperty("type", "function_call_output");
+            outputObj.addProperty("call_id", tc.getId());
+            outputObj.addProperty("output", result.getContent());
+            conversation.add(gson.fromJson(outputObj, Map.class));
         }
 
-        // 再次请求模型获取最终总结
+        // 再次请求模型获取最终总结（不传 tools，模型只需总结结果）
         ChatRequest request = new ChatRequest(
-            "doubao-seed-2-0-lite-260428",
-            buildSystemPrompt(),
+            "doubao-seed-2-0-pro-260215",
+            "根据已执行的工具调用结果，向用户汇报。",
             conversation,
-            toolRegistry.toApiSchema(),
+            null,
             webSearch,
-            true
+            true,
+            false
         );
+        Log.d(TAG, "secondRound request: " + gson.toJson(request));
 
         apiService.streamChat(request, new ArkApiService.StreamCallback() {
             private final StringBuilder finalContent = new StringBuilder();
@@ -189,10 +262,9 @@ public class FunctionCallUseCase {
         StringBuilder sb = new StringBuilder();
         sb.append("你是一个车载智能助手。你可以调用以下本地功能来帮助用户：\n\n");
         sb.append("规则：\n");
-        sb.append("1. 对于车辆控制类操作（空调、车窗、座椅、驾驶模式、导航、媒体），必须向用户展示执行计划并等待确认\n");
-        sb.append("2. 对于查询类操作（车辆状态、天气、设置查询），可直接执行\n");
-        sb.append("3. 如果某个步骤被用户拒绝，请根据已执行结果重新规划或终止\n");
-        sb.append("4. 多步骤任务中，优先并行执行无依赖的步骤\n");
+        sb.append("1. 先简要说明你将执行的操作\n");
+        sb.append("2. 然后立即调用对应的工具函数\n");
+        sb.append("3. 多步骤任务中，优先并行执行无依赖的步骤\n");
         return sb.toString();
     }
 }

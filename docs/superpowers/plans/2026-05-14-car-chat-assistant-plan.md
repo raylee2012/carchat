@@ -882,7 +882,7 @@ public class ChatRepository {
             messages.add(msg);
 
             ChatRequest request = new ChatRequest(
-                "doubao-seed-2-0-mini-260428",
+                "doubao-seed-2-0-pro-260215",
                 messages, webSearch, true
             );
 
