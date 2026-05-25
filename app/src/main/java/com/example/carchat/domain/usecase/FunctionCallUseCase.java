@@ -232,12 +232,12 @@ public class FunctionCallUseCase {
         // 再次请求模型获取最终总结（不传 tools，模型只需总结结果）
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
-            "根据已执行的工具调用结果，向用户汇报。禁止自问自答、禁止废话、只说结果。",
+            "直接输出操作结果，一句话完成。例如：空调已开启，24℃，自动模式。",
             conversation,
             null,
             webSearch,
             true,
-            false
+            true
         );
         Log.d(TAG, "secondRound request: " + gson.toJson(request));
 
@@ -284,11 +284,8 @@ public class FunctionCallUseCase {
 
     private String buildSystemPrompt() {
         StringBuilder sb = new StringBuilder();
-        sb.append("你是一个车载智能助手。你可以调用以下本地功能来帮助用户：\n\n");
-        sb.append("规则：\n");
-        sb.append("1. 先简要说明你将执行的操作\n");
-        sb.append("2. 然后立即调用对应的工具函数\n");
-        sb.append("3. 多步骤任务中，优先并行执行无依赖的步骤\n");
+        sb.append("你是车载助手，负责控制车辆功能。调用对应工具执行用户指令即可。\n");
+        sb.append("回复要求：简洁口语化，只说执行结果，如「空调已开启，24度」。\n");
         return sb.toString();
     }
 }
