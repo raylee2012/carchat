@@ -44,6 +44,7 @@ public class FunctionCallUseCase {
         void onComplete(Message finalMessage);
         void onError(String error);
         default void onResponseId(String responseId) {}
+        default void onToolExecutionStarted() {}
     }
 
     public void execute(String sessionId, String previousResponseId,
@@ -184,15 +185,13 @@ public class FunctionCallUseCase {
                                  List<Map<String, Object>> conversation,
                                  boolean webSearch, FunctionCallCallback callback) {
         Log.d(TAG, "handleToolCalls: count=" + apiToolCalls.size());
-        // 注入 assistant 回复消息 + function_call + function_call_output
-        // 注意：Responses API 的 input 数组中，消息项需要 type: "message" 以区别于工具项
+        mainHandler.post(() -> callback.onToolExecutionStarted());
         JsonObject assistantMsg = new JsonObject();
         assistantMsg.addProperty("type", "message");
         assistantMsg.addProperty("role", "assistant");
         assistantMsg.addProperty("content", "好的，正在为您执行操作。");
         conversation.add(gson.fromJson(assistantMsg, Map.class));
 
-        // 注入 function_call 和 function_call_output（Responses API 原生格式）
         for (ChatResponse.ToolCall tc : apiToolCalls) {
             String args = tc.getFunction().getArguments();
             if (args == null || args.isEmpty()) {
@@ -229,7 +228,6 @@ public class FunctionCallUseCase {
             conversation.add(gson.fromJson(outputObj, Map.class));
         }
 
-        // 再次请求模型获取最终总结（不传 tools，模型只需总结结果）
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
             "直接输出操作结果，一句话完成。例如：空调已开启，24℃，自动模式。",

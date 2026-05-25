@@ -310,6 +310,11 @@ public class ChatViewModel extends ViewModel {
                 }
 
                 @Override
+                public void onToolExecutionStarted() {
+                    cancelPendingStreamContent();
+                }
+
+                @Override
                 public void onResponseId(String responseId) {
                     String sid = currentSessionId.getValue();
                     if (sid != null && responseId != null) {
