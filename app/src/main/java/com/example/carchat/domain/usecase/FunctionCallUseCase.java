@@ -232,7 +232,7 @@ public class FunctionCallUseCase {
         // 再次请求模型获取最终总结（不传 tools，模型只需总结结果）
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
-            "根据已执行的工具调用结果，向用户汇报。",
+            "根据已执行的工具调用结果，向用户汇报。禁止自问自答、禁止废话、只说结果。",
             conversation,
             null,
             webSearch,
