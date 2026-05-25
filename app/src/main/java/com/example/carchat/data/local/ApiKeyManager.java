@@ -10,7 +10,7 @@ public class ApiKeyManager {
     private static final String PREF_NAME = "carchat_secure_prefs";
     private static final String KEY_API_KEY = "api_key";
     private static final String KEY_SYSTEM_PROMPT = "system_prompt";
-    private static final String DEFAULT_SYSTEM_PROMPT = "你是一个简洁的助手。回答尽量简短，直击要点，不要多余的解释。能用一句话说清楚就不要用两句话。";
+    private static final String DEFAULT_SYSTEM_PROMPT = "你是一个简洁的助手。回答必须简短、直接、明了。禁止自问自答，禁止添加多余解释，禁止重复用户问题。能用一句话说完就不要用两句。只输出对用户有用的信息，不要废话。";
     private static final String KEY_TOOL_TRANSPARENCY = "tool_transparency";
 
     public static void saveApiKey(Context context, String apiKey) {
