@@ -47,7 +47,7 @@ public class ToolModule {
             "vehicle_ac_control",
             "控制车辆空调，包括开关、温度、模式、风量档位",
             "{\"type\":\"object\",\"properties\":{\"on\":{\"type\":\"boolean\"},\"temperature\":{\"type\":\"integer\",\"minimum\":16,\"maximum\":30},\"mode\":{\"type\":\"string\",\"enum\":[\"cooling\",\"heating\",\"ventilation\",\"auto\"]},\"fan_speed\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":7}}}",
-            Tool.Sensitivity.HIGH, Tool.Mode.VISIBLE,
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, vehicleAcControl));
 
         return registry;
