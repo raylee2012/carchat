@@ -1,6 +1,8 @@
 package com.example.carchat.ui.chat;
 
+import android.content.Context;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -95,7 +97,16 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
         }
     }
 
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) itemView.getContext()
+            .getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(itemView.getWindowToken(), 0);
+        }
+    }
+
     private void disableButtons() {
+        hideKeyboard();
         currentPlan = null;
         decisionCallback = null;
         btnApproveAll.setEnabled(false);

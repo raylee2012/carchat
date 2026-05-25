@@ -107,6 +107,8 @@ public class ChatFragment extends Fragment {
         adapter = new MessageAdapter(new ArrayList<>(), markdownRenderer);
         binding.messageList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.messageList.setAdapter(adapter);
+        ((androidx.recyclerview.widget.SimpleItemAnimator) binding.messageList.getItemAnimator())
+            .setSupportsChangeAnimations(false);
 
         adapter.setOnImageClickListener((messageId, sessionId) -> {
             Intent intent = new Intent(requireContext(), ImagePreviewActivity.class);
