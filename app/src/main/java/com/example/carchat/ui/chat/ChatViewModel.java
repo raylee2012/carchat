@@ -15,7 +15,9 @@ import com.example.carchat.domain.usecase.GetSessionsUseCase;
 import com.example.carchat.domain.usecase.SendMessageUseCase;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import javax.inject.Inject;
@@ -44,6 +46,7 @@ public class ChatViewModel extends ViewModel {
     private static final int PAGE_SIZE = 20;
     private boolean hasMoreMessages = false;
     private boolean isLoadingMore = false;
+    private final Map<String, String> sessionLastResponseIds = new HashMap<>();
 
     @Inject
     public ChatViewModel(SendMessageUseCase sendMessageUseCase,
@@ -106,6 +109,11 @@ public class ChatViewModel extends ViewModel {
         hasMoreMessages = false;
         isLoadingMore = false;
         loadMessagesInternal(0);
+        chatRepository.getSessionLastResponseId(sessionId, lastId -> {
+            if (lastId != null) {
+                sessionLastResponseIds.put(sessionId, lastId);
+            }
+        });
     }
 
     private void loadMessagesInternal(int page) {
@@ -177,9 +185,9 @@ public class ChatViewModel extends ViewModel {
             sid, "user", contentType, trimmed, null,
             System.currentTimeMillis()
         );
-current.add(userMsg);
-chatRepository.saveMessageSync(userMsg);
-chatRepository.updateSessionTitle(sid, trimmed);
+        current.add(userMsg);
+        chatRepository.saveMessageSync(userMsg);
+        chatRepository.updateSessionTitle(sid, trimmed);
 
         // Add typing indicator placeholder
         Message typingMsg = new Message(
@@ -192,7 +200,8 @@ chatRepository.updateSessionTitle(sid, trimmed);
 
         messages.setValue(current);
 
-        functionCallUseCase.execute(sid, trimmed, contentType, webSearchEnabled,
+        String prevRespId = sessionLastResponseIds.get(sid);
+        functionCallUseCase.execute(sid, prevRespId, trimmed, contentType, webSearchEnabled,
             new FunctionCallUseCase.FunctionCallCallback() {
                 @Override
                 public void onToolPlan(List<ToolCall> plan, Consumer<List<ToolCallDecision>> onDecision) {
@@ -294,6 +303,15 @@ chatRepository.updateSessionTitle(sid, trimmed);
                     messages.setValue(currentList);
                     error.setValue(err);
                     isLoading.setValue(false);
+                }
+
+                @Override
+                public void onResponseId(String responseId) {
+                    String sid = currentSessionId.getValue();
+                    if (sid != null && responseId != null) {
+                        sessionLastResponseIds.put(sid, responseId);
+                        chatRepository.saveSessionLastResponseId(sid, responseId);
+                    }
                 }
             });
     }

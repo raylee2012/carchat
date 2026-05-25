@@ -28,6 +28,7 @@ import android.util.Log;
 public class ArkApiService {
     private static final String TAG = "ArkApiService";
     private static final String BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
+    public static final String MODEL_ID = "doubao-seed-2-0-pro-260215";
     private final OkHttpClient client;
     private final Gson gson = new Gson();
     private String apiKey;
@@ -127,7 +128,17 @@ public class ArkApiService {
                             completed = true;
                             emitToolCallsAndComplete(callback);
                         }
-                    } else if ("response.created".equals(typeStr) || "response.in_progress".equals(typeStr)
+                    } else if ("response.created".equals(typeStr)) {
+                        Log.d(TAG, "SSE lifecycle: " + typeStr);
+                        if (obj.has("response") && obj.get("response").isJsonObject()) {
+                            com.google.gson.JsonObject respObj = obj.get("response").getAsJsonObject();
+                            if (respObj.has("id")) {
+                                String respId = respObj.get("id").getAsString();
+                                Log.d(TAG, "SSE response.id=" + respId);
+                                callback.onResponseId(respId);
+                            }
+                        }
+                    } else if ("response.in_progress".equals(typeStr)
                             || "response.reasoning_summary_part.added".equals(typeStr)
                             || "response.reasoning_summary_text.done".equals(typeStr)
                             || "response.output_item.done".equals(typeStr)
@@ -223,5 +234,6 @@ public class ArkApiService {
         void onToolCalls(java.util.List<com.example.carchat.data.remote.dto.ChatResponse.ToolCall> toolCalls);
         void onComplete();
         void onError(String error);
+        default void onResponseId(String responseId) {}
     }
 }

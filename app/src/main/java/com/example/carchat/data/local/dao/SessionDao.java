@@ -33,4 +33,10 @@ public interface SessionDao {
 
     @Query("SELECT * FROM sessions ORDER BY updatedAt DESC LIMIT 1")
     LiveData<SessionEntity> getLatestSession();
+
+    @Query("UPDATE sessions SET last_response_id = :responseId WHERE id = :sessionId")
+    void updateLastResponseId(String sessionId, String responseId);
+
+    @Query("SELECT last_response_id FROM sessions WHERE id = :sessionId LIMIT 1")
+    String getLastResponseId(String sessionId);
 }

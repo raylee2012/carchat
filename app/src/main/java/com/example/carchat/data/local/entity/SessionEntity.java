@@ -1,6 +1,7 @@
 package com.example.carchat.data.local.entity;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
@@ -13,6 +14,8 @@ public class SessionEntity {
     private String title;
     private long createdAt;
     private long updatedAt;
+    @ColumnInfo(name = "last_response_id")
+    private String lastResponseId;
 
     @Ignore
     public SessionEntity() {
@@ -35,4 +38,6 @@ public class SessionEntity {
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
     public long getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(long updatedAt) { this.updatedAt = updatedAt; }
+    public String getLastResponseId() { return lastResponseId; }
+    public void setLastResponseId(String lastResponseId) { this.lastResponseId = lastResponseId; }
 }

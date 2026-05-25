@@ -10,8 +10,8 @@ public class SendMessageUseCaseImpl implements SendMessageUseCase {
     }
 
     @Override
-    public void execute(String sessionId, String text, String contentType, boolean webSearch,
-                        SendCallback callback) {
-        repository.sendMessage(sessionId, text, contentType, webSearch, callback);
+    public void execute(String sessionId, String previousResponseId, String text,
+                        String contentType, boolean webSearch, SendCallback callback) {
+        repository.sendMessage(sessionId, previousResponseId, text, contentType, webSearch, callback);
     }
 }

@@ -79,7 +79,8 @@ public class ChatRepository {
         });
     }
 
-    public void sendMessage(String sessionId, String userText, String contentType,
+    public void sendMessage(String sessionId, String previousResponseId,
+                            String userText, String contentType,
                             boolean webSearch, SendMessageUseCase.SendCallback callback) {
         executor.execute(() -> {
             // 1. Ensure session exists
@@ -106,48 +107,42 @@ public class ChatRepository {
                 }
             }
 
-            // 3. Build API request — trim old messages if token budget exceeded
-            List<MessageEntity> fullHistory = messageDao.getMessagesBySessionIdSync(sessionId);
-            int maxChars = 80000;  // ~40K tokens estimated (2 chars/token)
-            int totalChars = 0;
-            for (MessageEntity m : fullHistory) {
-                if (m.getContent() != null) totalChars += m.getContent().length();
-            }
-            int fromIndex = 0;
-            if (totalChars > maxChars) {
-                int running = 0;
-                for (int i = fullHistory.size() - 1; i >= 0; i--) {
-                    String c = fullHistory.get(i).getContent();
-                    if (c != null) running += c.length();
-                    if (running > maxChars) { fromIndex = i + 1; break; }
-                }
-            }
-            List<MessageEntity> history = fullHistory.subList(fromIndex, fullHistory.size());
+            // 3. Build API request — only send current message + system prompt if first round
             List<Map<String, Object>> inputList = new ArrayList<>();
-            for (MessageEntity msg : history) {
-                String c = msg.getContent();
-                if (c == null || c.isEmpty()) continue;
-                Map<String, Object> item = new HashMap<>();
-                item.put("role", msg.getRole());
-                if ("image".equals(msg.getContentType())) {
-                    // Responses API requires structured content for images
-                    List<Map<String, Object>> contentList = new ArrayList<>();
-                    Map<String, Object> imagePart = new HashMap<>();
-                    imagePart.put("type", "input_image");
-                    imagePart.put("image_url", c);
-                    contentList.add(imagePart);
-                    item.put("content", contentList);
-                } else {
-                    item.put("content", c);
-                }
-                inputList.add(item);
-            }
-
             String systemPrompt = ApiKeyManager.getSystemPrompt(context);
+
+            if (previousResponseId == null) {
+                // 首轮：system 消息放入 input
+                if (systemPrompt != null && !systemPrompt.isEmpty()) {
+                    Map<String, Object> sysItem = new HashMap<>();
+                    sysItem.put("role", "system");
+                    sysItem.put("content", systemPrompt);
+                    inputList.add(sysItem);
+                }
+            }
+            // 后续轮次：system 消息由 previous_response_id 继承，不放入 input
+
+            Map<String, Object> userItem = new HashMap<>();
+            userItem.put("role", "user");
+            if ("image".equals(contentType)) {
+                List<Map<String, Object>> contentList = new ArrayList<>();
+                Map<String, Object> imagePart = new HashMap<>();
+                imagePart.put("type", "input_image");
+                imagePart.put("image_url", contentToSave);
+                contentList.add(imagePart);
+                userItem.put("content", contentList);
+            } else {
+                userItem.put("content", contentToSave);
+            }
+            inputList.add(userItem);
+
             ChatRequest request = new ChatRequest(
-                "doubao-seed-2-0-lite-260428",
-                systemPrompt,
-                inputList, null, webSearch, true
+                ArkApiService.MODEL_ID,
+                null,
+                inputList,
+                previousResponseId,
+                null, webSearch, true,
+                false
             );
 
             // 4. Create placeholder assistant message
@@ -187,6 +182,12 @@ public class ChatRepository {
                         assistantMsg.getId(), sessionId, "assistant", "text",
                         fullContent.toString(), null, assistantMsg.getCreatedAt());
                     mainHandler.post(() -> callback.onComplete(domainMsg));
+                }
+
+                @Override
+                public void onResponseId(String responseId) {
+                    Log.d(TAG, "sendMessage onResponseId session=" + sessionId + " respId=" + responseId);
+                    sessionDao.updateLastResponseId(sessionId, responseId);
                 }
 
                 @Override
@@ -244,6 +245,18 @@ public class ChatRepository {
                     sessionDao.updateSessionTitleDirect(sessionId, newTitle, now);
                 }
             }
+        });
+    }
+
+    public void saveSessionLastResponseId(String sessionId, String responseId) {
+        executor.execute(() -> sessionDao.updateLastResponseId(sessionId, responseId));
+    }
+
+    public void getSessionLastResponseId(String sessionId,
+                                         java.util.function.Consumer<String> callback) {
+        executor.execute(() -> {
+            String lastId = sessionDao.getLastResponseId(sessionId);
+            mainHandler.post(() -> callback.accept(lastId));
         });
     }
 

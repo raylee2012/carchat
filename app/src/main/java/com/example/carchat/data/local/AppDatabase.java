@@ -12,7 +12,7 @@ import com.example.carchat.data.local.dao.SessionDao;
 import com.example.carchat.data.local.entity.MessageEntity;
 import com.example.carchat.data.local.entity.SessionEntity;
 
-@Database(entities = {SessionEntity.class, MessageEntity.class}, version = 2, exportSchema = false)
+@Database(entities = {SessionEntity.class, MessageEntity.class}, version = 3, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     private static volatile AppDatabase INSTANCE;
 
@@ -27,7 +27,7 @@ public abstract class AppDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         AppDatabase.class,
                         "carchat_db"
-                    ).addMigrations(MIGRATION_1_2).build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build();
                 }
             }
         }
@@ -41,6 +41,13 @@ public abstract class AppDatabase extends RoomDatabase {
             db.execSQL("ALTER TABLE messages ADD COLUMN tool_calls_json TEXT");
             db.execSQL("ALTER TABLE messages ADD COLUMN mode TEXT");
             db.execSQL("ALTER TABLE messages ADD COLUMN original_user_text TEXT");
+        }
+    };
+
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE sessions ADD COLUMN last_response_id TEXT");
         }
     };
 }

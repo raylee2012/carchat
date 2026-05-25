@@ -43,26 +43,38 @@ public class FunctionCallUseCase {
         void onStreamContent(String delta);
         void onComplete(Message finalMessage);
         void onError(String error);
+        default void onResponseId(String responseId) {}
     }
 
-    public void execute(String sessionId, String userText, String contentType,
+    public void execute(String sessionId, String previousResponseId,
+                        String userText, String contentType,
                         boolean webSearch, FunctionCallCallback callback) {
         Log.d(TAG, "execute: sessionId=" + sessionId + " text=" + userText.substring(0, Math.min(20, userText.length())));
         List<Map<String, Object>> input = new ArrayList<>();
+        String systemPrompt = buildSystemPrompt();
+
+        if (previousResponseId == null) {
+            Map<String, Object> sysMsg = new java.util.LinkedHashMap<>();
+            sysMsg.put("type", "message");
+            sysMsg.put("role", "system");
+            sysMsg.put("content", systemPrompt);
+            input.add(sysMsg);
+        }
+
         Map<String, Object> userMsg = new java.util.LinkedHashMap<>();
         userMsg.put("type", "message");
         userMsg.put("role", "user");
         userMsg.put("content", userText);
         input.add(userMsg);
 
-        String systemPrompt = buildSystemPrompt();
         JsonArray tools = toolRegistry.toApiSchema();
-        Log.d(TAG, "tools schema size=" + tools.size());
+        Log.d(TAG, "tools schema size=" + tools.size() + " previousResponseId=" + previousResponseId);
 
         ChatRequest request = new ChatRequest(
-            "doubao-seed-2-0-pro-260215",
-            systemPrompt,
+            ArkApiService.MODEL_ID,
+            null,
             input,
+            previousResponseId,
             tools,
             webSearch,
             true,
@@ -120,6 +132,12 @@ public class FunctionCallUseCase {
                     Log.d(TAG, "onComplete finalMsg content=" + finalMsg.getContent());
                     mainHandler.post(() -> callback.onComplete(finalMsg));
                 }
+            }
+
+            @Override
+            public void onResponseId(String responseId) {
+                Log.d(TAG, "firstRequest onResponseId: " + responseId);
+                mainHandler.post(() -> callback.onResponseId(responseId));
             }
 
             @Override
@@ -213,7 +231,7 @@ public class FunctionCallUseCase {
 
         // 再次请求模型获取最终总结（不传 tools，模型只需总结结果）
         ChatRequest request = new ChatRequest(
-            "doubao-seed-2-0-pro-260215",
+            ArkApiService.MODEL_ID,
             "根据已执行的工具调用结果，向用户汇报。",
             conversation,
             null,
@@ -248,6 +266,12 @@ public class FunctionCallUseCase {
                     System.currentTimeMillis()
                 );
                 mainHandler.post(() -> callback.onComplete(finalMsg));
+            }
+
+            @Override
+            public void onResponseId(String responseId) {
+                Log.d(TAG, "secondRequest onResponseId: " + responseId);
+                mainHandler.post(() -> callback.onResponseId(responseId));
             }
 
             @Override
