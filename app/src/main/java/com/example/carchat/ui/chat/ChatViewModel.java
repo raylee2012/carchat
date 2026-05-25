@@ -214,7 +214,11 @@ public class ChatViewModel extends ViewModel {
                         System.currentTimeMillis()
                     );
                     planMsg.setToolCalls(plan);
-                    planMsg.setDecisionConsumer(onDecision);
+                    Consumer<List<ToolCallDecision>> wrappedDecision = decisions -> {
+                        planMsg.setDecisionConsumer(null);
+                        onDecision.accept(decisions);
+                    };
+                    planMsg.setDecisionConsumer(wrappedDecision);
                     List<Message> currentList = new ArrayList<>(messages.getValue());
                     currentList.add(planMsg);
                     messages.setValue(currentList);

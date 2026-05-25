@@ -76,15 +76,12 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
         this.currentPlan = plan;
         this.decisionCallback = onDecision;
 
-        boolean wasExecuted = "executed".equals(itemView.getTag());
         itemView.setTag(null);
 
-        btnApproveAll.setEnabled(!wasExecuted);
-        btnRejectAll.setEnabled(!wasExecuted);
-        btnConfirm.setEnabled(!wasExecuted);
-        if (!wasExecuted) {
-            tvPlanTitle.setText("我将为您执行以下操作：");
-        }
+        btnApproveAll.setEnabled(true);
+        btnRejectAll.setEnabled(true);
+        btnConfirm.setEnabled(true);
+        tvPlanTitle.setText("我将为您执行以下操作：");
 
         llToolItems.removeAllViews();
 
@@ -105,7 +102,6 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
         btnRejectAll.setEnabled(false);
         btnConfirm.setEnabled(false);
         tvPlanTitle.setText("正在执行...");
-        itemView.setTag("executed");
     }
 
     public void bindCompleted(List<ToolCall> plan) {
