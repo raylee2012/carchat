@@ -7,6 +7,11 @@
         android:icon="@drawable/ic_add"
         app:showAsAction="always" />
     <item
+        android:id="@+id/action_car_panel"
+        android:title="车控面板"
+        android:icon="@drawable/ic_car"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/action_settings"
         android:title="设置"
         android:icon="@drawable/ic_settings"

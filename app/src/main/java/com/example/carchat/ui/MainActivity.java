@@ -12,7 +12,9 @@ import com.example.carchat.R;
 import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.ActivityMainBinding;
 import com.example.carchat.domain.model.Session;
+import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.ui.chat.ChatViewModel;
+import com.example.carchat.ui.floatpanel.FloatingVehiclePanel;
 import com.example.carchat.ui.sessionlist.SessionAdapter;
 import com.example.carchat.ui.sessionlist.SessionListViewModel;
 
@@ -34,6 +36,19 @@ public class MainActivity extends AppCompatActivity {
 
     @Inject
     SessionRepository sessionRepository;
+
+    @Inject
+    VehicleState vehicleState;
+
+    private FloatingVehiclePanel vehiclePanel;
+
+    public void toggleCarPanel() {
+        if (vehiclePanel == null) {
+            vehiclePanel = new FloatingVehiclePanel(this, vehicleState);
+            vehiclePanel.init(binding.getRoot());
+        }
+        vehiclePanel.toggle();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

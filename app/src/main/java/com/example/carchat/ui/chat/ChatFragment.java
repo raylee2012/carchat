@@ -27,6 +27,7 @@ import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.FragmentChatBinding;
+import com.example.carchat.ui.MainActivity;
 import com.example.carchat.ui.common.FilePickerHelper;
 import com.example.carchat.ui.common.MarkdownRenderer;
 import com.example.carchat.ui.preview.ImagePreviewActivity;
@@ -85,6 +86,12 @@ public class ChatFragment extends Fragment {
             if (item.getItemId() == R.id.action_new_session) {
                     sessionRepository.createSession("新对话",
                     newId -> viewModel.setCurrentSession(newId, "新对话"));
+                return true;
+            }
+            if (item.getItemId() == R.id.action_car_panel) {
+                if (requireActivity() instanceof MainActivity) {
+                    ((MainActivity) requireActivity()).toggleCarPanel();
+                }
                 return true;
             }
             if (item.getItemId() == R.id.action_settings) {
