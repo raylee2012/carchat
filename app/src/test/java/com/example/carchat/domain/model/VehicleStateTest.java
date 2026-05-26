@@ -163,4 +163,132 @@ public class VehicleStateTest {
         state.setTirePressure("异常");
         assertEquals("异常", state.getTirePressure());
     }
+
+    // ===== 空调 =====
+    @Test
+    public void defaultAcStatus() {
+        assertEquals(24, state.getAcTemperature());
+        assertFalse(state.isAcOn());
+        assertEquals("auto", state.getAcMode());
+        assertEquals(3, state.getAcFanSpeed());
+    }
+
+    @Test
+    public void setAcControl() {
+        state.setAcOn(true);
+        state.setAcTemperature(26);
+        state.setAcMode("heating");
+        state.setAcFanSpeed(5);
+        assertTrue(state.isAcOn());
+        assertEquals(26, state.getAcTemperature());
+        assertEquals("heating", state.getAcMode());
+        assertEquals(5, state.getAcFanSpeed());
+    }
+
+    @Test
+    public void acText() {
+        assertTrue(state.getAcText().contains("24"));
+        assertTrue(state.getAcText().contains("自动"));
+    }
+
+    // ===== 逐行 getter =====
+    @Test
+    public void batteryText() {
+        assertTrue(state.getBatteryText().contains("78%"));
+    }
+
+    @Test
+    public void rangeText() {
+        assertTrue(state.getRangeText().contains("320km"));
+    }
+
+    @Test
+    public void tireText() {
+        assertTrue(state.getTireText().contains("正常"));
+    }
+
+    @Test
+    public void doorTexts() {
+        assertTrue(state.getDoorText(0).contains("主驾车门"));
+        assertTrue(state.getDoorText(0).contains("关闭已锁"));
+        assertTrue(state.getDoorText(1).contains("副驾车门"));
+        assertTrue(state.getDoorText(2).contains("左后车门"));
+        assertTrue(state.getDoorText(3).contains("右后车门"));
+    }
+
+    @Test
+    public void doorTextUpdates() {
+        state.setDoorLocked("driver", false);
+        assertTrue(state.getDoorText(0).contains("关闭解锁"));
+    }
+
+    @Test
+    public void windowTexts() {
+        assertTrue(state.getWindowText(0).contains("主驾车窗"));
+        assertTrue(state.getWindowText(1).contains("副驾车窗"));
+        assertTrue(state.getWindowText(2).contains("左后车窗"));
+        assertTrue(state.getWindowText(3).contains("右后车窗"));
+        assertTrue(state.getWindowText(0).contains("关闭"));
+    }
+
+    @Test
+    public void windowTextUpdates() {
+        state.setWindow("front_left", true, 50);
+        assertTrue(state.getWindowText(0).contains("开启50%"));
+    }
+
+    @Test
+    public void seatTexts() {
+        assertTrue(state.getSeatText(0).contains("主驾座椅"));
+        assertTrue(state.getSeatText(0).contains("标准"));
+        assertTrue(state.getSeatText(1).contains("副驾座椅"));
+    }
+
+    @Test
+    public void wiperTexts() {
+        assertTrue(state.getWiperText(0).contains("前雨刷"));
+        assertTrue(state.getWiperText(1).contains("后雨刷"));
+    }
+
+    @Test
+    public void lightTexts() {
+        assertTrue(state.getLightText(0).contains("近光灯"));
+        assertTrue(state.getLightText(1).contains("远光灯"));
+        assertTrue(state.getLightText(2).contains("雾灯"));
+        assertTrue(state.getLightText(3).contains("示宽灯"));
+        assertTrue(state.getLightText(4).contains("车内灯"));
+        assertTrue(state.getLightText(5).contains("双闪"));
+    }
+
+    @Test
+    public void mirrorTexts() {
+        assertTrue(state.getMirrorText(0).contains("左后视镜"));
+        assertTrue(state.getMirrorText(0).contains("正常"));
+        assertTrue(state.getMirrorText(1).contains("右后视镜"));
+    }
+
+    // ===== Listener =====
+    @Test
+    public void listenerNotifiedOnStateChange() {
+        final boolean[] called = {false};
+        state.setOnStateChangeListener(() -> called[0] = true);
+        state.setBattery(50);
+        assertTrue(called[0]);
+    }
+
+    @Test
+    public void listenerNotifiedOnDoorChange() {
+        final boolean[] called = {false};
+        state.setOnStateChangeListener(() -> called[0] = true);
+        state.setDoorLocked("driver", false);
+        assertTrue(called[0]);
+    }
+
+    @Test
+    public void listenerNotifiedOnAcChange() {
+        final boolean[] called = {false};
+        state.setOnStateChangeListener(() -> called[0] = true);
+        state.setAcTemperature(20);
+        assertTrue(called[0]);
+    }
 }
