@@ -11,6 +11,7 @@ import com.example.carchat.data.repository.ChatRepository;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.usecase.DeleteSessionUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
+import com.example.carchat.domain.usecase.FunctionCallUseCase;
 import com.example.carchat.domain.usecase.SendMessageUseCase;
 
 import org.junit.After;
@@ -28,13 +29,15 @@ public class ChatViewModelTest {
     @Mock
     private SendMessageUseCase sendMessageUseCase;
     @Mock
+    private FunctionCallUseCase functionCallUseCase;
+    @Mock
     private GetSessionsUseCase getSessionsUseCase;
     @Mock
     private DeleteSessionUseCase deleteSessionUseCase;
     @Mock
     private ChatRepository chatRepository;
     @Captor
-    private ArgumentCaptor<SendMessageUseCase.SendCallback> callbackCaptor;
+    private ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor;
 
     private ChatViewModel viewModel;
 
@@ -60,7 +63,7 @@ public class ChatViewModelTest {
             }
         });
 
-        viewModel = new ChatViewModel(sendMessageUseCase, getSessionsUseCase, deleteSessionUseCase, chatRepository);
+        viewModel = new ChatViewModel(sendMessageUseCase, functionCallUseCase, getSessionsUseCase, deleteSessionUseCase, chatRepository);
     }
 
     @After
@@ -95,7 +98,7 @@ public class ChatViewModelTest {
     @Test
     public void sendText_withoutSessionId_doesNothing() {
         viewModel.sendText("hello");
-        verify(sendMessageUseCase, never()).execute(anyString(), anyString(), anyBoolean(), any());
+        verify(functionCallUseCase, never()).execute(anyString(), any(), anyString(), anyString(), anyBoolean(), any());
     }
 
     @Test
@@ -104,7 +107,7 @@ public class ChatViewModelTest {
         viewModel.sendText("");
         viewModel.sendText("   ");
         viewModel.sendText(null);
-        verify(sendMessageUseCase, never()).execute(anyString(), anyString(), anyBoolean(), any());
+        verify(functionCallUseCase, never()).execute(anyString(), any(), anyString(), anyString(), anyBoolean(), any());
     }
 
     @Test
@@ -137,8 +140,8 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hi");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Hi"), eq("text"), eq(false), callbackCaptor.capture());
 
         // Before delta: user + typing
         assertEquals(2, viewModel.getMessages().getValue().size());
@@ -162,10 +165,10 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hello");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hello"), eq(false), callbackCaptor.capture());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Hello"), eq("text"), eq(false), callbackCaptor.capture());
 
-        SendMessageUseCase.SendCallback callback = callbackCaptor.getValue();
+        FunctionCallUseCase.FunctionCallCallback callback = callbackCaptor.getValue();
 
         // Simulate streaming chunks
         callback.onStreamContent("Hello");
@@ -184,8 +187,8 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hi");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Hi"), eq("text"), eq(false), callbackCaptor.capture());
 
         // Create placeholder first
         callbackCaptor.getValue().onStreamContent("temp");
@@ -211,8 +214,8 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hi");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Hi"), eq("text"), eq(false), callbackCaptor.capture());
 
         callbackCaptor.getValue().onError("Network error");
 
@@ -226,8 +229,8 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hi");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Hi"), eq(false), callbackCaptor.capture());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Hi"), eq("text"), eq(false), callbackCaptor.capture());
 
         callbackCaptor.getValue().onError("Error");
         assertNotNull(viewModel.getError().getValue());
@@ -243,8 +246,8 @@ public class ChatViewModelTest {
         viewModel.setWebSearchEnabled(false);
         viewModel.sendText("No search");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("No search"), eq(false), any());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("No search"), eq("text"), eq(false), any());
     }
 
     @Test
@@ -253,8 +256,8 @@ public class ChatViewModelTest {
         viewModel.sendText("First");
         viewModel.sendText("Second"); // Should be ignored while loading
 
-        verify(sendMessageUseCase, times(1))
-            .execute(anyString(), anyString(), anyBoolean(), any());
+        verify(functionCallUseCase, times(1))
+            .execute(anyString(), any(), anyString(), anyString(), anyBoolean(), any());
     }
 
     @Test
@@ -262,8 +265,8 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Test");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Test"), eq(false), callbackCaptor.capture());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Test"), eq("text"), eq(false), callbackCaptor.capture());
 
         // Before delta: user + typing
         assertEquals(2, viewModel.getMessages().getValue().size());
@@ -283,8 +286,8 @@ public class ChatViewModelTest {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Test");
 
-        verify(sendMessageUseCase).execute(
-            eq("session-1"), eq("Test"), eq(false), callbackCaptor.capture());
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Test"), eq("text"), eq(false), callbackCaptor.capture());
 
         assertEquals(2, viewModel.getMessages().getValue().size());
 
