@@ -28,6 +28,7 @@ public class FloatingVehiclePanel {
 
     private VehicleGaugeView gaugeBattery;
     private TextView tvRange, tvAc, tvDoor, btnExpand;
+    private TextView tvMusic, tvNavi;
     private ImageButton btnClose;
 
     private int lastBattery = -1;
@@ -70,6 +71,8 @@ public class FloatingVehiclePanel {
         tvRange = panelView.findViewById(R.id.tvRange);
         tvAc = panelView.findViewById(R.id.tvAc);
         tvDoor = panelView.findViewById(R.id.tvDoor);
+        tvMusic = panelView.findViewById(R.id.tvMusic);
+        tvNavi = panelView.findViewById(R.id.tvNavi);
 
         // Enable marquee scrolling for long text
         tvRange.setSelected(true);
@@ -165,6 +168,38 @@ public class FloatingVehiclePanel {
             lastDoorSummary = doorSummary;
         }
 
+        // Music
+        if (vehicleState.hasMusic()) {
+            String musicText = vehicleState.getMusicText();
+            if (tvMusic.getVisibility() != View.VISIBLE) {
+                tvMusic.setVisibility(View.VISIBLE);
+            }
+            if (!musicText.equals(tvMusic.getText().toString())) {
+                animateTextChange(tvMusic, musicText);
+            }
+            tvMusic.setSelected(true); // for marquee
+        } else {
+            if (tvMusic.getVisibility() != View.GONE) {
+                tvMusic.setVisibility(View.GONE);
+            }
+        }
+
+        // Navigation
+        if (vehicleState.hasNavi()) {
+            String naviText = vehicleState.getNaviText();
+            if (tvNavi.getVisibility() != View.VISIBLE) {
+                tvNavi.setVisibility(View.VISIBLE);
+            }
+            if (!naviText.equals(tvNavi.getText().toString())) {
+                animateTextChange(tvNavi, naviText);
+            }
+            tvNavi.setSelected(true); // for marquee
+        } else {
+            if (tvNavi.getVisibility() != View.GONE) {
+                tvNavi.setVisibility(View.GONE);
+            }
+        }
+
         for (String field : changed) {
             flashViewForField(field);
         }
@@ -180,6 +215,13 @@ public class FloatingVehiclePanel {
             return context.getString(R.string.vehicle_door_all_unlocked);
         }
         return context.getString(R.string.vehicle_door_partial);
+    }
+
+    private void animateTextChange(TextView tv, String newText) {
+        tv.animate().alpha(0f).setDuration(100).withEndAction(() -> {
+            tv.setText(newText);
+            tv.animate().alpha(1f).setDuration(100).start();
+        }).start();
     }
 
     private void flashViewForField(String field) {

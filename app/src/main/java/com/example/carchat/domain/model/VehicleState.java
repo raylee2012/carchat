@@ -323,6 +323,74 @@ public class VehicleState {
             acOn ? "开启" : "关闭", acTemperature, modeDesc, acFanSpeed);
     }
 
+    // ===== 音乐 =====
+    private String songName = null;
+    private String artist = null;
+    private boolean isPlaying = false;
+
+    public String getSongName() { return songName; }
+    public void setSongName(String songName) {
+        markChanged("songName");
+        this.songName = songName;
+        notifyStateChanged();
+    }
+    public String getArtist() { return artist; }
+    public void setArtist(String artist) {
+        markChanged("artist");
+        this.artist = artist;
+        notifyStateChanged();
+    }
+    public boolean isPlaying() { return isPlaying; }
+    public void setPlaying(boolean playing) {
+        markChanged("isPlaying");
+        isPlaying = playing;
+        notifyStateChanged();
+    }
+
+    public boolean hasMusic() {
+        return isPlaying;
+    }
+
+    public String getMusicText() {
+        String song = (songName != null && !songName.isEmpty()) ? songName : "晴天";
+        String art = (artist != null && !artist.isEmpty()) ? artist : "周杰伦";
+        return "\uD83C\uDFB5 " + song + " \u2014 " + art;
+    }
+
+    // ===== 导航 =====
+    private String destination = null;
+    private String distance = null;
+    private String eta = null;
+
+    public String getDestination() { return destination; }
+    public void setDestination(String destination) {
+        markChanged("destination");
+        this.destination = destination;
+        notifyStateChanged();
+    }
+    public String getDistance() { return distance; }
+    public void setDistance(String distance) {
+        markChanged("distance");
+        this.distance = distance;
+        notifyStateChanged();
+    }
+    public String getEta() { return eta; }
+    public void setEta(String eta) {
+        markChanged("eta");
+        this.eta = eta;
+        notifyStateChanged();
+    }
+
+    public boolean hasNavi() {
+        return destination != null && !destination.isEmpty();
+    }
+
+    public String getNaviText() {
+        String dist = (distance != null && !distance.isEmpty()) ? distance : "5.8km";
+        String time = (eta != null && !eta.isEmpty()) ? eta : "15min";
+        return "\uD83E\uDDED " + destination + " \u00B7 " + dist + " \u00B7 " + time;
+    }
+
     // ===== 逐行 getter =====
     public String getBatteryText() { return "电量 " + battery + "%"; }
     public String getRangeText() { return "续航 " + range + "km"; }

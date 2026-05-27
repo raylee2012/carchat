@@ -20,6 +20,8 @@ import com.example.carchat.domain.usecase.executors.SeatControlExecutor;
 import com.example.carchat.domain.usecase.executors.WiperControlExecutor;
 import com.example.carchat.domain.usecase.executors.LightControlExecutor;
 import com.example.carchat.domain.usecase.executors.MirrorControlExecutor;
+import com.example.carchat.domain.usecase.executors.PlayMusicExecutor;
+import com.example.carchat.domain.usecase.executors.NavigationExecutor;
 
 import dagger.Module;
 import dagger.Provides;
@@ -51,7 +53,9 @@ public class ToolModule {
             SeatControlExecutor seatControl,
             WiperControlExecutor wiperControl,
             LightControlExecutor lightControl,
-            MirrorControlExecutor mirrorControl
+            MirrorControlExecutor mirrorControl,
+            PlayMusicExecutor playMusicExecutor,
+            NavigationExecutor navigationExecutor
     ) {
         ToolRegistry registry = new ToolRegistry();
 
@@ -174,6 +178,20 @@ public class ToolModule {
             "{\"type\":\"object\",\"properties\":{\"side\":{\"type\":\"string\",\"enum\":[\"left\",\"right\",\"both\"]},\"action\":{\"type\":\"string\",\"enum\":[\"fold\",\"unfold\",\"heat_on\",\"heat_off\"]}},\"required\":[\"side\",\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, mirrorControl));
+
+        registry.register(new ToolDefinition(
+            "play_music",
+            "播放音乐，支持播放和停止",
+            "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"description\":\"play 或 stop\"},\"song_name\":{\"type\":\"string\",\"description\":\"歌曲名\"},\"artist\":{\"type\":\"string\",\"description\":\"歌手名\"}},\"required\":[\"action\"]}",
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
+            null, null, playMusicExecutor));
+
+        registry.register(new ToolDefinition(
+            "navigation",
+            "导航功能，支持开始和停止导航",
+            "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"description\":\"start 或 stop\"},\"destination\":{\"type\":\"string\",\"description\":\"目的地\"},\"distance\":{\"type\":\"string\",\"description\":\"距离\"},\"eta\":{\"type\":\"string\",\"description\":\"预计时长\"}},\"required\":[\"action\"]}",
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
+            null, null, navigationExecutor));
 
         return registry;
     }
