@@ -22,6 +22,9 @@ public class VehicleControlSheet extends BottomSheetDialogFragment {
 
     private VehicleState vehicleState;
     private OnDismissListener dismissListener;
+    private final Map<Integer, View> tabViews = new HashMap<>();
+    private VehicleState.OnStateChangeListener stateListener;
+    private FrameLayout contentContainer;
 
     public interface OnDismissListener {
         void onDismiss(boolean wasShowingPanel);
@@ -55,10 +58,10 @@ public class VehicleControlSheet extends BottomSheetDialogFragment {
         btnClose.setOnClickListener(v -> dismiss());
 
         TabLayout tabLayout = view.findViewById(R.id.tabLayout);
-        FrameLayout contentContainer = view.findViewById(R.id.sheetContentContainer);
+        contentContainer = view.findViewById(R.id.sheetContentContainer);
 
         // Create tab views
-        Map<Integer, View> tabViews = new HashMap<>();
+        tabViews.clear();
         tabViews.put(0, new PowerTabView(requireContext(), vehicleState));
         tabViews.put(1, new DoorsTabView(requireContext(), vehicleState));
         tabViews.put(2, new ComfortTabView(requireContext(), vehicleState));
@@ -75,19 +78,44 @@ public class VehicleControlSheet extends BottomSheetDialogFragment {
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
+                View tabView = tabViews.get(tab.getPosition());
                 contentContainer.removeAllViews();
-                contentContainer.addView(tabViews.get(tab.getPosition()));
+                contentContainer.addView(tabView);
+                refreshTab(tabView);
             }
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
+
+        // Listen to VehicleState changes to refresh all tab views
+        stateListener = () -> {
+            for (View v : tabViews.values()) {
+                refreshTab(v);
+            }
+        };
+        vehicleState.addOnStateChangeListener(stateListener);
     }
 
     @Override
     public void onDismiss(@NonNull android.content.DialogInterface dialog) {
         super.onDismiss(dialog);
+        if (stateListener != null) {
+            vehicleState.removeOnStateChangeListener(stateListener);
+        }
         if (dismissListener != null) {
             dismissListener.onDismiss(true);
+        }
+    }
+
+    private void refreshTab(View tabView) {
+        if (tabView instanceof PowerTabView) {
+            ((PowerTabView) tabView).refresh();
+        } else if (tabView instanceof DoorsTabView) {
+            ((DoorsTabView) tabView).refresh();
+        } else if (tabView instanceof ComfortTabView) {
+            ((ComfortTabView) tabView).refresh();
+        } else if (tabView instanceof LightsTabView) {
+            ((LightsTabView) tabView).refresh();
         }
     }
 }

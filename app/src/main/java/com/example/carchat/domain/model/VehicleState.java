@@ -15,13 +15,28 @@ public class VehicleState {
     public interface OnStateChangeListener {
         void onStateChanged();
     }
-    private OnStateChangeListener stateChangeListener;
+    private final java.util.List<OnStateChangeListener> stateChangeListeners = new java.util.ArrayList<>();
+
+    public void addOnStateChangeListener(OnStateChangeListener listener) {
+        if (listener != null && !stateChangeListeners.contains(listener)) {
+            stateChangeListeners.add(listener);
+        }
+    }
+
+    public void removeOnStateChangeListener(OnStateChangeListener listener) {
+        stateChangeListeners.remove(listener);
+    }
 
     public void setOnStateChangeListener(OnStateChangeListener listener) {
-        this.stateChangeListener = listener;
+        stateChangeListeners.clear();
+        if (listener != null) {
+            stateChangeListeners.add(listener);
+        }
     }
     private void notifyStateChanged() {
-        if (stateChangeListener != null) stateChangeListener.onStateChanged();
+        for (OnStateChangeListener l : stateChangeListeners) {
+            l.onStateChanged();
+        }
     }
 
     private final List<String> lastChangedFields = new ArrayList<>();

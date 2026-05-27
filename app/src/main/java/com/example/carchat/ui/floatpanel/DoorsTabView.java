@@ -30,7 +30,7 @@ public class DoorsTabView extends LinearLayout {
         refresh();
     }
 
-    private void refresh() {
+    public void refresh() {
         doorContainer.removeAllViews();
         for (int i = 0; i < 4; i++) {
             String name = doorNames[i];

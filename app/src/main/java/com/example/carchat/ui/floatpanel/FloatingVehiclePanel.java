@@ -61,7 +61,7 @@ public class FloatingVehiclePanel {
         setupDrag();
         setupButtons();
         bindData();
-        vehicleState.setOnStateChangeListener(this::bindData);
+        vehicleState.addOnStateChangeListener(this::bindData);
     }
 
     private void bindViews() {

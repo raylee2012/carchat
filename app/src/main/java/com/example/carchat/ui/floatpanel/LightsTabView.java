@@ -34,7 +34,7 @@ public class LightsTabView extends LinearLayout {
         refresh();
     }
 
-    private void refresh() {
+    public void refresh() {
         container.removeAllViews();
         for (String[] light : lights) {
             String key = light[0];
