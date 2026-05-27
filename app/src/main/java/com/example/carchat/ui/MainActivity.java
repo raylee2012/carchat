@@ -58,8 +58,6 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        overlayManager.init(this);
-
         // Shared ViewModels (activity-scoped)
         chatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         sessionListViewModel = new ViewModelProvider(this).get(SessionListViewModel.class);
