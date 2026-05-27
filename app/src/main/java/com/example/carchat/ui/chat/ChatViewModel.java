@@ -226,7 +226,7 @@ public class ChatViewModel extends ViewModel {
 
                 @Override
                 public void onStreamContent(String delta) {
-                    // 复用现有 handleStreamContent 逻辑
+                    // ?????? handleStreamContent ???
                     handleStreamContent(delta, sid);
                 }
 
@@ -312,6 +312,18 @@ public class ChatViewModel extends ViewModel {
                 @Override
                 public void onToolExecutionStarted() {
                     cancelPendingStreamContent();
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    if (currentList != null) {
+                        Message loadingMsg = new Message(
+                            java.util.UUID.randomUUID().toString(),
+                            currentSessionId.getValue(),
+                            "assistant", "typing", "", null,
+                            System.currentTimeMillis()
+                        );
+                        loadingMsg.setStreaming(true);
+                        currentList.add(loadingMsg);
+                        messages.setValue(currentList);
+                    }
                 }
 
                 @Override
@@ -388,3 +400,4 @@ public class ChatViewModel extends ViewModel {
         }
     }
 }
+
