@@ -1,6 +1,9 @@
 package com.example.carchat.ui;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -37,10 +40,15 @@ public class MainActivity extends AppCompatActivity {
     SessionRepository sessionRepository;
 
     @Inject
-    WindowOverlayManager windowOverlayManager;
+    WindowOverlayManager overlayManager;
 
     public void toggleCarPanel() {
-        windowOverlayManager.togglePanel();
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        overlayManager.togglePanel();
     }
 
     @Override
@@ -50,7 +58,7 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        windowOverlayManager.init(this);
+        overlayManager.init(this);
 
         // Shared ViewModels (activity-scoped)
         chatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
