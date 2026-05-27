@@ -39,6 +39,8 @@ public class FloatingVehiclePanel {
     private Runnable expandListener;
     private Runnable closeListener;
 
+    private VehicleState.OnStateChangeListener stateListener;
+
     public FloatingVehiclePanel(Context context, VehicleState vehicleState) {
         this.context = context.getApplicationContext();
         this.vehicleState = vehicleState;
@@ -62,11 +64,15 @@ public class FloatingVehiclePanel {
     }
 
     public void attach() {
-        vehicleState.addOnStateChangeListener(this::bindData);
+        stateListener = this::bindData;
+        vehicleState.addOnStateChangeListener(stateListener);
     }
 
     public void detach() {
-        vehicleState.removeOnStateChangeListener(this::bindData);
+        if (stateListener != null) {
+            vehicleState.removeOnStateChangeListener(stateListener);
+            stateListener = null;
+        }
     }
 
     public void setWindowParams(WindowManager wm, WindowManager.LayoutParams params) {
