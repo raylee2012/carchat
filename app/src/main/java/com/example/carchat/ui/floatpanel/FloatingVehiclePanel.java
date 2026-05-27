@@ -69,6 +69,11 @@ public class FloatingVehiclePanel {
         tvRange = panelView.findViewById(R.id.tvRange);
         tvAc = panelView.findViewById(R.id.tvAc);
         tvDoor = panelView.findViewById(R.id.tvDoor);
+
+        // Enable marquee scrolling for long text
+        tvRange.setSelected(true);
+        tvAc.setSelected(true);
+        tvDoor.setSelected(true);
         btnExpand = panelView.findViewById(R.id.btnExpand);
         btnClose = panelView.findViewById(R.id.btnClosePanel);
 

@@ -77,29 +77,38 @@
 
                 <TextView
                     android:id="@+id/tvRange"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="续航 320km"
                     android:textSize="12sp"
                     android:textColor="@color/text_primary"
+                    android:singleLine="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever"
                     android:layout_marginBottom="4dp" />
 
                 <TextView
                     android:id="@+id/tvAc"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="空调 关闭"
                     android:textSize="12sp"
                     android:textColor="@color/text_primary"
+                    android:singleLine="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever"
                     android:layout_marginBottom="4dp" />
 
                 <TextView
                     android:id="@+id/tvDoor"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="车门 全部已锁"
                     android:textSize="12sp"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="@color/text_primary"
+                    android:singleLine="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever" />
             </LinearLayout>
         </LinearLayout>
 
