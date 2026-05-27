@@ -49,10 +49,24 @@ public class WindowOverlayManager {
         if (initialized) return;
         this.context = context.getApplicationContext();
         this.windowManager = (WindowManager) this.context.getSystemService(Context.WINDOW_SERVICE);
-        initialized = true;
 
         if (!android.provider.Settings.canDrawOverlays(context)) return;
 
+        initialized = true;
+        createPanelView();
+        createMaskView();
+        createSheetView();
+
+        windowManager.addView(panelView, panelParams);
+        windowManager.addView(maskView, maskParams);
+        windowManager.addView(sheetContainer, sheetParams);
+    }
+
+    public void reinit() {
+        if (initialized) return;
+        if (!android.provider.Settings.canDrawOverlays(context)) return;
+
+        initialized = true;
         createPanelView();
         createMaskView();
         createSheetView();
@@ -69,15 +83,15 @@ public class WindowOverlayManager {
         if (floatingPanel != null) floatingPanel.detach();
         if (controlSheet != null) controlSheet.detach();
 
-        try {
-            if (panelView != null) windowManager.removeView(panelView);
-        } catch (Exception ignored) {}
-        try {
-            if (maskView != null) windowManager.removeView(maskView);
-        } catch (Exception ignored) {}
-        try {
-            if (sheetContainer != null) windowManager.removeView(sheetContainer);
-        } catch (Exception ignored) {}
+        if (panelView != null && panelView.getWindowToken() != null) {
+            windowManager.removeView(panelView);
+        }
+        if (maskView != null && maskView.getWindowToken() != null) {
+            windowManager.removeView(maskView);
+        }
+        if (sheetContainer != null && sheetContainer.getWindowToken() != null) {
+            windowManager.removeView(sheetContainer);
+        }
 
         panelView = null;
         maskView = null;
@@ -85,7 +99,10 @@ public class WindowOverlayManager {
     }
 
     public void togglePanel() {
-        if (!initialized) return;
+        if (!initialized) {
+            reinit();
+            if (!initialized) return;
+        }
         switch (currentState) {
             case HIDDEN:
                 showPanel();
