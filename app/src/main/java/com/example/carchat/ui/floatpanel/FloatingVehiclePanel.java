@@ -55,7 +55,8 @@ public class FloatingVehiclePanel {
     }
 
     public View createView() {
-        panelView = LayoutInflater.from(context).inflate(R.layout.float_vehicle_panel, null);
+        android.view.ContextThemeWrapper themedCtx = new android.view.ContextThemeWrapper(context, R.style.Theme_CarChat);
+        panelView = LayoutInflater.from(themedCtx).inflate(R.layout.float_vehicle_panel, null);
         bindViews();
         setupDrag();
         setupButtons();

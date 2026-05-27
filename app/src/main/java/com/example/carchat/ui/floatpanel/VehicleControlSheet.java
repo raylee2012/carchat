@@ -33,7 +33,8 @@ public class VehicleControlSheet {
     }
 
     public View createView() {
-        sheetView = LayoutInflater.from(context)
+        android.view.ContextThemeWrapper themedCtx = new android.view.ContextThemeWrapper(context, R.style.Theme_CarChat);
+        sheetView = LayoutInflater.from(themedCtx)
             .inflate(R.layout.sheet_vehicle_control, null);
 
         ImageButton btnClose = sheetView.findViewById(R.id.btnCloseSheet);
