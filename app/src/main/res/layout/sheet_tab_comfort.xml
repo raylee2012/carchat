@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="空调"
+            android:text="@string/section_ac"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
@@ -30,7 +30,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="开关"
+                android:text="@string/ac_switch"
                 android:textColor="@color/text_primary" />
 
             <com.google.android.material.switchmaterial.SwitchMaterial
@@ -50,7 +50,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="温度"
+                android:text="@string/ac_temperature"
                 android:textColor="@color/text_primary" />
 
             <Button
@@ -88,7 +88,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="模式"
+                android:text="@string/ac_mode_label"
                 android:textColor="@color/text_primary" />
 
             <Spinner
@@ -107,7 +107,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="风量"
+                android:text="@string/ac_fan_speed"
                 android:textColor="@color/text_primary" />
 
             <Button

@@ -26,6 +26,6 @@
             android:layout_width="300dp"
             android:layout_height="300dp"
             android:scaleType="centerCrop"
-            android:contentDescription="图片消息" />
+            android:contentDescription="@string/cd_image_message" />
     </com.google.android.material.card.MaterialCardView>
 </androidx.constraintlayout.widget.ConstraintLayout>

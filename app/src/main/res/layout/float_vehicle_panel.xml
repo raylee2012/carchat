@@ -28,7 +28,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="车辆状态"
+                android:text="@string/vehicle_status_title"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -40,7 +40,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_close"
                 android:tint="@color/text_secondary"
-                android:contentDescription="关闭" />
+                android:contentDescription="@string/close" />
         </LinearLayout>
 
         <!-- Content area -->
@@ -79,7 +79,7 @@
                     android:id="@+id/tvRange"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="续航 320km"
+                    android:text="@string/vehicle_range_large"
                     android:textSize="12sp"
                     android:textColor="@color/text_primary"
                     android:singleLine="true"
@@ -91,7 +91,7 @@
                     android:id="@+id/tvAc"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="空调 关闭"
+                    android:text="@string/vehicle_ac_off_summary"
                     android:textSize="12sp"
                     android:textColor="@color/text_primary"
                     android:singleLine="true"
@@ -103,7 +103,7 @@
                     android:id="@+id/tvDoor"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="车门 全部已锁"
+                    android:text="@string/vehicle_door_all_locked"
                     android:textSize="12sp"
                     android:textColor="@color/text_primary"
                     android:singleLine="true"
@@ -118,7 +118,7 @@
             android:layout_width="match_parent"
             android:layout_height="28dp"
             android:gravity="center"
-            android:text="展开控制 ▼"
+            android:text="@string/vehicle_expand_control"
             android:textSize="11sp"
             android:textColor="@color/primary"
             android:background="?attr/selectableItemBackground"

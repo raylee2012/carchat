@@ -1,3 +1,138 @@
 <resources>
     <string name="app_name">车机助手</string>
+
+    <!-- Common -->
+    <string name="close">关闭</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="save">保存</string>
+    <string name="retry">重试</string>
+    <string name="confirm">确认执行</string>
+    <string name="loading">加载中…</string>
+    <string name="file_label">文件</string>
+
+    <!-- Chat -->
+    <string name="chat_title">车机助手</string>
+    <string name="input_hint">输入消息…</string>
+    <string name="cd_image_button">图片</string>
+    <string name="cd_send_button">发送</string>
+    <string name="cd_more_button">更多</string>
+    <string name="cd_image_message">图片消息</string>
+    <string name="new_session">新对话</string>
+    <string name="image_read_failed">图片读取失败</string>
+    <string name="file_read_failed">文件读取失败</string>
+    <string name="file_content_format">[文件: %1$s]\n%2$s</string>
+    <string name="api_key_not_set_title">未设置 API Key</string>
+    <string name="api_key_not_set_message">请先设置火山引擎 Ark API Key</string>
+    <string name="go_to_settings">去设置</string>
+
+    <!-- Session -->
+    <string name="session_list_title">会话列表</string>
+    <string name="history_title">历史对话</string>
+    <string name="delete_session_title">删除会话</string>
+    <string name="delete_session_message">确定删除此会话？</string>
+    <string name="cd_delete_session">删除</string>
+
+    <!-- Menu -->
+    <string name="menu_car_panel">车控面板</string>
+    <string name="menu_settings">设置</string>
+
+    <!-- Tool Plan -->
+    <string name="tool_plan_title">我将为您执行以下操作：</string>
+    <string name="tool_plan_executing">正在执行…</string>
+    <string name="tool_plan_completed">执行完成</string>
+    <string name="reject_all">全部拒绝</string>
+    <string name="approve_all">全部允许</string>
+
+    <!-- Settings -->
+    <string name="settings_title">设置</string>
+    <string name="settings_api_key_section">API 密钥设置</string>
+    <string name="settings_api_key_desc">请输入火山引擎 Ark API Key</string>
+    <string name="settings_api_key_hint">输入 API Key</string>
+    <string name="settings_clear_key">清除密钥</string>
+    <string name="settings_prompt_section">系统提示词</string>
+    <string name="settings_prompt_desc">设置 AI 助手的系统提示词，控制回答风格</string>
+    <string name="settings_prompt_hint">输入系统提示词…</string>
+    <string name="settings_save_prompt">保存提示词</string>
+    <string name="settings_reset_prompt">恢复默认</string>
+    <string name="settings_tool_transparency">工具调用透明度</string>
+    <string name="settings_tool_transparency_desc">控制工具调用过程的显示方式</string>
+    <string name="settings_key_status_set">当前密钥已设置（%1$s）</string>
+    <string name="settings_key_status_unset">尚未设置 API Key</string>
+    <string name="settings_prompt_loaded">提示词已加载</string>
+    <string name="settings_key_saved">密钥保存成功</string>
+    <string name="settings_key_cleared">密钥已清除</string>
+    <string name="settings_prompt_saved">提示词保存成功</string>
+    <string name="settings_prompt_empty">提示词不能为空</string>
+    <string name="settings_prompt_reset">已恢复默认提示词</string>
+    <string name="settings_save_failed">保存失败: %1$s</string>
+    <string name="settings_api_key_empty">请输入 API Key</string>
+
+    <string-array name="tool_transparency_modes">
+        <item>智能判断</item>
+        <item>始终静默</item>
+        <item>始终显式</item>
+    </string-array>
+
+    <!-- Vehicle: Floating Panel -->
+    <string name="vehicle_status_title">车辆状态</string>
+    <string name="vehicle_expand_control">展开控制 ▼</string>
+    <string name="vehicle_range_format">续航 %1$dkm</string>
+    <string name="vehicle_ac_off_summary">空调 关闭</string>
+    <string name="vehicle_ac_on_format">空调 %1$s</string>
+    <string name="vehicle_door_all_locked">车门 全部已锁</string>
+    <string name="vehicle_door_all_unlocked">车门 全部解锁</string>
+    <string name="vehicle_door_partial">车门 部分解锁</string>
+    <string name="vehicle_tire_format">胎压 %1$s</string>
+
+    <!-- Vehicle: Doors & Windows -->
+    <string name="door_driver">主驾车门</string>
+    <string name="door_passenger">副驾车门</string>
+    <string name="door_rear_left">左后车门</string>
+    <string name="door_rear_right">右后车门</string>
+    <string name="window_driver">主驾车窗</string>
+    <string name="window_passenger">副驾车窗</string>
+    <string name="window_rear_left">左后车窗</string>
+    <string name="window_rear_right">右后车窗</string>
+    <string name="window_closed">关闭</string>
+    <string name="window_full_open">全开</string>
+    <string name="window_open_percent">开启%1$d%%</string>
+    <string name="door_lock">锁定</string>
+    <string name="door_unlock">解锁</string>
+    <string name="section_doors">车门</string>
+    <string name="section_windows">车窗</string>
+
+    <!-- Vehicle: Lights -->
+    <string name="light_low_beam">近光灯</string>
+    <string name="light_high_beam">远光灯</string>
+    <string name="light_fog">雾灯</string>
+    <string name="light_position_lamp">示宽灯</string>
+    <string name="light_interior">车内灯</string>
+    <string name="light_hazard">双闪</string>
+    <string name="light_on">开启</string>
+    <string name="light_off">关闭</string>
+
+    <!-- Vehicle: AC / Comfort -->
+    <string name="section_ac">空调</string>
+    <string name="ac_switch">开关</string>
+    <string name="ac_temperature">温度</string>
+    <string name="ac_mode_label">模式</string>
+    <string name="ac_fan_speed">风量</string>
+    <string name="ac_temp_format">%1$d°C</string>
+    <string name="ac_mode_auto">自动</string>
+    <string name="ac_mode_cooling">制冷</string>
+    <string name="ac_mode_heating">制热</string>
+    <string name="ac_mode_ventilation">通风</string>
+
+    <!-- Vehicle: Control Sheet -->
+    <string name="vehicle_control_center">车辆控制中心</string>
+    <string name="vehicle_range_large">续航 320km</string>
+    <string name="vehicle_tire_normal">胎压 正常</string>
+    <string name="tab_power">动力</string>
+    <string name="tab_doors">门窗</string>
+    <string name="tab_comfort">舒适</string>
+    <string name="tab_lights">灯光</string>
+
+    <!-- Navigation -->
+    <string name="nav_chat_label">车机助手</string>
 </resources>

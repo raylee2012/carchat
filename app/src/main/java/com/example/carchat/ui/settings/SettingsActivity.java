@@ -58,24 +58,24 @@ public class SettingsActivity extends AppCompatActivity {
         String currentKey = ApiKeyManager.getApiKey(this);
         if (!currentKey.isEmpty()) {
             apiKeyInput.setText(currentKey);
-            statusText.setText("当前密钥已设置（" + maskKey(currentKey) + "）");
+            statusText.setText(getString(R.string.settings_key_status_set, maskKey(currentKey)));
             statusText.setTextColor(getColor(R.color.primary));
         } else {
-            statusText.setText("尚未设置 API Key");
+            statusText.setText(getString(R.string.settings_key_status_unset));
             statusText.setTextColor(getColor(R.color.text_secondary));
         }
 
         // Load system prompt
         String currentPrompt = ApiKeyManager.getSystemPrompt(this);
         systemPromptInput.setText(currentPrompt);
-        promptStatusText.setText("提示词已加载");
+        promptStatusText.setText(getString(R.string.settings_prompt_loaded));
         promptStatusText.setTextColor(getColor(R.color.text_secondary));
 
         // Tool transparency spinner
         Spinner spinner = findViewById(R.id.spinner_tool_transparency);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_item,
-            new String[]{"智能判断", "始终静默", "始终显式"});
+            getResources().getStringArray(R.array.tool_transparency_modes));
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
 
@@ -94,16 +94,16 @@ public class SettingsActivity extends AppCompatActivity {
         btnSave.setOnClickListener(v -> {
             String key = apiKeyInput.getText().toString().trim();
             if (key.isEmpty()) {
-                apiKeyInput.setError("请输入 API Key");
+                apiKeyInput.setError(getString(R.string.settings_api_key_empty));
                 return;
             }
             try {
                 ApiKeyManager.saveApiKey(this, key);
                 arkApiService.setApiKey(key);
-                Toast.makeText(this, "密钥保存成功", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.settings_key_saved, Toast.LENGTH_SHORT).show();
                 finish();
             } catch (Exception e) {
-                Toast.makeText(this, "保存失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.settings_save_failed, e.getMessage()), Toast.LENGTH_LONG).show();
             }
         });
 
@@ -111,23 +111,23 @@ public class SettingsActivity extends AppCompatActivity {
             ApiKeyManager.saveApiKey(this, "");
             arkApiService.setApiKey("");
             apiKeyInput.setText("");
-            statusText.setText("密钥已清除");
+            statusText.setText(getString(R.string.settings_key_cleared));
             statusText.setTextColor(getColor(R.color.text_secondary));
         });
 
         btnSavePrompt.setOnClickListener(v -> {
             String prompt = systemPromptInput.getText().toString().trim();
             if (prompt.isEmpty()) {
-                systemPromptInput.setError("提示词不能为空");
+                systemPromptInput.setError(getString(R.string.settings_prompt_empty));
                 return;
             }
             try {
                 ApiKeyManager.saveSystemPrompt(this, prompt);
-                promptStatusText.setText("提示词保存成功");
+                promptStatusText.setText(getString(R.string.settings_prompt_saved));
                 promptStatusText.setTextColor(getColor(R.color.primary));
-                Toast.makeText(this, "提示词保存成功", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.settings_prompt_saved, Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
-                Toast.makeText(this, "保存失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.settings_save_failed, e.getMessage()), Toast.LENGTH_LONG).show();
             }
         });
 
@@ -135,9 +135,9 @@ public class SettingsActivity extends AppCompatActivity {
             ApiKeyManager.resetSystemPrompt(this);
             String defaultPrompt = ApiKeyManager.getSystemPrompt(this);
             systemPromptInput.setText(defaultPrompt);
-            promptStatusText.setText("已恢复默认提示词");
+            promptStatusText.setText(getString(R.string.settings_prompt_reset));
             promptStatusText.setTextColor(getColor(R.color.text_secondary));
-            Toast.makeText(this, "已恢复默认提示词", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.settings_prompt_reset, Toast.LENGTH_SHORT).show();
         });
     }
 

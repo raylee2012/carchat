@@ -93,11 +93,11 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void onSessionDelete(String sessionId) {
                     new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
-                        .setTitle("删除会话")
-                        .setMessage("确定删除此会话？")
-                        .setPositiveButton("删除", (dialog, which) ->
+                        .setTitle(R.string.delete_session_title)
+                        .setMessage(R.string.delete_session_message)
+                        .setPositiveButton(R.string.delete, (dialog, which) ->
                             sessionListViewModel.deleteSession(sessionId))
-                        .setNegativeButton("取消", null)
+                        .setNegativeButton(R.string.cancel, null)
                         .show();
                 }
             });
@@ -121,8 +121,8 @@ public class MainActivity extends AppCompatActivity {
                         Session firstSession = sessions.get(0);
                         chatViewModel.setCurrentSession(firstSession.getId(), firstSession.getTitle());
                     } else {
-                        sessionRepository.createSession("新对话",
-                            newId -> chatViewModel.setCurrentSession(newId, "新对话"));
+                        sessionRepository.createSession(getString(R.string.new_session),
+                            newId -> chatViewModel.setCurrentSession(newId, getString(R.string.new_session)));
                     }
                     sessionListViewModel.getSessions().removeObserver(this);
                 }

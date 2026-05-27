@@ -83,7 +83,7 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
         btnApproveAll.setEnabled(true);
         btnRejectAll.setEnabled(true);
         btnConfirm.setEnabled(true);
-        tvPlanTitle.setText("我将为您执行以下操作：");
+        tvPlanTitle.setText(itemView.getContext().getString(R.string.tool_plan_title));
 
         llToolItems.removeAllViews();
 
@@ -112,7 +112,7 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
         btnApproveAll.setEnabled(false);
         btnRejectAll.setEnabled(false);
         btnConfirm.setEnabled(false);
-        tvPlanTitle.setText("正在执行...");
+        tvPlanTitle.setText(itemView.getContext().getString(R.string.tool_plan_executing));
     }
 
     public void bindCompleted(List<ToolCall> plan) {
@@ -122,7 +122,7 @@ public class ToolPlanViewHolder extends RecyclerView.ViewHolder {
         btnApproveAll.setEnabled(false);
         btnRejectAll.setEnabled(false);
         btnConfirm.setEnabled(false);
-        tvPlanTitle.setText("执行完成");
+        tvPlanTitle.setText(itemView.getContext().getString(R.string.tool_plan_completed));
 
         llToolItems.removeAllViews();
         if (plan != null) {

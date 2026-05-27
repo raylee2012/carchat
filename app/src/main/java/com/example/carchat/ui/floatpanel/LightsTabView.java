@@ -12,14 +12,23 @@ public class LightsTabView extends LinearLayout {
     private final VehicleState vehicleState;
     private LinearLayout container;
 
-    private final String[][] lights = {
-        {"low_beam", "近光灯"},
-        {"high_beam", "远光灯"},
-        {"fog", "雾灯"},
-        {"position_lamp", "示宽灯"},
-        {"interior", "车内灯"},
-        {"hazard", "双闪"}
+    private final String[] lightKeys = {
+        "low_beam", "high_beam", "fog", "position_lamp", "interior", "hazard"
     };
+
+    private String getLightDisplayName(String key) {
+        int resId;
+        switch (key) {
+            case "low_beam": resId = R.string.light_low_beam; break;
+            case "high_beam": resId = R.string.light_high_beam; break;
+            case "fog": resId = R.string.light_fog; break;
+            case "position_lamp": resId = R.string.light_position_lamp; break;
+            case "interior": resId = R.string.light_interior; break;
+            case "hazard": resId = R.string.light_hazard; break;
+            default: resId = R.string.light_low_beam; break;
+        }
+        return getContext().getString(resId);
+    }
 
     public LightsTabView(Context context, VehicleState vehicleState) {
         super(context);
@@ -36,9 +45,8 @@ public class LightsTabView extends LinearLayout {
 
     public void refresh() {
         container.removeAllViews();
-        for (String[] light : lights) {
-            String key = light[0];
-            String name = light[1];
+        for (String key : lightKeys) {
+            String name = getLightDisplayName(key);
             boolean isOn = getLightState(key);
 
             LinearLayout row = new LinearLayout(getContext());
@@ -53,8 +61,8 @@ public class LightsTabView extends LinearLayout {
             label.setTextSize(14);
             label.setLayoutParams(new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
 
-            Button offBtn = createLightButton("关闭", !isOn);
-            Button onBtn = createLightButton("开启", isOn);
+            Button offBtn = createLightButton(getContext().getString(R.string.light_off), !isOn);
+            Button onBtn = createLightButton(getContext().getString(R.string.light_on), isOn);
 
             offBtn.setOnClickListener(v -> {
                 vehicleState.setLight(key, false);

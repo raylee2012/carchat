@@ -53,7 +53,7 @@ public class PowerTabView extends LinearLayout {
 
     public void refresh() {
         gauge.animateProgress(vehicleState.getBattery());
-        tvRange.setText("续航 " + vehicleState.getRange() + "km");
-        tvTire.setText("胎压 " + vehicleState.getTirePressure());
+        tvRange.setText(getContext().getString(R.string.vehicle_range_format, vehicleState.getRange()));
+        tvTire.setText(getContext().getString(R.string.vehicle_tire_format, vehicleState.getTirePressure()));
     }
 }

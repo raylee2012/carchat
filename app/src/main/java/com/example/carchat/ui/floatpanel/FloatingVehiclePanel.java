@@ -148,7 +148,7 @@ public class FloatingVehiclePanel {
 
         int range = vehicleState.getRange();
         if (range != lastRange) {
-            tvRange.setText("续航 " + range + "km");
+            tvRange.setText(context.getString(R.string.vehicle_range_format, range));
             lastRange = range;
         }
 
@@ -174,12 +174,12 @@ public class FloatingVehiclePanel {
 
     private String summarizeDoors(String fullStatus) {
         if (fullStatus.contains("关闭已锁") && !fullStatus.contains("关闭解锁")) {
-            return "车门 全部已锁";
+            return context.getString(R.string.vehicle_door_all_locked);
         }
         if (fullStatus.contains("关闭解锁") && !fullStatus.contains("关闭已锁")) {
-            return "车门 全部解锁";
+            return context.getString(R.string.vehicle_door_all_unlocked);
         }
-        return "车门 部分解锁";
+        return context.getString(R.string.vehicle_door_partial);
     }
 
     private void flashViewForField(String field) {

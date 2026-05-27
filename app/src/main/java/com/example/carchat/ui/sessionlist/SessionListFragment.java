@@ -57,11 +57,11 @@ public class SessionListFragment extends Fragment {
                 @Override
                 public void onSessionDelete(String sessionId) {
                     new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                        .setTitle("删除会话")
-                        .setMessage("确定删除此会话？")
-                        .setPositiveButton("删除", (dialog, which) ->
+                        .setTitle(R.string.delete_session_title)
+                        .setMessage(R.string.delete_session_message)
+                        .setPositiveButton(R.string.delete, (dialog, which) ->
                             viewModel.deleteSession(sessionId))
-                        .setNegativeButton("取消", null)
+                        .setNegativeButton(R.string.cancel, null)
                         .show();
                 }
             });

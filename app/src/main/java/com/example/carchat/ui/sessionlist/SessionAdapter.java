@@ -42,7 +42,7 @@ public class SessionAdapter extends RecyclerView.Adapter<SessionAdapter.ViewHold
     @Override public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Session session = sessions.get(position);
         String rawTitle = session.getTitle();
-        final String title = (rawTitle == null || rawTitle.isEmpty()) ? "新对话" : rawTitle;
+        final String title = (rawTitle == null || rawTitle.isEmpty()) ? holder.itemView.getContext().getString(R.string.new_session) : rawTitle;
         holder.title.setText(title);
         holder.time.setText(formatTime(session.getUpdatedAt()));
         holder.itemView.setOnClickListener(v ->

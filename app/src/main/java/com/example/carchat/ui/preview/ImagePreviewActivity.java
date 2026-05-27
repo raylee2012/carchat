@@ -44,7 +44,7 @@ public class ImagePreviewActivity extends AppCompatActivity {
 
         String messageId = getIntent().getStringExtra(EXTRA_MESSAGE_ID);
         if (messageId == null || messageId.isEmpty()) {
-            Toast.makeText(this, "图片加载失败", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.image_read_failed, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }

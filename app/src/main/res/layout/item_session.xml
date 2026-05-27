@@ -37,7 +37,7 @@
         android:layout_height="36dp"
         android:src="@drawable/ic_delete"
         android:background="@drawable/bg_delete_circle"
-        android:contentDescription="删除"
+        android:contentDescription="@string/cd_delete_session"
         android:padding="8dp"
         android:tint="@color/error" />
 </LinearLayout>

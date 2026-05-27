@@ -84,8 +84,8 @@ public class ChatFragment extends Fragment {
         // Settings menu item
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_new_session) {
-                    sessionRepository.createSession("新对话",
-                    newId -> viewModel.setCurrentSession(newId, "新对话"));
+                    sessionRepository.createSession(getString(R.string.new_session),
+                    newId -> viewModel.setCurrentSession(newId, getString(R.string.new_session)));
                 return true;
             }
             if (item.getItemId() == R.id.action_car_panel) {
@@ -106,7 +106,7 @@ public class ChatFragment extends Fragment {
             if (title != null && !title.isEmpty()) {
                 binding.toolbarTitle.setText(title);
             } else {
-                binding.toolbarTitle.setText("车机助手");
+                binding.toolbarTitle.setText(getString(R.string.chat_title));
             }
         });
 
@@ -189,7 +189,7 @@ public class ChatFragment extends Fragment {
         viewModel.getError().observe(getViewLifecycleOwner(), error -> {
             if (error != null) {
                 Snackbar.make(binding.getRoot(), error, Snackbar.LENGTH_LONG)
-                    .setAction("重试", v -> resendLastMessage())
+                    .setAction(R.string.retry, v -> resendLastMessage())
                     .show();
             }
         });
@@ -229,15 +229,15 @@ public class ChatFragment extends Fragment {
                 String dataUrl = "data:image/jpeg;base64," + base64;
                 viewModel.sendImage(dataUrl);
             } else {
-                Snackbar.make(binding.getRoot(), "图片读取失败", Snackbar.LENGTH_SHORT).show();
+                Snackbar.make(binding.getRoot(), R.string.image_read_failed, Snackbar.LENGTH_SHORT).show();
             }
         } else if (FilePickerHelper.isTextFile(mimeType) || FilePickerHelper.isPdfFile(mimeType)) {
             String content = FilePickerHelper.readTextContent(requireContext(), uri);
             if (content != null && !content.isEmpty()) {
                 String fileName = getFileName(uri);
-                viewModel.sendText("[文件: " + fileName + "]\n" + content);
+                viewModel.sendText(getString(R.string.file_content_format, fileName, content));
             } else {
-                Snackbar.make(binding.getRoot(), "文件读取失败", Snackbar.LENGTH_SHORT).show();
+                Snackbar.make(binding.getRoot(), R.string.file_read_failed, Snackbar.LENGTH_SHORT).show();
             }
         }
     }
@@ -304,18 +304,18 @@ public class ChatFragment extends Fragment {
         // Check API Key
         if (!ApiKeyManager.hasApiKey(requireContext())) {
             new AlertDialog.Builder(requireContext())
-                .setTitle("未设置 API Key")
-                .setMessage("请先设置火山引擎 Ark API Key")
-                .setPositiveButton("去设置", (d, w) ->
+                .setTitle(R.string.api_key_not_set_title)
+                .setMessage(R.string.api_key_not_set_message)
+                .setPositiveButton(R.string.go_to_settings, (d, w) ->
                     startActivity(new Intent(requireContext(), SettingsActivity.class)))
-                .setNegativeButton("取消", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
             return;
         }
 
         // Auto-create session ID if needed (first message)
         if (viewModel.getCurrentSessionId().getValue() == null) {
-            viewModel.setCurrentSession(java.util.UUID.randomUUID().toString(), "新对话");
+            viewModel.setCurrentSession(java.util.UUID.randomUUID().toString(), getString(R.string.new_session));
         }
 
         viewModel.sendText(text);

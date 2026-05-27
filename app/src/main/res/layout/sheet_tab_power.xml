@@ -23,7 +23,7 @@
         android:id="@+id/tvRangeLarge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="续航 320km"
+        android:text="@string/vehicle_range_large"
         android:textSize="16sp"
         android:textColor="@color/text_primary"
         android:layout_marginBottom="8dp" />
@@ -32,7 +32,7 @@
         android:id="@+id/tvTireLarge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="胎压 正常"
+        android:text="@string/vehicle_tire_normal"
         android:textSize="16sp"
         android:textColor="@color/text_primary" />
 </LinearLayout>

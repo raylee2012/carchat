@@ -12,7 +12,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@color/surface"
         android:elevation="0dp"
-        app:title="设置"
+        app:title="@string/settings_title"
         app:titleTextColor="@color/text_primary"
         android:theme="@style/ThemeOverlay.AppCompat.Light" />
 
@@ -36,7 +36,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="API 密钥设置"
+            android:text="@string/settings_api_key_section"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
@@ -45,7 +45,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="请输入火山引擎 Ark API Key"
+            android:text="@string/settings_api_key_desc"
             android:textSize="14sp"
             android:textColor="@color/text_secondary"
             android:paddingBottom="8dp" />
@@ -54,7 +54,7 @@
             android:id="@+id/apiKeyInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="输入 API Key"
+            android:hint="@string/settings_api_key_hint"
             android:inputType="textPassword"
             android:padding="12dp"
             android:textSize="16sp"
@@ -76,7 +76,7 @@
             android:id="@+id/btnSave"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="保存"
+            android:text="@string/save"
             android:textAllCaps="false"
             android:textSize="16sp"
             android:backgroundTint="@color/primary"
@@ -86,7 +86,7 @@
             android:id="@+id/btnClear"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="清除密钥"
+            android:text="@string/settings_clear_key"
             android:textAllCaps="false"
             android:textSize="16sp"
             android:layout_marginTop="8dp"
@@ -103,7 +103,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="系统提示词"
+            android:text="@string/settings_prompt_section"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
@@ -112,7 +112,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="设置 AI 助手的系统提示词，控制回答风格"
+            android:text="@string/settings_prompt_desc"
             android:textSize="14sp"
             android:textColor="@color/text_secondary"
             android:paddingBottom="8dp" />
@@ -122,7 +122,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="80dp"
-            android:hint="输入系统提示词..."
+            android:hint="@string/settings_prompt_hint"
             android:inputType="textMultiLine"
             android:padding="12dp"
             android:textSize="14sp"
@@ -144,7 +144,7 @@
             android:id="@+id/btnSavePrompt"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="保存提示词"
+            android:text="@string/settings_save_prompt"
             android:textAllCaps="false"
             android:textSize="16sp"
             android:backgroundTint="@color/primary"
@@ -154,7 +154,7 @@
             android:id="@+id/btnResetPrompt"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="恢复默认"
+            android:text="@string/settings_reset_prompt"
             android:textAllCaps="false"
             android:textSize="16sp"
             android:layout_marginTop="8dp"
@@ -171,7 +171,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="工具调用透明度"
+            android:text="@string/settings_tool_transparency"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
@@ -180,7 +180,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="控制工具调用过程的显示方式"
+            android:text="@string/settings_tool_transparency_desc"
             android:textSize="14sp"
             android:textColor="@color/text_secondary"
             android:paddingBottom="8dp" />

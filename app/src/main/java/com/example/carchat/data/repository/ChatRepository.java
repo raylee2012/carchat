@@ -5,6 +5,7 @@ import androidx.lifecycle.Transformations;
 
 import android.content.Context;
 
+import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.data.local.dao.MessageDao;
 import com.example.carchat.data.local.dao.SessionDao;
@@ -100,7 +101,7 @@ public class ChatRepository {
             SessionEntity session = sessionDao.getSessionByIdSync(sessionId);
             if (session != null) {
                 String title = session.getTitle();
-                if (title == null || title.isEmpty() || "新对话".equals(title)) {
+                if (title == null || title.isEmpty() || context.getString(R.string.new_session).equals(title)) {
                     session.setTitle(truncateTitle(userText));
                     session.setUpdatedAt(System.currentTimeMillis());
                     sessionDao.updateSession(session);
@@ -239,7 +240,7 @@ public class ChatRepository {
             SessionEntity session = sessionDao.getSessionByIdSync(sessionId);
             if (session != null) {
                 String title = session.getTitle();
-                if (title == null || title.isEmpty() || "新对话".equals(title)) {
+                if (title == null || title.isEmpty() || context.getString(R.string.new_session).equals(title)) {
                     String newTitle = truncateTitle(userText);
                     long now = System.currentTimeMillis();
                     sessionDao.updateSessionTitleDirect(sessionId, newTitle, now);
@@ -268,7 +269,7 @@ public class ChatRepository {
     }
 
     private String truncateTitle(String text) {
-        if (text == null) return "新对话";
+        if (text == null) return context.getString(R.string.new_session);
         return text.length() > 20 ? text.substring(0, 20) + "..." : text;
     }
 

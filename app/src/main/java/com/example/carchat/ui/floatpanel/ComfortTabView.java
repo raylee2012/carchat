@@ -38,7 +38,12 @@ public class ComfortTabView extends LinearLayout {
         Button btnFanUp = findViewById(R.id.btnFanUp);
 
         String[] modes = {"auto", "cooling", "heating", "ventilation"};
-        String[] modeLabels = {"自动", "制冷", "制热", "通风"};
+        String[] modeLabels = {
+            getContext().getString(R.string.ac_mode_auto),
+            getContext().getString(R.string.ac_mode_cooling),
+            getContext().getString(R.string.ac_mode_heating),
+            getContext().getString(R.string.ac_mode_ventilation)
+        };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(getContext(),
             android.R.layout.simple_spinner_item, modeLabels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);

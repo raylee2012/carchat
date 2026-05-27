@@ -67,10 +67,10 @@ public class VehicleControlSheet extends BottomSheetDialogFragment {
         tabViews.put(2, new ComfortTabView(requireContext(), vehicleState));
         tabViews.put(3, new LightsTabView(requireContext(), vehicleState));
 
-        tabLayout.addTab(tabLayout.newTab().setText("动力"));
-        tabLayout.addTab(tabLayout.newTab().setText("门窗"));
-        tabLayout.addTab(tabLayout.newTab().setText("舒适"));
-        tabLayout.addTab(tabLayout.newTab().setText("灯光"));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_power)));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_doors)));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_comfort)));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_lights)));
 
         contentContainer.removeAllViews();
         contentContainer.addView(tabViews.get(0));

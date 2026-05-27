@@ -12,12 +12,12 @@ public class DoorsTabView extends LinearLayout {
     private final VehicleState vehicleState;
     private LinearLayout doorContainer, windowContainer;
 
-    private final String[] doorNames = {"主驾车门", "副驾车门", "左后车门", "右后车门"};
+    private String[] doorNames;
     private final String[] doorKeys = {"driver", "passenger", "rear_left", "rear_right"};
-    private final String[] windowNames = {"主驾车窗", "副驾车窗", "左后车窗", "右后车窗"};
+    private String[] windowNames;
     private final String[] windowKeys = {"front_left", "front_right", "rear_left", "rear_right"};
     private final int[] windowPercents = {0, 10, 50, 100};
-    private final String[] windowPercentLabels = {"关闭", "10%", "50%", "全开"};
+    private String[] windowPercentLabels;
 
     public DoorsTabView(Context context, VehicleState vehicleState) {
         super(context);
@@ -26,6 +26,23 @@ public class DoorsTabView extends LinearLayout {
     }
 
     private void init() {
+        doorNames = new String[]{
+            getContext().getString(R.string.door_driver),
+            getContext().getString(R.string.door_passenger),
+            getContext().getString(R.string.door_rear_left),
+            getContext().getString(R.string.door_rear_right)
+        };
+        windowNames = new String[]{
+            getContext().getString(R.string.window_driver),
+            getContext().getString(R.string.window_passenger),
+            getContext().getString(R.string.window_rear_left),
+            getContext().getString(R.string.window_rear_right)
+        };
+        windowPercentLabels = new String[]{
+            getContext().getString(R.string.window_closed),
+            "10%", "50%",
+            getContext().getString(R.string.window_full_open)
+        };
         inflate(getContext(), R.layout.sheet_tab_doors, this);
         setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         doorContainer = findViewById(R.id.doorContainer);
@@ -51,8 +68,8 @@ public class DoorsTabView extends LinearLayout {
             label.setTextSize(14);
             label.setLayoutParams(new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
 
-            Button unlockBtn = createToggleButton("解锁", !locked);
-            Button lockBtn = createToggleButton("锁定", locked);
+            Button unlockBtn = createToggleButton(getContext().getString(R.string.door_unlock), !locked);
+            Button lockBtn = createToggleButton(getContext().getString(R.string.door_lock), locked);
 
             int px3 = (int) dpToPx(3);
             ((LayoutParams) lockBtn.getLayoutParams()).leftMargin = px3;
@@ -92,7 +109,9 @@ public class DoorsTabView extends LinearLayout {
             for (int j = 0; j < windowPercents.length; j++) {
                 int percent = windowPercents[j];
                 boolean isCurrent = vehicleState.getWindowText(i).contains(
-                    percent >= 100 ? "全开" : percent == 0 ? "关闭" : "开启" + percent + "%");
+                    percent >= 100 ? getContext().getString(R.string.window_full_open)
+                    : percent == 0 ? getContext().getString(R.string.window_closed)
+                    : getContext().getString(R.string.window_open_percent, percent));
                 Button segBtn = createSegmentButton(windowPercentLabels[j], isCurrent);
                 int idx = i;
                 segBtn.setOnClickListener(v -> {

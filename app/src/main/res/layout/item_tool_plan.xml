@@ -23,7 +23,7 @@
             android:id="@+id/tv_plan_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="我将为您执行以下操作："
+            android:text="@string/tool_plan_title"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:layout_marginBottom="8dp" />
@@ -46,7 +46,7 @@
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="全部拒绝"
+                android:text="@string/reject_all"
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -54,7 +54,7 @@
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="全部允许"
+                android:text="@string/approve_all"
                 android:textSize="12sp"
                 android:layout_marginStart="8dp" />
 
@@ -63,7 +63,7 @@
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="确认执行"
+                android:text="@string/confirm"
                 android:textSize="12sp"
                 android:layout_marginStart="8dp"
                 app:cornerRadius="8dp" />
