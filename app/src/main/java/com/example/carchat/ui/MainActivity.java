@@ -12,10 +12,8 @@ import com.example.carchat.R;
 import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.ActivityMainBinding;
 import com.example.carchat.domain.model.Session;
-import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.ui.chat.ChatViewModel;
-import com.example.carchat.ui.floatpanel.FloatingVehiclePanel;
-import com.example.carchat.ui.floatpanel.VehicleControlSheet;
+import com.example.carchat.ui.floatpanel.WindowOverlayManager;
 import com.example.carchat.ui.sessionlist.SessionAdapter;
 import com.example.carchat.ui.sessionlist.SessionListViewModel;
 
@@ -39,34 +37,10 @@ public class MainActivity extends AppCompatActivity {
     SessionRepository sessionRepository;
 
     @Inject
-    VehicleState vehicleState;
-
-    private FloatingVehiclePanel vehiclePanel;
-    private boolean wasPanelShowingBeforeSheet = false;
+    WindowOverlayManager windowOverlayManager;
 
     public void toggleCarPanel() {
-        if (vehiclePanel == null) {
-            vehiclePanel = new FloatingVehiclePanel(this, vehicleState);
-            vehiclePanel.init(binding.getRoot());
-            vehiclePanel.setOnExpandListener(this::showVehicleControlSheet);
-        }
-        vehiclePanel.toggle();
-    }
-
-    private void showVehicleControlSheet() {
-        wasPanelShowingBeforeSheet = vehiclePanel.isShowing();
-        if (wasPanelShowingBeforeSheet) {
-            vehiclePanel.hide();
-        }
-
-        VehicleControlSheet sheet = new VehicleControlSheet();
-        sheet.setVehicleState(vehicleState);
-        sheet.setOnDismissListener(panelWasShowing -> {
-            if (wasPanelShowingBeforeSheet) {
-                vehiclePanel.show();
-            }
-        });
-        sheet.show(getSupportFragmentManager(), "vehicle_sheet");
+        windowOverlayManager.togglePanel();
     }
 
     @Override
@@ -75,6 +49,8 @@ public class MainActivity extends AppCompatActivity {
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        windowOverlayManager.init(this);
 
         // Shared ViewModels (activity-scoped)
         chatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);

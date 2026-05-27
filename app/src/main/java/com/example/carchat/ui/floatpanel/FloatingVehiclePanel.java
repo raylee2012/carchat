@@ -7,7 +7,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
@@ -22,8 +22,8 @@ public class FloatingVehiclePanel {
     private final Context context;
     private final VehicleState vehicleState;
     private View panelView;
-    private ViewGroup parentLayout;
-    private boolean isShowing = false;
+    private WindowManager windowManager;
+    private WindowManager.LayoutParams panelParams;
     private float dX, dY;
 
     private VehicleGaugeView gaugeBattery;
@@ -36,34 +36,42 @@ public class FloatingVehiclePanel {
     private boolean lastAcOn = false;
     private String lastDoorSummary = "";
 
-    private OnExpandListener expandListener;
-
-    public interface OnExpandListener {
-        void onExpand();
-    }
-
-    public void setOnExpandListener(OnExpandListener listener) {
-        this.expandListener = listener;
-    }
+    private Runnable expandListener;
+    private Runnable closeListener;
 
     public FloatingVehiclePanel(Context context, VehicleState vehicleState) {
-        this.context = context;
+        this.context = context.getApplicationContext();
         this.vehicleState = vehicleState;
     }
 
-    public void init(ViewGroup parent) {
-        this.parentLayout = parent;
-        panelView = LayoutInflater.from(context).inflate(R.layout.float_vehicle_panel, parent, false);
-        panelView.setVisibility(View.GONE);
-        parent.addView(panelView, new ViewGroup.LayoutParams(
-            (int) (280 * context.getResources().getDisplayMetrics().density),
-            ViewGroup.LayoutParams.WRAP_CONTENT));
+    public void setOnExpandListener(Runnable listener) {
+        this.expandListener = listener;
+    }
 
+    public void setOnCloseListener(Runnable listener) {
+        this.closeListener = listener;
+    }
+
+    public View createView() {
+        panelView = LayoutInflater.from(context).inflate(R.layout.float_vehicle_panel, null);
         bindViews();
         setupDrag();
         setupButtons();
         bindData();
+        return panelView;
+    }
+
+    public void attach() {
         vehicleState.addOnStateChangeListener(this::bindData);
+    }
+
+    public void detach() {
+        vehicleState.removeOnStateChangeListener(this::bindData);
+    }
+
+    public void setWindowParams(WindowManager wm, WindowManager.LayoutParams params) {
+        this.windowManager = wm;
+        this.panelParams = params;
     }
 
     private void bindViews() {
@@ -74,7 +82,6 @@ public class FloatingVehiclePanel {
         tvMusic = panelView.findViewById(R.id.tvMusic);
         tvNavi = panelView.findViewById(R.id.tvNavi);
 
-        // Enable marquee scrolling for long text
         tvRange.setSelected(true);
         tvAc.setSelected(true);
         tvDoor.setSelected(true);
@@ -86,51 +93,37 @@ public class FloatingVehiclePanel {
             context.getColor(R.color.warning),
             context.getColor(R.color.success)
         );
-        gaugeBattery.setEnabled(false); // too small for drag, use sheet gauge instead
+        gaugeBattery.setEnabled(false);
     }
 
     private void setupButtons() {
-        btnClose.setOnClickListener(v -> hide());
+        btnClose.setOnClickListener(v -> {
+            if (closeListener != null) closeListener.run();
+        });
         btnExpand.setOnClickListener(v -> {
-            if (expandListener != null) {
-                expandListener.onExpand();
-            }
+            if (expandListener != null) expandListener.run();
         });
     }
-
-    public void toggle() {
-        if (isShowing) hide(); else show();
-    }
-
-    public void show() {
-        if (panelView != null) { panelView.setVisibility(View.VISIBLE); isShowing = true; }
-    }
-
-    public void hide() {
-        if (panelView != null) { panelView.setVisibility(View.GONE); isShowing = false; }
-    }
-
-    public boolean isShowing() { return isShowing; }
 
     private void setupDrag() {
         View titleArea = (View) panelView.findViewById(R.id.btnClosePanel).getParent();
         titleArea.setOnTouchListener((v, event) -> {
+            if (windowManager == null || panelParams == null) return false;
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
-                    dX = panelView.getX() - event.getRawX();
-                    dY = panelView.getY() - event.getRawY();
+                    dX = panelParams.x - event.getRawX();
+                    dY = panelParams.y - event.getRawY();
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     float newX = event.getRawX() + dX;
                     float newY = event.getRawY() + dY;
-                    if (parentLayout != null) {
-                        int maxX = parentLayout.getWidth() - panelView.getWidth();
-                        int maxY = parentLayout.getHeight() - panelView.getHeight();
-                        newX = Math.max(0, Math.min(newX, maxX));
-                        newY = Math.max(0, Math.min(newY, maxY));
-                    }
-                    panelView.setX(newX);
-                    panelView.setY(newY);
+                    int screenW = context.getResources().getDisplayMetrics().widthPixels;
+                    int screenH = context.getResources().getDisplayMetrics().heightPixels;
+                    int panelW = panelView.getWidth();
+                    int panelH = panelView.getHeight();
+                    panelParams.x = (int) Math.max(0, Math.min(newX, screenW - panelW));
+                    panelParams.y = (int) Math.max(0, Math.min(newY, screenH - panelH));
+                    windowManager.updateViewLayout(panelView, panelParams);
                     return true;
                 default:
                     return false;
@@ -138,7 +131,7 @@ public class FloatingVehiclePanel {
         });
     }
 
-    private void bindData() {
+    public void bindData() {
         if (panelView == null) return;
 
         List<String> changed = vehicleState.getLastChangedFields();
@@ -168,7 +161,6 @@ public class FloatingVehiclePanel {
             lastDoorSummary = doorSummary;
         }
 
-        // Music
         if (vehicleState.hasMusic()) {
             String musicText = vehicleState.getMusicText();
             if (tvMusic.getVisibility() != View.VISIBLE) {
@@ -177,14 +169,13 @@ public class FloatingVehiclePanel {
             if (!musicText.equals(tvMusic.getText().toString())) {
                 animateTextChange(tvMusic, musicText);
             }
-            tvMusic.setSelected(true); // for marquee
+            tvMusic.setSelected(true);
         } else {
             if (tvMusic.getVisibility() != View.GONE) {
                 tvMusic.setVisibility(View.GONE);
             }
         }
 
-        // Navigation
         if (vehicleState.hasNavi()) {
             String naviText = vehicleState.getNaviText();
             if (tvNavi.getVisibility() != View.VISIBLE) {
@@ -193,7 +184,7 @@ public class FloatingVehiclePanel {
             if (!naviText.equals(tvNavi.getText().toString())) {
                 animateTextChange(tvNavi, naviText);
             }
-            tvNavi.setSelected(true); // for marquee
+            tvNavi.setSelected(true);
         } else {
             if (tvNavi.getVisibility() != View.GONE) {
                 tvNavi.setVisibility(View.GONE);
@@ -203,7 +194,6 @@ public class FloatingVehiclePanel {
         for (String field : changed) {
             flashViewForField(field);
         }
-
         vehicleState.clearLastChangedFields();
     }
 
@@ -241,9 +231,11 @@ public class FloatingVehiclePanel {
     private void flashBackground(View view) {
         int primary = context.getColor(R.color.primary);
         int transparent = 0x00FFFFFF;
-        ValueAnimator animator = ValueAnimator.ofObject(new ArgbEvaluator(), transparent, primary & 0x33FFFFFF, transparent);
+        ValueAnimator animator = ValueAnimator.ofObject(new ArgbEvaluator(),
+            transparent, primary & 0x33FFFFFF, transparent);
         animator.setDuration(500);
-        animator.addUpdateListener(animation -> view.setBackgroundColor((Integer) animation.getAnimatedValue()));
+        animator.addUpdateListener(animation ->
+            view.setBackgroundColor((Integer) animation.getAnimatedValue()));
         animator.start();
     }
 
