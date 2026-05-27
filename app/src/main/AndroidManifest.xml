@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:name=".CarChatApp"
@@ -33,5 +34,8 @@
             android:name=".ui.preview.ImagePreviewActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize" />
+        <service
+            android:name=".ui.floatpanel.WindowOverlayService"
+            android:exported="false" />
     </application>
 </manifest>
