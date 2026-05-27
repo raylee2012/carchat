@@ -1,76 +1,59 @@
 package com.example.carchat.ui.floatpanel;
 
-import android.os.Bundle;
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-
 import com.example.carchat.R;
 import com.example.carchat.domain.model.VehicleState;
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class VehicleControlSheet extends BottomSheetDialogFragment {
+public class VehicleControlSheet {
 
-    private VehicleState vehicleState;
-    private OnDismissListener dismissListener;
+    private final Context context;
+    private final VehicleState vehicleState;
+    private View sheetView;
     private final Map<Integer, View> tabViews = new HashMap<>();
     private VehicleState.OnStateChangeListener stateListener;
     private FrameLayout contentContainer;
+    private Runnable dismissListener;
 
-    public interface OnDismissListener {
-        void onDismiss(boolean wasShowingPanel);
-    }
-
-    public void setVehicleState(VehicleState vehicleState) {
+    public VehicleControlSheet(Context context, VehicleState vehicleState) {
+        this.context = context.getApplicationContext();
         this.vehicleState = vehicleState;
     }
 
-    public void setOnDismissListener(OnDismissListener listener) {
+    public void setOnDismissListener(Runnable listener) {
         this.dismissListener = listener;
     }
 
-    @Override
-    public int getTheme() {
-        return R.style.BottomSheetDialogTheme;
-    }
+    public View createView() {
+        sheetView = LayoutInflater.from(context)
+            .inflate(R.layout.sheet_vehicle_control, null);
 
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.sheet_vehicle_control, container, false);
-    }
+        ImageButton btnClose = sheetView.findViewById(R.id.btnCloseSheet);
+        btnClose.setOnClickListener(v -> {
+            if (dismissListener != null) dismissListener.run();
+        });
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
+        TabLayout tabLayout = sheetView.findViewById(R.id.tabLayout);
+        contentContainer = sheetView.findViewById(R.id.sheetContentContainer);
 
-        ImageButton btnClose = view.findViewById(R.id.btnCloseSheet);
-        btnClose.setOnClickListener(v -> dismiss());
-
-        TabLayout tabLayout = view.findViewById(R.id.tabLayout);
-        contentContainer = view.findViewById(R.id.sheetContentContainer);
-
-        // Create tab views
         tabViews.clear();
-        tabViews.put(0, new PowerTabView(requireContext(), vehicleState));
-        tabViews.put(1, new DoorsTabView(requireContext(), vehicleState));
-        tabViews.put(2, new ComfortTabView(requireContext(), vehicleState));
-        tabViews.put(3, new LightsTabView(requireContext(), vehicleState));
+        tabViews.put(0, new PowerTabView(context, vehicleState));
+        tabViews.put(1, new DoorsTabView(context, vehicleState));
+        tabViews.put(2, new ComfortTabView(context, vehicleState));
+        tabViews.put(3, new LightsTabView(context, vehicleState));
 
-        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_power)));
-        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_doors)));
-        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_comfort)));
-        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.tab_lights)));
+        tabLayout.addTab(tabLayout.newTab().setText(context.getString(R.string.tab_power)));
+        tabLayout.addTab(tabLayout.newTab().setText(context.getString(R.string.tab_doors)));
+        tabLayout.addTab(tabLayout.newTab().setText(context.getString(R.string.tab_comfort)));
+        tabLayout.addTab(tabLayout.newTab().setText(context.getString(R.string.tab_lights)));
 
         contentContainer.removeAllViews();
         contentContainer.addView(tabViews.get(0));
@@ -87,7 +70,10 @@ public class VehicleControlSheet extends BottomSheetDialogFragment {
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
 
-        // Listen to VehicleState changes to refresh all tab views
+        return sheetView;
+    }
+
+    public void attach() {
         stateListener = () -> {
             for (View v : tabViews.values()) {
                 refreshTab(v);
@@ -96,14 +82,9 @@ public class VehicleControlSheet extends BottomSheetDialogFragment {
         vehicleState.addOnStateChangeListener(stateListener);
     }
 
-    @Override
-    public void onDismiss(@NonNull android.content.DialogInterface dialog) {
-        super.onDismiss(dialog);
+    public void detach() {
         if (stateListener != null) {
             vehicleState.removeOnStateChangeListener(stateListener);
-        }
-        if (dismissListener != null) {
-            dismissListener.onDismiss(true);
         }
     }
 
