@@ -15,6 +15,7 @@ import com.example.carchat.domain.model.Session;
 import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.ui.chat.ChatViewModel;
 import com.example.carchat.ui.floatpanel.FloatingVehiclePanel;
+import com.example.carchat.ui.floatpanel.VehicleControlSheet;
 import com.example.carchat.ui.sessionlist.SessionAdapter;
 import com.example.carchat.ui.sessionlist.SessionListViewModel;
 
@@ -41,13 +42,31 @@ public class MainActivity extends AppCompatActivity {
     VehicleState vehicleState;
 
     private FloatingVehiclePanel vehiclePanel;
+    private boolean wasPanelShowingBeforeSheet = false;
 
     public void toggleCarPanel() {
         if (vehiclePanel == null) {
             vehiclePanel = new FloatingVehiclePanel(this, vehicleState);
             vehiclePanel.init(binding.getRoot());
+            vehiclePanel.setOnExpandListener(this::showVehicleControlSheet);
         }
         vehiclePanel.toggle();
+    }
+
+    private void showVehicleControlSheet() {
+        wasPanelShowingBeforeSheet = vehiclePanel.isShowing();
+        if (wasPanelShowingBeforeSheet) {
+            vehiclePanel.hide();
+        }
+
+        VehicleControlSheet sheet = new VehicleControlSheet();
+        sheet.setVehicleState(vehicleState);
+        sheet.setOnDismissListener(panelWasShowing -> {
+            if (wasPanelShowingBeforeSheet) {
+                vehiclePanel.show();
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "vehicle_sheet");
     }
 
     @Override

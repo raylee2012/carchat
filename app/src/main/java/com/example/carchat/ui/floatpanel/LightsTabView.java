@@ -73,9 +73,7 @@ public class LightsTabView extends LinearLayout {
     }
 
     private boolean getLightState(String key) {
-        // Note: VehicleState needs isLightOn() method added in Task 6
-        // For now, return false as placeholder
-        return false;
+        return vehicleState.isLightOn(key);
     }
 
     private Button createLightButton(String text, boolean isActive) {

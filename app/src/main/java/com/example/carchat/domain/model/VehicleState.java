@@ -233,6 +233,18 @@ public class VehicleState {
         notifyStateChanged();
     }
 
+    public boolean isLightOn(String light) {
+        switch (light) {
+            case "low_beam": return lowBeamOn;
+            case "high_beam": return highBeamOn;
+            case "fog": return fogLightOn;
+            case "position_lamp": return positionLampOn;
+            case "interior": return interiorLightOn;
+            case "hazard": return hazardLightOn;
+            default: return false;
+        }
+    }
+
     private String onOff(boolean on) { return on ? "开启" : "关闭"; }
 
     // ===== 后视镜 =====
