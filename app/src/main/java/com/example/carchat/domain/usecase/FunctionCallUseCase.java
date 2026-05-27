@@ -47,6 +47,8 @@ public class FunctionCallUseCase {
         default void onToolExecutionStarted() {}
     }
 
+    private String firstResponseId;
+
     public void execute(String sessionId, String previousResponseId,
                         String userText, String contentType,
                         boolean webSearch, FunctionCallCallback callback) {
@@ -109,19 +111,19 @@ public class FunctionCallUseCase {
                         mainHandler.post(() -> callback.onToolPlan(plan, decisions -> {
                             List<ChatResponse.ToolCall> approvedApiCalls = filterApproved(pendingToolCalls, decisions);
                             if (!approvedApiCalls.isEmpty()) {
-                                handleToolCalls(sessionId, approvedApiCalls, input, webSearch, callback);
+                                handleToolCalls(sessionId, approvedApiCalls, firstResponseId, webSearch, callback);
                             } else {
                                 Message cancelMsg = new Message(
                                     java.util.UUID.randomUUID().toString(),
                                     sessionId, "assistant", "text",
-                                    "操作已取消", null,
+                                    "????????, null,
                                     System.currentTimeMillis()
                                 );
                                 mainHandler.post(() -> callback.onComplete(cancelMsg));
                             }
                         }));
                     } else {
-                        handleToolCalls(sessionId, pendingToolCalls, input, webSearch, callback);
+                        handleToolCalls(sessionId, pendingToolCalls, firstResponseId, webSearch, callback);
                     }
                 } else {
                     Message finalMsg = new Message(
@@ -138,6 +140,7 @@ public class FunctionCallUseCase {
             @Override
             public void onResponseId(String responseId) {
                 Log.d(TAG, "firstRequest onResponseId: " + responseId);
+                firstResponseId = responseId;
                 mainHandler.post(() -> callback.onResponseId(responseId));
             }
 
@@ -182,15 +185,12 @@ public class FunctionCallUseCase {
     }
 
     private void handleToolCalls(String sessionId, List<ChatResponse.ToolCall> apiToolCalls,
-                                 List<Map<String, Object>> conversation,
+                                 String previousResponseId,
                                  boolean webSearch, FunctionCallCallback callback) {
-        Log.d(TAG, "handleToolCalls: count=" + apiToolCalls.size());
+        Log.d(TAG, "handleToolCalls: count=" + apiToolCalls.size() + " previousResponseId=" + previousResponseId);
         mainHandler.post(() -> callback.onToolExecutionStarted());
-        JsonObject assistantMsg = new JsonObject();
-        assistantMsg.addProperty("type", "message");
-        assistantMsg.addProperty("role", "assistant");
-        assistantMsg.addProperty("content", "好的，正在为您执行操作。");
-        conversation.add(gson.fromJson(assistantMsg, Map.class));
+
+        List<Map<String, Object>> secondInput = new ArrayList<>();
 
         for (ChatResponse.ToolCall tc : apiToolCalls) {
             String args = tc.getFunction().getArguments();
@@ -199,24 +199,17 @@ public class FunctionCallUseCase {
             }
             Log.d(TAG, "handleToolCalls tc: name=" + tc.getFunction().getName() + " id=" + tc.getId() + " args=" + args);
 
-            JsonObject callObj = new JsonObject();
-            callObj.addProperty("type", "function_call");
-            callObj.addProperty("call_id", tc.getId());
-            callObj.addProperty("name", tc.getFunction().getName());
-            callObj.addProperty("arguments", args);
-            conversation.add(gson.fromJson(callObj, Map.class));
-
             ToolDefinition def = toolRegistry.getTool(tc.getFunction().getName());
             ToolResult result;
             if (def == null) {
                 result = new ToolResult(tc.getId(), tc.getFunction().getName(),
-                    ToolResult.Status.ERROR, "未知工具");
+                    ToolResult.Status.ERROR, "??????");
             } else {
                 try {
                     result = def.getExecutor().execute(args);
                 } catch (Exception e) {
                     result = new ToolResult(tc.getId(), tc.getFunction().getName(),
-                        ToolResult.Status.ERROR, "执行失败: " + e.getMessage());
+                        ToolResult.Status.ERROR, "??????: " + e.getMessage());
                 }
             }
             Log.d(TAG, "toolResult: " + tc.getFunction().getName() + " -> " + result.getContent());
@@ -225,13 +218,14 @@ public class FunctionCallUseCase {
             outputObj.addProperty("type", "function_call_output");
             outputObj.addProperty("call_id", tc.getId());
             outputObj.addProperty("output", result.getContent());
-            conversation.add(gson.fromJson(outputObj, Map.class));
+            secondInput.add(gson.fromJson(outputObj, Map.class));
         }
 
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
-            "直接输出操作结果，一句话完成。例如：空调已开启，24℃，自动模式。",
-            conversation,
+            null,
+            secondInput,
+            previousResponseId,
             null,
             webSearch,
             true,
@@ -282,8 +276,9 @@ public class FunctionCallUseCase {
 
     private String buildSystemPrompt() {
         StringBuilder sb = new StringBuilder();
-        sb.append("你是车载助手，负责控制车辆功能。调用对应工具执行用户指令即可。\n");
-        sb.append("回复要求：简洁口语化，只说执行结果，如「空调已开启，24度」。\n");
+        sb.append("????????????????????????????????????????????????n");
+        sb.append("????????????????????????????????????????24??????n");
         return sb.toString();
     }
 }
+
