@@ -116,7 +116,7 @@ public class FunctionCallUseCase {
                                 Message cancelMsg = new Message(
                                     java.util.UUID.randomUUID().toString(),
                                     sessionId, "assistant", "text",
-                                    "????????, null,
+                                    "操作已取消", null,
                                     System.currentTimeMillis()
                                 );
                                 mainHandler.post(() -> callback.onComplete(cancelMsg));
@@ -203,13 +203,13 @@ public class FunctionCallUseCase {
             ToolResult result;
             if (def == null) {
                 result = new ToolResult(tc.getId(), tc.getFunction().getName(),
-                    ToolResult.Status.ERROR, "??????");
+                    ToolResult.Status.ERROR, "未知工具");
             } else {
                 try {
                     result = def.getExecutor().execute(args);
                 } catch (Exception e) {
                     result = new ToolResult(tc.getId(), tc.getFunction().getName(),
-                        ToolResult.Status.ERROR, "??????: " + e.getMessage());
+                        ToolResult.Status.ERROR, "执行失败: " + e.getMessage());
                 }
             }
             Log.d(TAG, "toolResult: " + tc.getFunction().getName() + " -> " + result.getContent());
@@ -276,9 +276,8 @@ public class FunctionCallUseCase {
 
     private String buildSystemPrompt() {
         StringBuilder sb = new StringBuilder();
-        sb.append("????????????????????????????????????????????????n");
-        sb.append("????????????????????????????????????????24??????n");
+        sb.append("你是车载助手，负责控制车辆功能。调用对应工具执行用户指令即可。\n");
+        sb.append("回复要求：简洁口语化，只说执行结果，如「空调已开启，24度」。\n");
         return sb.toString();
     }
 }
-
