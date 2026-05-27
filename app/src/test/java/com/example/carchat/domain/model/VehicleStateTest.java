@@ -291,4 +291,39 @@ public class VehicleStateTest {
         state.setAcTemperature(20);
         assertTrue(called[0]);
     }
+
+    @Test
+    public void changeTracking_singleField() {
+        state.clearLastChangedFields();
+        state.setBattery(50);
+        java.util.List<String> changed = state.getLastChangedFields();
+        assertEquals(1, changed.size());
+        assertTrue(changed.contains("battery"));
+    }
+
+    @Test
+    public void changeTracking_multipleFields() {
+        state.clearLastChangedFields();
+        state.setBattery(50);
+        state.setAcOn(true);
+        java.util.List<String> changed = state.getLastChangedFields();
+        assertEquals(2, changed.size());
+        assertTrue(changed.contains("battery"));
+        assertTrue(changed.contains("acOn"));
+    }
+
+    @Test
+    public void changeTracking_clear() {
+        state.setBattery(50);
+        state.clearLastChangedFields();
+        assertTrue(state.getLastChangedFields().isEmpty());
+    }
+
+    @Test
+    public void changeTracking_noDuplicate() {
+        state.clearLastChangedFields();
+        state.setBattery(50);
+        state.setBattery(60);
+        assertEquals(1, state.getLastChangedFields().size());
+    }
 }

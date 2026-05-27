@@ -1,5 +1,8 @@
 package com.example.carchat.domain.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
@@ -19,6 +22,22 @@ public class VehicleState {
     }
     private void notifyStateChanged() {
         if (stateChangeListener != null) stateChangeListener.onStateChanged();
+    }
+
+    private final List<String> lastChangedFields = new ArrayList<>();
+
+    public List<String> getLastChangedFields() {
+        return new ArrayList<>(lastChangedFields);
+    }
+
+    public void clearLastChangedFields() {
+        lastChangedFields.clear();
+    }
+
+    private void markChanged(String field) {
+        if (!lastChangedFields.contains(field)) {
+            lastChangedFields.add(field);
+        }
     }
 
     // 电量
@@ -71,11 +90,11 @@ public class VehicleState {
     // ===== 电量/续航/胎压 =====
 
     public int getBattery() { return battery; }
-    public void setBattery(int battery) { this.battery = battery; notifyStateChanged(); }
+    public void setBattery(int battery) { markChanged("battery"); this.battery = battery; notifyStateChanged(); }
     public int getRange() { return range; }
-    public void setRange(int range) { this.range = range; notifyStateChanged(); }
+    public void setRange(int range) { markChanged("range"); this.range = range; notifyStateChanged(); }
     public String getTirePressure() { return tirePressure; }
-    public void setTirePressure(String tirePressure) { this.tirePressure = tirePressure; notifyStateChanged(); }
+    public void setTirePressure(String tirePressure) { markChanged("tirePressure"); this.tirePressure = tirePressure; notifyStateChanged(); }
 
     // ===== 车门 =====
 
@@ -89,11 +108,15 @@ public class VehicleState {
 
     public void setDoorLocked(String position, boolean locked) {
         switch (position) {
-            case "driver": driverDoorLocked = locked; break;
-            case "passenger": passengerDoorLocked = locked; break;
-            case "rear_left": rearLeftDoorLocked = locked; break;
-            case "rear_right": rearRightDoorLocked = locked; break;
+            case "driver": markChanged("door_driver"); driverDoorLocked = locked; break;
+            case "passenger": markChanged("door_passenger"); passengerDoorLocked = locked; break;
+            case "rear_left": markChanged("door_rear_left"); rearLeftDoorLocked = locked; break;
+            case "rear_right": markChanged("door_rear_right"); rearRightDoorLocked = locked; break;
             case "all":
+                markChanged("door_driver");
+                markChanged("door_passenger");
+                markChanged("door_rear_left");
+                markChanged("door_rear_right");
                 driverDoorLocked = locked;
                 passengerDoorLocked = locked;
                 rearLeftDoorLocked = locked;
@@ -126,14 +149,22 @@ public class VehicleState {
     public void setWindow(String position, boolean open, int percentage) {
         switch (position) {
             case "front_left":
+                markChanged("window_front_left");
                 frontLeftWindowOpen = open; frontLeftWindowPercent = percentage; break;
             case "front_right":
+                markChanged("window_front_right");
                 frontRightWindowOpen = open; frontRightWindowPercent = percentage; break;
             case "rear_left":
+                markChanged("window_rear_left");
                 rearLeftWindowOpen = open; rearLeftWindowPercent = percentage; break;
             case "rear_right":
+                markChanged("window_rear_right");
                 rearRightWindowOpen = open; rearRightWindowPercent = percentage; break;
             case "all":
+                markChanged("window_front_left");
+                markChanged("window_front_right");
+                markChanged("window_rear_left");
+                markChanged("window_rear_right");
                 frontLeftWindowOpen = open; frontLeftWindowPercent = percentage;
                 frontRightWindowOpen = open; frontRightWindowPercent = percentage;
                 rearLeftWindowOpen = open; rearLeftWindowPercent = percentage;
@@ -157,14 +188,14 @@ public class VehicleState {
     }
 
     public void setSeatHeating(String position, int level) {
-        if ("driver".equals(position)) driverSeatHeating = level;
-        else passengerSeatHeating = level;
+        if ("driver".equals(position)) { markChanged("seatHeating_driver"); driverSeatHeating = level; }
+        else { markChanged("seatHeating_passenger"); passengerSeatHeating = level; }
         notifyStateChanged();
     }
 
     public void setSeatPosition(String position, String pos) {
-        if ("driver".equals(position)) driverSeatPosition = pos;
-        else passengerSeatPosition = pos;
+        if ("driver".equals(position)) { markChanged("seatPosition_driver"); driverSeatPosition = pos; }
+        else { markChanged("seatPosition_passenger"); passengerSeatPosition = pos; }
         notifyStateChanged();
     }
 
@@ -177,8 +208,8 @@ public class VehicleState {
     }
 
     public void setWiper(String position, String mode) {
-        if ("front".equals(position)) frontWiper = mode;
-        else rearWiper = mode;
+        if ("front".equals(position)) { markChanged("wiper_front"); frontWiper = mode; }
+        else { markChanged("wiper_rear"); rearWiper = mode; }
         notifyStateChanged();
     }
 
@@ -192,12 +223,12 @@ public class VehicleState {
 
     public void setLight(String light, boolean on) {
         switch (light) {
-            case "low_beam": lowBeamOn = on; break;
-            case "high_beam": highBeamOn = on; break;
-            case "fog": fogLightOn = on; break;
-            case "position_lamp": positionLampOn = on; break;
-            case "interior": interiorLightOn = on; break;
-            case "hazard": hazardLightOn = on; break;
+            case "low_beam": markChanged("light_low_beam"); lowBeamOn = on; break;
+            case "high_beam": markChanged("light_high_beam"); highBeamOn = on; break;
+            case "fog": markChanged("light_fog"); fogLightOn = on; break;
+            case "position_lamp": markChanged("light_position_lamp"); positionLampOn = on; break;
+            case "interior": markChanged("light_interior"); interiorLightOn = on; break;
+            case "hazard": markChanged("light_hazard"); hazardLightOn = on; break;
         }
         notifyStateChanged();
     }
@@ -213,14 +244,14 @@ public class VehicleState {
     }
 
     public void setMirrorFold(String side, boolean folded) {
-        if ("left".equals(side) || "both".equals(side)) leftMirrorFolded = folded;
-        if ("right".equals(side) || "both".equals(side)) rightMirrorFolded = folded;
+        if ("left".equals(side) || "both".equals(side)) { markChanged("mirrorFold_left"); leftMirrorFolded = folded; }
+        if ("right".equals(side) || "both".equals(side)) { markChanged("mirrorFold_right"); rightMirrorFolded = folded; }
         notifyStateChanged();
     }
 
     public void setMirrorHeating(String side, boolean on) {
-        if ("left".equals(side) || "both".equals(side)) leftMirrorHeating = on;
-        if ("right".equals(side) || "both".equals(side)) rightMirrorHeating= on;
+        if ("left".equals(side) || "both".equals(side)) { markChanged("mirrorHeating_left"); leftMirrorHeating = on; }
+        if ("right".equals(side) || "both".equals(side)) { markChanged("mirrorHeating_right"); rightMirrorHeating = on; }
         notifyStateChanged();
     }
 
@@ -233,13 +264,13 @@ public class VehicleState {
     private int acFanSpeed = 3;
 
     public boolean isAcOn() { return acOn; }
-    public void setAcOn(boolean acOn) { this.acOn = acOn; notifyStateChanged(); }
+    public void setAcOn(boolean acOn) { markChanged("acOn"); this.acOn = acOn; notifyStateChanged(); }
     public int getAcTemperature() { return acTemperature; }
-    public void setAcTemperature(int acTemperature) { this.acTemperature = acTemperature; notifyStateChanged(); }
+    public void setAcTemperature(int acTemperature) { markChanged("acTemperature"); this.acTemperature = acTemperature; notifyStateChanged(); }
     public String getAcMode() { return acMode; }
-    public void setAcMode(String acMode) { this.acMode = acMode; notifyStateChanged(); }
+    public void setAcMode(String acMode) { markChanged("acMode"); this.acMode = acMode; notifyStateChanged(); }
     public int getAcFanSpeed() { return acFanSpeed; }
-    public void setAcFanSpeed(int acFanSpeed) { this.acFanSpeed = acFanSpeed; notifyStateChanged(); }
+    public void setAcFanSpeed(int acFanSpeed) { markChanged("acFanSpeed"); this.acFanSpeed = acFanSpeed; notifyStateChanged(); }
 
     public String getAcText() {
         String modeDesc;
