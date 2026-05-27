@@ -5,9 +5,9 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
 import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.view.animation.DecelerateInterpolator;
 
 public class VehicleGaugeView extends View {
@@ -23,6 +23,8 @@ public class VehicleGaugeView extends View {
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rectF = new RectF();
     private ObjectAnimator progressAnimator;
+    private boolean isDragging = false;
+    private OnProgressChangeListener progressListener;
 
     public VehicleGaugeView(Context context) { this(context, null); }
     public VehicleGaugeView(Context context, AttributeSet attrs) {
@@ -110,5 +112,58 @@ public class VehicleGaugeView extends View {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int size = Math.min(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
         setMeasuredDimension(size, size);
+    }
+
+    public interface OnProgressChangeListener {
+        void onProgressChanged(int progress);
+        void onProgressConfirmed(int progress);
+    }
+
+    public void setOnProgressChangeListener(OnProgressChangeListener listener) {
+        this.progressListener = listener;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (!isEnabled()) return false;
+
+        float cx = getWidth() / 2f;
+        float cy = getHeight() / 2f;
+        float x = event.getX() - cx;
+        float y = event.getY() - cy;
+
+        double angle = Math.toDegrees(Math.atan2(y, x));
+        if (angle < 0) angle += 360;
+
+        // Arc: 135° to 405° (45°), subtract 135° offset
+        double arcAngle = angle - 135;
+        if (arcAngle < 0) arcAngle += 360;
+        if (arcAngle > 270 && angle < 135) arcAngle = 0;
+        if (arcAngle > 270) arcAngle = 270;
+
+        int newProgress = Math.round((float)(arcAngle / 270.0 * 100.0));
+        newProgress = Math.max(0, Math.min(100, newProgress));
+
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+                isDragging = true;
+                setProgress(newProgress);
+                if (progressListener != null) progressListener.onProgressChanged(this.progress);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (isDragging) {
+                    setProgress(newProgress);
+                    if (progressListener != null) progressListener.onProgressChanged(this.progress);
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (isDragging) {
+                    isDragging = false;
+                    if (progressListener != null) progressListener.onProgressConfirmed(this.progress);
+                }
+                return true;
+        }
+        return super.onTouchEvent(event);
     }
 }

@@ -77,6 +77,7 @@ public class FloatingVehiclePanel {
             context.getColor(R.color.warning),
             context.getColor(R.color.success)
         );
+        gaugeBattery.setEnabled(false); // too small for drag, use sheet gauge instead
     }
 
     private void setupButtons() {
