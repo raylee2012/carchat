@@ -57,13 +57,12 @@ public class VehicleControlSheet extends BottomSheetDialogFragment {
         TabLayout tabLayout = view.findViewById(R.id.tabLayout);
         FrameLayout contentContainer = view.findViewById(R.id.sheetContentContainer);
 
-        // Create tab views - placeholder, will be filled in Task 5
-        // For now, use empty FrameLayouts to allow compilation
+        // Create tab views
         Map<Integer, View> tabViews = new HashMap<>();
-        tabViews.put(0, new FrameLayout(requireContext()));
-        tabViews.put(1, new FrameLayout(requireContext()));
-        tabViews.put(2, new FrameLayout(requireContext()));
-        tabViews.put(3, new FrameLayout(requireContext()));
+        tabViews.put(0, new PowerTabView(requireContext(), vehicleState));
+        tabViews.put(1, new DoorsTabView(requireContext(), vehicleState));
+        tabViews.put(2, new ComfortTabView(requireContext(), vehicleState));
+        tabViews.put(3, new LightsTabView(requireContext(), vehicleState));
 
         tabLayout.addTab(tabLayout.newTab().setText("动力"));
         tabLayout.addTab(tabLayout.newTab().setText("门窗"));

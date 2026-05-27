@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@color/background">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingBottom="16dp">
+
+        <com.example.carchat.ui.common.VehicleGaugeView
+            android:id="@+id/gaugeBatteryLarge"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_gravity="center" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvRangeLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="续航 320km"
+        android:textSize="16sp"
+        android:textColor="@color/text_primary"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:id="@+id/tvTireLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="胎压 正常"
+        android:textSize="16sp"
+        android:textColor="@color/text_primary" />
+</LinearLayout>
