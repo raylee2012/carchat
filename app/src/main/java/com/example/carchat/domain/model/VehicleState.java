@@ -67,21 +67,20 @@ public class VehicleState {
         }
     }
 
-    // 电量
+    // ???
     private int battery = 78;
-    // 续航
+    // ???
     private int range = 320;
-    // 胎压
-    private String tirePressure = "正常";
+    // ???
+    private String tirePressure = "???";
 
-    // 车门锁状态: true=已锁
+    // ???????? true=???
     private boolean driverDoorLocked = true;
     private boolean passengerDoorLocked = true;
     private boolean rearLeftDoorLocked = true;
     private boolean rearRightDoorLocked = true;
 
-    // 车窗状态: false=关闭, percentage=开度
-    private boolean frontLeftWindowOpen = false;
+    // ??????? false=???, percentage=????    private boolean frontLeftWindowOpen = false;
     private int frontLeftWindowPercent = 0;
     private boolean frontRightWindowOpen = false;
     private int frontRightWindowPercent = 0;
@@ -90,17 +89,17 @@ public class VehicleState {
     private boolean rearRightWindowOpen = false;
     private int rearRightWindowPercent = 0;
 
-    // 座椅: 加热档位 0=关闭
-    private String driverSeatPosition = "标准";
+    // ???: ?????? 0=???
+    private String driverSeatPosition = "???";
     private int driverSeatHeating = 0;
-    private String passengerSeatPosition = "标准";
+    private String passengerSeatPosition = "???";
     private int passengerSeatHeating = 0;
 
-    // 雨刷
-    private String frontWiper = "关闭";
-    private String rearWiper = "关闭";
+    // ???
+    private String frontWiper = "???";
+    private String rearWiper = "???";
 
-    // 灯光
+    // ???
     private boolean lowBeamOn = false;
     private boolean highBeamOn = false;
     private boolean fogLightOn = false;
@@ -108,13 +107,12 @@ public class VehicleState {
     private boolean interiorLightOn = false;
     private boolean hazardLightOn = false;
 
-    // 后视镜
-    private boolean leftMirrorFolded = false;
+    // ?????    private boolean leftMirrorFolded = false;
     private boolean rightMirrorFolded = false;
     private boolean leftMirrorHeating = false;
     private boolean rightMirrorHeating = false;
 
-    // ===== 电量/续航/胎压 =====
+    // ===== ???/???/??? =====
 
     public int getBattery() { return battery; }
     public void setBattery(int battery) { markChanged("battery"); this.battery = battery; notifyStateChanged(); }
@@ -123,14 +121,14 @@ public class VehicleState {
     public String getTirePressure() { return tirePressure; }
     public void setTirePressure(String tirePressure) { markChanged("tirePressure"); this.tirePressure = tirePressure; notifyStateChanged(); }
 
-    // ===== 车门 =====
+    // ===== ??? =====
 
     public String getDoorLockStatus() {
-        return String.format("主驾车门: %s, 副驾车门: %s, 左后车门: %s, 右后车门: %s",
-            driverDoorLocked ? "关闭已锁" : "关闭解锁",
-            passengerDoorLocked ? "关闭已锁" : "关闭解锁",
-            rearLeftDoorLocked ? "关闭已锁" : "关闭解锁",
-            rearRightDoorLocked ? "关闭已锁" : "关闭解锁");
+        return String.format("??????: %s, ??????: %s, ??????: %s, ??????: %s",
+            driverDoorLocked ? "??????" : "??????",
+            passengerDoorLocked ? "??????" : "??????",
+            rearLeftDoorLocked ? "??????" : "??????",
+            rearRightDoorLocked ? "??????" : "??????");
     }
 
     public void setDoorLocked(String position, boolean locked) {
@@ -163,10 +161,10 @@ public class VehicleState {
         }
     }
 
-    // ===== 车窗 =====
+    // ===== ??? =====
 
     public String getWindowStatus() {
-        return String.format("主驾车窗: %s, 副驾车窗: %s, 左后车窗: %s, 右后车窗: %s",
+        return String.format("??????: %s, ??????: %s, ??????: %s, ??????: %s",
             windowDesc(frontLeftWindowOpen, frontLeftWindowPercent),
             windowDesc(frontRightWindowOpen, frontRightWindowPercent),
             windowDesc(rearLeftWindowOpen, rearLeftWindowPercent),
@@ -202,14 +200,14 @@ public class VehicleState {
     }
 
     private String windowDesc(boolean open, int percent) {
-        if (!open) return "关闭";
-        return percent >= 100 ? "全开" : "开启" + percent + "%";
+        if (!open) return "???";
+        return percent >= 100 ? "???" : "???? + percent + "%";
     }
 
-    // ===== 座椅 =====
+    // ===== ??? =====
 
     public String getSeatStatus() {
-        return String.format("主驾座椅: 位置%s, 加热: %s; 副驾座椅: 位置%s, 加热: %s",
+        return String.format("??????: ???%s, ???: %s; ??????: ???%s, ???: %s",
             driverSeatPosition, heatDesc(driverSeatHeating),
             passengerSeatPosition, heatDesc(passengerSeatHeating));
     }
@@ -226,12 +224,12 @@ public class VehicleState {
         notifyStateChanged();
     }
 
-    private String heatDesc(int level) { return level == 0 ? "关闭" : level + "档"; }
+    private String heatDesc(int level) { return level == 0 ? "???" : level + "??; }
 
-    // ===== 雨刷 =====
+    // ===== ??? =====
 
     public String getWiperStatus() {
-        return "前雨刷: " + frontWiper + ", 后雨刷: " + rearWiper;
+        return "????? " + frontWiper + ", ????? " + rearWiper;
     }
 
     public void setWiper(String position, String mode) {
@@ -240,10 +238,10 @@ public class VehicleState {
         notifyStateChanged();
     }
 
-    // ===== 灯光 =====
+    // ===== ??? =====
 
     public String getLightStatus() {
-        return String.format("近光灯: %s, 远光灯: %s, 雾灯: %s, 示宽灯: %s, 车内灯: %s, 双闪: %s",
+        return String.format("????? %s, ????? %s, ???: %s, ????? %s, ????? %s, ???: %s",
             onOff(lowBeamOn), onOff(highBeamOn), onOff(fogLightOn),
             onOff(positionLampOn), onOff(interiorLightOn), onOff(hazardLightOn));
     }
@@ -272,14 +270,14 @@ public class VehicleState {
         }
     }
 
-    private String onOff(boolean on) { return on ? "开启" : "关闭"; }
+    private String onOff(boolean on) { return on ? "???? : "???"; }
 
-    // ===== 后视镜 =====
+    // ===== ?????=====
 
     public String getMirrorStatus() {
-        return String.format("左后视镜: %s, %s; 右后视镜: %s, %s",
-            leftMirrorFolded ? "折叠" : "正常", leftMirrorHeating ? "加热开启" : "加热关闭",
-            rightMirrorFolded ? "折叠" : "正常", rightMirrorHeating ? "加热开启" : "加热关闭");
+        return String.format("??????: %s, %s; ??????: %s, %s",
+            leftMirrorFolded ? "???" : "???", leftMirrorHeating ? "??????? : "??????",
+            rightMirrorFolded ? "???" : "???", rightMirrorHeating ? "??????? : "??????");
     }
 
     public void setMirrorFold(String side, boolean folded) {
@@ -294,9 +292,9 @@ public class VehicleState {
         notifyStateChanged();
     }
 
-    private String foldDesc(boolean folded) { return folded ? "折叠" : "正常"; }
+    private String foldDesc(boolean folded) { return folded ? "???" : "???"; }
 
-    // ===== 空调 =====
+    // ===== ??? =====
     private boolean acOn = false;
     private int acTemperature = 24;
     private String acMode = "auto";
@@ -312,54 +310,56 @@ public class VehicleState {
     public void setAcFanSpeed(int acFanSpeed) { markChanged("acFanSpeed"); this.acFanSpeed = acFanSpeed; notifyStateChanged(); }
 
     public String getAcText() {
+        if (!acOn) return "??? ???";
         String modeDesc;
         switch (acMode) {
-            case "cooling": modeDesc = "制冷"; break;
-            case "heating": modeDesc = "制热"; break;
-            case "ventilation": modeDesc = "通风"; break;
-            default: modeDesc = "自动"; break;
+            case "cooling": modeDesc = "???"; break;
+            case "heating": modeDesc = "???"; break;
+            case "ventilation": modeDesc = "???"; break;
+            default: modeDesc = "???"; break;
         }
-        return String.format("空调 %s, %d\u00b0C, %s, 风量%d档",
-            acOn ? "开启" : "关闭", acTemperature, modeDesc, acFanSpeed);
+        return String.format("??? %s, %d\u00b0C, %s, ???%d??,
+            acOn ? "???? : "???", acTemperature, modeDesc, acFanSpeed);
     }
 
-    // ===== 逐行 getter =====
-    public String getBatteryText() { return "电量 " + battery + "%"; }
-    public String getRangeText() { return "续航 " + range + "km"; }
-    public String getTireText() { return "胎压 " + tirePressure; }
+    // ===== ??? getter =====
+    public String getBatteryText() { return "??? " + battery + "%"; }
+    public String getRangeText() { return "??? " + range + "km"; }
+    public String getTireText() { return "??? " + tirePressure; }
 
     public String getDoorText(int index) {
-        String[] names = {"主驾车门", "副驾车门", "左后车门", "右后车门"};
+        String[] names = {"??????", "??????", "??????", "??????"};
         boolean[] states = {driverDoorLocked, passengerDoorLocked, rearLeftDoorLocked, rearRightDoorLocked};
-        return names[index] + " " + (states[index] ? "关闭已锁" : "关闭解锁");
+        return names[index] + " " + (states[index] ? "??????" : "??????");
     }
 
     public String getWindowText(int index) {
-        String[] names = {"主驾车窗", "副驾车窗", "左后车窗", "右后车窗"};
+        String[] names = {"??????", "??????", "??????", "??????"};
         boolean[] open = {frontLeftWindowOpen, frontRightWindowOpen, rearLeftWindowOpen, rearRightWindowOpen};
         int[] pct = {frontLeftWindowPercent, frontRightWindowPercent, rearLeftWindowPercent, rearRightWindowPercent};
-        if (!open[index]) return names[index] + " 关闭";
-        return names[index] + " " + (pct[index] >= 100 ? "全开" : "开启" + pct[index] + "%");
+        if (!open[index]) return names[index] + " ???";
+        return names[index] + " " + (pct[index] >= 100 ? "???" : "???? + pct[index] + "%");
     }
 
     public String getSeatText(int index) {
-        if (index == 0) return "主驾座椅 " + driverSeatPosition;
-        return "副驾座椅 " + passengerSeatPosition;
+        if (index == 0) return "?????? " + driverSeatPosition;
+        return "?????? " + passengerSeatPosition;
     }
 
     public String getWiperText(int index) {
-        if (index == 0) return "前雨刷 " + frontWiper;
-        return "后雨刷 " + rearWiper;
+        if (index == 0) return "?????" + frontWiper;
+        return "?????" + rearWiper;
     }
 
     public String getLightText(int index) {
-        String[] names = {"近光灯", "远光灯", "雾灯", "示宽灯", "车内灯", "双闪"};
+        String[] names = {"?????, "?????, "???", "?????, "?????, "???"};
         boolean[] states = {lowBeamOn, highBeamOn, fogLightOn, positionLampOn, interiorLightOn, hazardLightOn};
-        return names[index] + " " + (states[index] ? "开启" : "关闭");
+        return names[index] + " " + (states[index] ? "???? : "???");
     }
 
     public String getMirrorText(int index) {
-        if (index == 0) return "左后视镜 " + (leftMirrorFolded ? "折叠" : "正常");
-        return "右后视镜 " + (rightMirrorFolded ? "折叠" : "正常");
+        if (index == 0) return "?????? " + (leftMirrorFolded ? "???" : "???");
+        return "?????? " + (rightMirrorFolded ? "???" : "???");
     }
 }
+
