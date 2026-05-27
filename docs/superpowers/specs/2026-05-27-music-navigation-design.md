@@ -40,7 +40,7 @@ public String getMusicText() {
 | 字段 | 类型 | 默认 | 说明 |
 |------|------|------|------|
 | `destination` | String | `null` | 目的地 |
-| `distance` | String | `null` | 距离，为空时默认 "16km" |
+| `distance` | String | `null` | 距离，为空时默认 "5.8km" |
 | `eta` | String | `null` | 预计时长，为空时默认 "15min" |
 
 ```java
@@ -49,7 +49,7 @@ public boolean hasNavi() {
 }
 
 public String getNaviText() {
-    String dist = (distance != null && !distance.isEmpty()) ? distance : "16km";
+    String dist = (distance != null && !distance.isEmpty()) ? distance : "5.8km";
     String time = (eta != null && !eta.isEmpty()) ? eta : "15min";
     return "🧭 " + destination + " · " + dist + " · " + time;
 }
@@ -77,7 +77,7 @@ Sensitivity: LOW, Mode: SILENT
 |------|------|------|------|
 | `action` | `"start"` / `"stop"` | 是 | 开始或停止导航 |
 | `destination` | string | start 时必填 | 目的地 |
-| `distance` | string | 否 | 距离，为空默认 "16km" |
+| `distance` | string | 否 | 静 `5.8km`，为空默认 "5.8km" |
 | `eta` | string | 否 | 预计时长，为空默认 "15min" |
 
 Sensitivity: LOW, Mode: SILENT
@@ -114,7 +114,7 @@ Sensitivity: LOW, Mode: SILENT
 | AI 传入 | 浮窗 |
 |---------|------|
 | dest=天安门, dist=5.2km, eta=12min | `🧭 天安门 · 5.2km · 12min` |
-| dest=天安门 | `🧭 天安门 · 16km · 15min` |
+| dest=天安门 | `🧭 天安门 · 5.8km · 15min` |
 | dest=天安门, dist=8km | `🧭 天安门 · 8km · 15min` |
 | action=stop | `hasNavi()=false`，隐藏 |
 
