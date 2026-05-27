@@ -24,7 +24,7 @@ public class VehicleControlSheet {
     private Runnable dismissListener;
 
     public VehicleControlSheet(Context context, VehicleState vehicleState) {
-        this.context = context.getApplicationContext();
+        this.context = context;
         this.vehicleState = vehicleState;
     }
 

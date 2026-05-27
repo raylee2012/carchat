@@ -47,7 +47,7 @@ public class WindowOverlayManager {
 
     public void init(Context context) {
         if (initialized) return;
-        this.context = context.getApplicationContext();
+        this.context = context;
         this.windowManager = (WindowManager) this.context.getSystemService(Context.WINDOW_SERVICE);
 
         if (!android.provider.Settings.canDrawOverlays(context)) return;

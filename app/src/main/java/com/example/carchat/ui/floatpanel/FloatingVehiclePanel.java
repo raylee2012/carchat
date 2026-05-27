@@ -42,7 +42,7 @@ public class FloatingVehiclePanel {
     private VehicleState.OnStateChangeListener stateListener;
 
     public FloatingVehiclePanel(Context context, VehicleState vehicleState) {
-        this.context = context.getApplicationContext();
+        this.context = context;
         this.vehicleState = vehicleState;
     }
 
