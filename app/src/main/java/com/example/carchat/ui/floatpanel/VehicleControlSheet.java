@@ -46,10 +46,10 @@ public class VehicleControlSheet {
         contentContainer = sheetView.findViewById(R.id.sheetContentContainer);
 
         tabViews.clear();
-        tabViews.put(0, new PowerTabView(context, vehicleState));
-        tabViews.put(1, new DoorsTabView(context, vehicleState));
-        tabViews.put(2, new ComfortTabView(context, vehicleState));
-        tabViews.put(3, new LightsTabView(context, vehicleState));
+        tabViews.put(0, new PowerTabView(themedCtx, vehicleState));
+        tabViews.put(1, new DoorsTabView(themedCtx, vehicleState));
+        tabViews.put(2, new ComfortTabView(themedCtx, vehicleState));
+        tabViews.put(3, new LightsTabView(themedCtx, vehicleState));
 
         tabLayout.addTab(tabLayout.newTab().setText(context.getString(R.string.tab_power)));
         tabLayout.addTab(tabLayout.newTab().setText(context.getString(R.string.tab_doors)));
