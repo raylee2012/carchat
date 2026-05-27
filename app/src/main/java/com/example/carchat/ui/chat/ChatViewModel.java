@@ -226,7 +226,7 @@ public class ChatViewModel extends ViewModel {
 
                 @Override
                 public void onStreamContent(String delta) {
-                    // ?????? handleStreamContent ???
+                    // 复用现有 handleStreamContent 逻辑
                     handleStreamContent(delta, sid);
                 }
 
@@ -400,4 +400,3 @@ public class ChatViewModel extends ViewModel {
         }
     }
 }
-
