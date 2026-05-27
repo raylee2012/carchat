@@ -19,13 +19,19 @@
 
 | 字段 | 类型 | 默认 | 说明 |
 |------|------|------|------|
-| `songName` | String | `null` | 歌曲名 |
-| `artist` | String | `null` | 歌手 |
+| `songName` | String | `null` | 歌曲名，为空时默认 "晴天" |
+| `artist` | String | `null` | 歌手，为空时默认 "周杰伦" |
 | `isPlaying` | boolean | `false` | 播放中 |
 
 ```java
 public boolean hasMusic() {
-    return isPlaying && songName != null && !songName.isEmpty();
+    return isPlaying;
+}
+
+public String getMusicText() {
+    String song = (songName != null && !songName.isEmpty()) ? songName : "晴天";
+    String art = (artist != null && !artist.isEmpty()) ? artist : "周杰伦";
+    return "🎵 " + song + " — " + art;
 }
 ```
 
@@ -54,8 +60,8 @@ public boolean hasNavi() {
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `action` | `"play"` / `"stop"` | 是 | 播放或停止 |
-| `song_name` | string | play 时必填 | 歌曲名 |
-| `artist` | string | play 时必填 | 歌手 |
+| `song_name` | string | 否 | 歌曲名，为空默认 "晴天" |
+| `artist` | string | 否 | 歌手，为空默认 "周杰伦" |
 
 Sensitivity: LOW, Mode: SILENT
 
@@ -93,9 +99,19 @@ Sensitivity: LOW, Mode: SILENT
 | 条件 | 行为 |
 |------|------|
 | `hasMusic() == false` | `tvMusic.setVisibility(GONE)` |
-| `hasMusic() == true` | 显示 `🎵 {songName} — {artist}` |
+| `hasMusic() == true` | 显示 `getMusicText()`（用默认值补齐缺失字段） |
 | `hasNavi() == false` | `tvNavi.setVisibility(GONE)` |
 | `hasNavi() == true` | 显示 `🧭 {destination} · {distance} · {eta}` |
+
+**音乐展示示例**：
+
+| AI 传入 | 浮窗 |
+|---------|------|
+| song=晴天, artist=周杰伦 | `🎵 晴天 — 周杰伦` |
+| song=吻别, artist=张学友 | `🎵 吻别 — 张学友` |
+| song=null, artist=张学友 | `🎵 晴天 — 张学友` |
+| song=吻别, artist=null | `🎵 吻别 — 周杰伦` |
+| song=null, artist=null | `🎵 晴天 — 周杰伦` |
 
 - CardView 高度改为 `wrap_content` 自适应
 - 音乐行和导航行复用跑马灯效果（`singleLine` + `ellipsize="marquee"` + `setSelected(true)`）
