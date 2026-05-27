@@ -77,18 +77,22 @@ public class LightsTabView extends LinearLayout {
     }
 
     private Button createLightButton(String text, boolean isActive) {
-        Button btn = new Button(getContext());
+        Button btn = new Button(getContext(), null, 0, android.R.style.Widget_Material_Button_Borderless);
         btn.setText(text);
         btn.setTextSize(12);
-        int px8 = (int) (8 * getContext().getResources().getDisplayMetrics().density);
-        btn.setPadding(px8, 0, px8, 0);
-        btn.setLayoutParams(new LayoutParams(LayoutParams.WRAP_CONTENT, (int) dpToPx(36)));
+        btn.setAllCaps(false);
+        btn.setSingleLine(true);
+        btn.setStateListAnimator(null);
+        btn.setPadding(0, 0, 0, 0);
+        btn.setMinWidth((int) dpToPx(56));
+        btn.setMinHeight((int) dpToPx(32));
+        btn.setLayoutParams(new LayoutParams(LayoutParams.WRAP_CONTENT, (int) dpToPx(32)));
 
         if (isActive) {
-            btn.setBackgroundColor(getContext().getColor(R.color.primary));
+            btn.setBackgroundResource(R.drawable.bg_toggle_active);
             btn.setTextColor(getContext().getColor(android.R.color.white));
         } else {
-            btn.setBackgroundResource(R.drawable.bg_input);
+            btn.setBackgroundResource(R.drawable.bg_toggle_inactive);
             btn.setTextColor(getContext().getColor(R.color.text_secondary));
         }
         return btn;
