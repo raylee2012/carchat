@@ -55,7 +55,8 @@ public class FloatingVehiclePanel {
         panelView = LayoutInflater.from(context).inflate(R.layout.float_vehicle_panel, parent, false);
         panelView.setVisibility(View.GONE);
         parent.addView(panelView, new ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            (int) (280 * context.getResources().getDisplayMetrics().density),
+            ViewGroup.LayoutParams.WRAP_CONTENT));
 
         bindViews();
         setupDrag();
