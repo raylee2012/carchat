@@ -74,8 +74,8 @@ public class FloatingVehiclePanel {
 
         gaugeBattery.setColors(
             context.getColor(R.color.error),
-            context.getColor(android.R.color.holo_orange_light),
-            context.getColor(android.R.color.holo_green_light)
+            context.getColor(R.color.warning),
+            context.getColor(R.color.success)
         );
     }
 

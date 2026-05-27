@@ -29,8 +29,8 @@ public class PowerTabView extends LinearLayout {
 
         gauge.setColors(
             getContext().getColor(R.color.error),
-            getContext().getColor(android.R.color.holo_orange_light),
-            getContext().getColor(android.R.color.holo_green_light)
+            getContext().getColor(R.color.warning),
+            getContext().getColor(R.color.success)
         );
 
         refresh();

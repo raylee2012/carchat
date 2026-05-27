@@ -32,4 +32,8 @@
 
     <!-- Divider / Border -->
     <color name="divider">#3A3A3C</color>
+
+    <!-- Gauge -->
+    <color name="warning">#FFD60A</color>
+    <color name="success">#30D158</color>
 </resources>
