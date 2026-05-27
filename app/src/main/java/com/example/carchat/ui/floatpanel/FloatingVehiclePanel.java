@@ -1,16 +1,21 @@
 package com.example.carchat.ui.floatpanel;
 
+import android.animation.ArgbEvaluator;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.example.carchat.R;
 import com.example.carchat.domain.model.VehicleState;
+import com.example.carchat.ui.common.VehicleGaugeView;
+
+import java.util.List;
 
 public class FloatingVehiclePanel {
 
@@ -20,6 +25,25 @@ public class FloatingVehiclePanel {
     private ViewGroup parentLayout;
     private boolean isShowing = false;
     private float dX, dY;
+
+    private VehicleGaugeView gaugeBattery;
+    private TextView tvRange, tvAc, tvDoor, btnExpand;
+    private ImageButton btnClose;
+
+    private int lastBattery = -1;
+    private int lastRange = -1;
+    private boolean lastAcOn = false;
+    private String lastDoorSummary = "";
+
+    private OnExpandListener expandListener;
+
+    public interface OnExpandListener {
+        void onExpand();
+    }
+
+    public void setOnExpandListener(OnExpandListener listener) {
+        this.expandListener = listener;
+    }
 
     public FloatingVehiclePanel(Context context, VehicleState vehicleState) {
         this.context = context;
@@ -33,10 +57,35 @@ public class FloatingVehiclePanel {
         parent.addView(panelView, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        bindViews();
         setupDrag();
-        setupCloseButton();
+        setupButtons();
         bindData();
         vehicleState.setOnStateChangeListener(this::bindData);
+    }
+
+    private void bindViews() {
+        gaugeBattery = panelView.findViewById(R.id.gaugeBattery);
+        tvRange = panelView.findViewById(R.id.tvRange);
+        tvAc = panelView.findViewById(R.id.tvAc);
+        tvDoor = panelView.findViewById(R.id.tvDoor);
+        btnExpand = panelView.findViewById(R.id.btnExpand);
+        btnClose = panelView.findViewById(R.id.btnClosePanel);
+
+        gaugeBattery.setColors(
+            context.getColor(R.color.error),
+            context.getColor(android.R.color.holo_orange_light),
+            context.getColor(android.R.color.holo_green_light)
+        );
+    }
+
+    private void setupButtons() {
+        btnClose.setOnClickListener(v -> hide());
+        btnExpand.setOnClickListener(v -> {
+            if (expandListener != null) {
+                expandListener.onExpand();
+            }
+        });
     }
 
     public void toggle() {
@@ -53,28 +102,25 @@ public class FloatingVehiclePanel {
 
     public boolean isShowing() { return isShowing; }
 
-    private void setupCloseButton() {
-        ImageButton btn = panelView.findViewById(R.id.btnClosePanel);
-        btn.setOnClickListener(v -> hide());
-    }
-
     private void setupDrag() {
-        panelView.setOnTouchListener((v, event) -> {
+        View titleArea = (View) panelView.findViewById(R.id.btnClosePanel).getParent();
+        titleArea.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
-                    dX = v.getX() - event.getRawX();
-                    dY = v.getY() - event.getRawY();
+                    dX = panelView.getX() - event.getRawX();
+                    dY = panelView.getY() - event.getRawY();
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     float newX = event.getRawX() + dX;
                     float newY = event.getRawY() + dY;
                     if (parentLayout != null) {
-                        int maxX = parentLayout.getWidth() - v.getWidth();
-                        int maxY = parentLayout.getHeight() - v.getHeight();
+                        int maxX = parentLayout.getWidth() - panelView.getWidth();
+                        int maxY = parentLayout.getHeight() - panelView.getHeight();
                         newX = Math.max(0, Math.min(newX, maxX));
                         newY = Math.max(0, Math.min(newY, maxY));
                     }
-                    v.animate().x(newX).y(newY).setDuration(0).start();
+                    panelView.setX(newX);
+                    panelView.setY(newY);
                     return true;
                 default:
                     return false;
@@ -84,54 +130,79 @@ public class FloatingVehiclePanel {
 
     private void bindData() {
         if (panelView == null) return;
-        LinearLayout container = panelView.findViewById(R.id.contentContainer);
-        container.removeAllViews();
 
-        addRow(container, vehicleState.getBatteryText());
-        addRow(container, vehicleState.getRangeText());
-        addRow(container, vehicleState.getTireText());
-        for (int i = 0; i < 4; i++) addRow(container, vehicleState.getDoorText(i));
-        for (int i = 0; i < 4; i++) addRow(container, vehicleState.getWindowText(i));
-        for (int i = 0; i < 2; i++) addRow(container, vehicleState.getSeatText(i));
-        for (int i = 0; i < 2; i++) addRow(container, vehicleState.getWiperText(i));
-        for (int i = 0; i < 6; i++) addRow(container, vehicleState.getLightText(i));
-        for (int i = 0; i < 2; i++) addRow(container, vehicleState.getMirrorText(i));
-        addRow(container, vehicleState.getAcText());
+        List<String> changed = vehicleState.getLastChangedFields();
+
+        int battery = vehicleState.getBattery();
+        if (battery != lastBattery) {
+            gaugeBattery.animateProgress(battery);
+            lastBattery = battery;
+        }
+
+        int range = vehicleState.getRange();
+        if (range != lastRange) {
+            tvRange.setText("续航 " + range + "km");
+            lastRange = range;
+        }
+
+        boolean acOn = vehicleState.isAcOn();
+        if (acOn != lastAcOn || changed.contains("acOn") || changed.contains("acTemperature")
+                || changed.contains("acMode") || changed.contains("acFanSpeed")) {
+            tvAc.setText(vehicleState.getAcText());
+            lastAcOn = acOn;
+        }
+
+        String doorSummary = vehicleState.getDoorLockStatus();
+        if (!doorSummary.equals(lastDoorSummary)) {
+            tvDoor.setText(summarizeDoors(doorSummary));
+            lastDoorSummary = doorSummary;
+        }
+
+        for (String field : changed) {
+            flashViewForField(field);
+        }
+
+        vehicleState.clearLastChangedFields();
     }
 
-    private void addRow(LinearLayout container, String text) {
-        String[] parts = text.split(" ", 2);
-        String label = parts[0];
-        String value = parts.length > 1 ? parts[1] : "";
-
-        LinearLayout row = new LinearLayout(context);
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, (int) dpToPx(40)));
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-
-        TextView labelView = new TextView(context);
-        labelView.setText(label);
-        labelView.setTextColor(0xFFFFFFFF);
-        labelView.setTextSize(14);
-
-        TextView valueView = new TextView(context);
-        valueView.setText(value);
-        valueView.setTextColor(0xFF0A84FF);
-        valueView.setTextSize(14);
-
-        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT);
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp1.weight = 1;
-        lp2.weight = 2;
-        labelView.setLayoutParams(lp1);
-        valueView.setLayoutParams(lp2);
-
-        row.addView(labelView);
-        row.addView(valueView);
-        container.addView(row);
+    private String summarizeDoors(String fullStatus) {
+        if (fullStatus.contains("关闭已锁") && !fullStatus.contains("关闭解锁")) {
+            return "车门 全部已锁";
+        }
+        if (fullStatus.contains("关闭解锁") && !fullStatus.contains("关闭已锁")) {
+            return "车门 全部解锁";
+        }
+        return "车门 部分解锁";
     }
 
-    private float dpToPx(float dp) {
-        return dp * context.getResources().getDisplayMetrics().density;
+    private void flashViewForField(String field) {
+        if (field.equals("battery")) {
+            flashBackground(gaugeBattery);
+        } else if (field.equals("range") || field.equals("tirePressure")) {
+            flashBackground(tvRange);
+        } else if (field.startsWith("ac")) {
+            flashBackground(tvAc);
+            flashTextColor(tvAc);
+        } else if (field.startsWith("door") || field.startsWith("window")) {
+            flashBackground(tvDoor);
+            flashTextColor(tvDoor);
+        }
+    }
+
+    private void flashBackground(View view) {
+        int primary = context.getColor(R.color.primary);
+        int transparent = 0x00FFFFFF;
+        ValueAnimator animator = ValueAnimator.ofObject(new ArgbEvaluator(), transparent, primary & 0x33FFFFFF, transparent);
+        animator.setDuration(500);
+        animator.addUpdateListener(animation -> view.setBackgroundColor((Integer) animation.getAnimatedValue()));
+        animator.start();
+    }
+
+    private void flashTextColor(TextView tv) {
+        int original = tv.getCurrentTextColor();
+        int primary = context.getColor(R.color.primary);
+        ObjectAnimator animator = ObjectAnimator.ofArgb(tv, "textColor", original, primary, original);
+        animator.setDuration(600);
+        animator.start();
     }
 }
