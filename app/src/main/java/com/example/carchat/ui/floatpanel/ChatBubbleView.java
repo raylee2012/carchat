@@ -85,6 +85,7 @@ public class ChatBubbleView extends FrameLayout {
     }
 
     private void snapToEdge() {
+        if (getWidth() <= 0) return;
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int centerX = layoutParams.x + getWidth() / 2;
         int newX = centerX < screenW / 2 ? 0 : screenW - getWidth();

@@ -9,6 +9,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import androidx.lifecycle.Observer;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
@@ -22,6 +23,7 @@ import com.example.carchat.ui.chat.MessageAdapter;
 import com.example.carchat.ui.common.MarkdownRenderer;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class ChatCardView extends LinearLayout {
 
@@ -42,6 +44,9 @@ public class ChatCardView extends LinearLayout {
 
     private float initialTouchX, initialTouchY;
     private float initialX, initialY;
+
+    private Observer<List<Message>> messagesObserver;
+    private Observer<Boolean> loadingObserver;
 
     public interface OnCloseListener {
         void onClose();
@@ -72,16 +77,18 @@ public class ChatCardView extends LinearLayout {
         messageList.setAdapter(adapter);
         ((SimpleItemAnimator) messageList.getItemAnimator()).setSupportsChangeAnimations(false);
 
-        viewModel.getMessages().observeForever(messages -> {
+        messagesObserver = messages -> {
             if (messages == null) return;
             adapter.updateMessages(messages);
             int last = messages.size() - 1;
             if (last >= 0) messageList.smoothScrollToPosition(last);
-        });
+        };
+        viewModel.getMessages().observeForever(messagesObserver);
 
-        viewModel.getIsLoading().observeForever(loading -> {
+        loadingObserver = loading -> {
             btnSend.setEnabled(!Boolean.TRUE.equals(loading));
-        });
+        };
+        viewModel.getIsLoading().observeForever(loadingObserver);
 
         btnSend.setOnClickListener(v -> sendMessage());
         btnClose.setOnClickListener(v -> {
@@ -166,5 +173,14 @@ public class ChatCardView extends LinearLayout {
     public void release() {
         IAsrManager.getInstance().stopRecord();
         IAsrManager.getInstance().stopPlayTts();
+
+        if (messagesObserver != null) {
+            viewModel.getMessages().removeObserver(messagesObserver);
+            messagesObserver = null;
+        }
+        if (loadingObserver != null) {
+            viewModel.getIsLoading().removeObserver(loadingObserver);
+            loadingObserver = null;
+        }
     }
 }

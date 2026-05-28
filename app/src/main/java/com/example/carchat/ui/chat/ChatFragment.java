@@ -231,33 +231,7 @@ public class ChatFragment extends Fragment {
             }
         });
 
-        IAsrManager.getInstance().setOnAsrResultListener(new IAsrResultListener() {
-            @Override
-            public void onFail(String errorMsg) {
-                requireActivity().runOnUiThread(() -> {
-                    binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
-                });
-            }
-
-            @Override
-            public void onStart() {
-                requireActivity().runOnUiThread(() -> {
-                    binding.btnRecord.setBackgroundResource(R.drawable.bg_disable_circle);
-                });
-            }
-
-            @Override
-            public void onResult(@AsrDef.AsrResultStatus int status, String result) {
-                requireActivity().runOnUiThread(() -> binding.editText.setText(result));
-            }
-
-            @Override
-            public void onFinish() {
-                requireActivity().runOnUiThread(() -> {
-                    binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
-                });
-            }
-        });
+        IAsrManager.getInstance().setOnAsrResultListener(createAsrResultListener());
         binding.btnRecord.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
@@ -381,6 +355,42 @@ public class ChatFragment extends Fragment {
     private void resendLastMessage() {
         viewModel.clearError();
         viewModel.retryLastMessage();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        IAsrManager.getInstance().setOnAsrResultListener(createAsrResultListener());
+    }
+
+    private IAsrResultListener createAsrResultListener() {
+        return new IAsrResultListener() {
+            @Override
+            public void onFail(String errorMsg) {
+                requireActivity().runOnUiThread(() -> {
+                    binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
+                });
+            }
+
+            @Override
+            public void onStart() {
+                requireActivity().runOnUiThread(() -> {
+                    binding.btnRecord.setBackgroundResource(R.drawable.bg_disable_circle);
+                });
+            }
+
+            @Override
+            public void onResult(@AsrDef.AsrResultStatus int status, String result) {
+                requireActivity().runOnUiThread(() -> binding.editText.setText(result));
+            }
+
+            @Override
+            public void onFinish() {
+                requireActivity().runOnUiThread(() -> {
+                    binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
+                });
+            }
+        };
     }
 
     @Override

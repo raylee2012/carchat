@@ -158,7 +158,7 @@ public class ChatOverlayManager {
         int cardHeight = (int) (screenH * 0.6);
         cardParams = new WindowManager.LayoutParams(
             cardW,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            cardHeight,
             overlayType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,

@@ -2,6 +2,7 @@ package com.example.carchat.ui.floatpanel;
 
 import androidx.lifecycle.MutableLiveData;
 
+import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.ToolCallDecision;
@@ -9,15 +10,19 @@ import com.example.carchat.domain.usecase.FunctionCallUseCase;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
+import dagger.hilt.android.qualifiers.ApplicationContext;
+
 @Singleton
 public class FloatingChatViewModel {
 
     private final FunctionCallUseCase functionCallUseCase;
+    private final android.content.Context appContext;
 
     private final MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
@@ -25,9 +30,12 @@ public class FloatingChatViewModel {
 
     private String sessionId;
     private String previousResponseId;
+    private final AtomicBoolean isSending = new AtomicBoolean(false);
 
     @Inject
-    public FloatingChatViewModel(FunctionCallUseCase functionCallUseCase) {
+    public FloatingChatViewModel(@ApplicationContext android.content.Context appContext,
+                                 FunctionCallUseCase functionCallUseCase) {
+        this.appContext = appContext;
         this.functionCallUseCase = functionCallUseCase;
     }
 
@@ -44,9 +52,14 @@ public class FloatingChatViewModel {
 
     public void sendText(String text) {
         if (text == null || text.trim().isEmpty()) return;
-        if (Boolean.TRUE.equals(isLoading.getValue())) return;
+        if (!isSending.compareAndSet(false, true)) return;
 
         String trimmed = text.trim();
+        if (!ApiKeyManager.hasApiKey(appContext)) {
+            isSending.set(false);
+            error.setValue("请先设置 API Key");
+            return;
+        }
         isLoading.setValue(true);
         error.setValue(null);
 
@@ -119,6 +132,7 @@ public class FloatingChatViewModel {
                     }
                     messages.setValue(currentList);
                     isLoading.setValue(false);
+                    isSending.set(false);
                     com.cornex.asr.IAsrManager.getInstance().startPlayTts(fullMessage.getContent());
                 }
 
@@ -137,6 +151,7 @@ public class FloatingChatViewModel {
                     messages.setValue(currentList);
                     error.setValue(err);
                     isLoading.setValue(false);
+                    isSending.set(false);
                 }
 
                 @Override
