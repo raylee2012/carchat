@@ -1,5 +1,6 @@
 package com.example.carchat.ui.chat;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -7,6 +8,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -23,6 +25,10 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cornex.asr.IAsrManager;
+import com.cornex.asr.api.IAsrResultListener;
+import com.cornex.asr.api.IPermissionListener;
+import com.cornex.asr.constants.AsrDef;
 import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.data.repository.SessionRepository;
@@ -35,6 +41,7 @@ import com.example.carchat.ui.settings.SettingsActivity;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import javax.inject.Inject;
 
@@ -216,6 +223,56 @@ public class ChatFragment extends Fragment {
             imagePickerLauncher.launch("image/*"));
         binding.btnFile.setOnClickListener(v ->
             filePickerLauncher.launch(new String[]{"text/plain", "application/pdf"}));
+
+        viewModel.getLastAssistantText().observe(getViewLifecycleOwner(), text -> {
+            if (!TextUtils.isEmpty(text)) {
+                IAsrManager.getInstance().startPlayTts(text);
+            }
+        });
+
+        IAsrManager.getInstance().setOnAsrResultListener(new IAsrResultListener() {
+            @Override
+            public void onFail(String errorMsg) {
+                requireActivity().runOnUiThread(() -> {
+                    binding.btnRecord.setEnabled(true);
+                    binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
+                });
+            }
+
+            @Override
+            public void onStart() {
+                requireActivity().runOnUiThread(() -> {
+                    binding.btnRecord.setEnabled(false);
+                    binding.btnRecord.setBackgroundResource(R.drawable.bg_disable_circle);
+                });
+            }
+
+            @Override
+            public void onResult(@AsrDef.AsrResultStatus int status, String result) {
+                requireActivity().runOnUiThread(() -> binding.editText.setText(result));
+            }
+
+            @Override
+            public void onFinish() {
+                requireActivity().runOnUiThread(() -> {
+                    binding.btnRecord.setEnabled(true);
+                    binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
+                });
+            }
+        });
+        binding.btnRecord.setOnClickListener(v ->
+                IAsrManager.getInstance().permissionRequest(requireActivity(), List.of(Manifest.permission.RECORD_AUDIO),
+                        new IPermissionListener() {
+                            @Override
+                            public void hasPermission(List<String> granted, boolean all) {
+                                IAsrManager.getInstance().startRecord();
+                            }
+
+                            @Override
+                            public void noPermission(List<String> denied, boolean quick) {
+
+                            }
+                        }));
     }
 
     private void handleFileResult(Uri uri) {

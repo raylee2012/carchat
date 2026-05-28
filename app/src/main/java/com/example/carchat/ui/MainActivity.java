@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -11,6 +12,9 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cornex.asr.IAsrManager;
+import com.cornex.asr.api.IPermissionListener;
+import com.cornex.asr.constants.AsrDef;
 import com.example.carchat.R;
 import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.ActivityMainBinding;
@@ -19,6 +23,8 @@ import com.example.carchat.ui.chat.ChatViewModel;
 import com.example.carchat.ui.floatpanel.WindowOverlayManager;
 import com.example.carchat.ui.sessionlist.SessionAdapter;
 import com.example.carchat.ui.sessionlist.SessionListViewModel;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -110,5 +116,23 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }
+
+        IAsrManager.getInstance().permissionRequest(this, AsrDef.LOG_PERMISSION_LIST, new IPermissionListener() {
+            @Override
+            public void hasPermission(@Nullable List<@Nullable String> granted, boolean all) {
+                Log.d("MainActivity", "hasPermission: " + granted + ", all: " + all);
+            }
+
+            @Override
+            public void noPermission(@Nullable List<@Nullable String> denied, boolean quick) {
+
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        IAsrManager.getInstance().dispose();
     }
 }

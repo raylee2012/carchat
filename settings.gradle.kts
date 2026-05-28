@@ -20,3 +20,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "CarChat"
 include(":app")
+include(":localLibs:sparkaar", ":localLibs:codecaar")
+include(":asr")

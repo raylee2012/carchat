@@ -40,6 +40,8 @@ public class ChatViewModel extends ViewModel {
     private final MutableLiveData<String> currentSessionTitle = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> loadingMore = new MutableLiveData<>(false);
 
+    private final MutableLiveData<String> mLastAssistantText = new MutableLiveData<>(null);
+
     private boolean webSearchEnabled = false;
     private String lastSentText = null;
     private int currentPage = 0;
@@ -83,6 +85,10 @@ public class ChatViewModel extends ViewModel {
 
     public LiveData<Boolean> getLoadingMore() {
         return loadingMore;
+    }
+
+    public MutableLiveData<String> getLastAssistantText() {
+        return mLastAssistantText;
     }
 
     public boolean isWebSearchEnabled() {
@@ -247,6 +253,7 @@ public class ChatViewModel extends ViewModel {
                             }
                             messages.setValue(currentList);
                             isLoading.setValue(false);
+                            mLastAssistantText.setValue(fullMessage.getContent());
                             chatRepository.saveMessageSync(fullMessage);
                             return;
                         }
