@@ -11,6 +11,7 @@ import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -234,7 +235,6 @@ public class ChatFragment extends Fragment {
             @Override
             public void onFail(String errorMsg) {
                 requireActivity().runOnUiThread(() -> {
-                    binding.btnRecord.setEnabled(true);
                     binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
                 });
             }
@@ -242,7 +242,6 @@ public class ChatFragment extends Fragment {
             @Override
             public void onStart() {
                 requireActivity().runOnUiThread(() -> {
-                    binding.btnRecord.setEnabled(false);
                     binding.btnRecord.setBackgroundResource(R.drawable.bg_disable_circle);
                 });
             }
@@ -255,24 +254,24 @@ public class ChatFragment extends Fragment {
             @Override
             public void onFinish() {
                 requireActivity().runOnUiThread(() -> {
-                    binding.btnRecord.setEnabled(true);
                     binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
                 });
             }
         });
-        binding.btnRecord.setOnClickListener(v ->
-                IAsrManager.getInstance().permissionRequest(requireActivity(), List.of(Manifest.permission.RECORD_AUDIO),
-                        new IPermissionListener() {
-                            @Override
-                            public void hasPermission(List<String> granted, boolean all) {
-                                IAsrManager.getInstance().startRecord();
-                            }
-
-                            @Override
-                            public void noPermission(List<String> denied, boolean quick) {
-
-                            }
-                        }));
+        binding.btnRecord.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.setBackgroundResource(R.drawable.bg_disable_circle);
+                    IAsrManager.getInstance().startRecord();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.setBackgroundResource(R.drawable.bg_send_circle);
+                    IAsrManager.getInstance().stopRecord();
+                    return true;
+            }
+            return false;
+        });
     }
 
     private void handleFileResult(Uri uri) {
