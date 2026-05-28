@@ -31,6 +31,7 @@
     <color name="error">#D32F2F</color>
     
     <!-- Divider / Border -->
+    <color name="drag_handle">#40000000</color>
     <color name="divider">#E8E8E8</color>
 
     <!-- Gauge -->
