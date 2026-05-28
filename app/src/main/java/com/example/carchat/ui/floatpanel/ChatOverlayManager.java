@@ -160,8 +160,8 @@ public class ChatOverlayManager {
             cardW,
             cardHeight,
             overlayType,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         );
         cardParams.gravity = Gravity.TOP | Gravity.START;
