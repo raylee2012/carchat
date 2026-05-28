@@ -30,6 +30,7 @@ public class ChatOverlayManager {
     private WindowManager.LayoutParams cardParams;
 
     private final FloatingChatViewModel viewModel;
+    private DefaultLifecycleObserver lifecycleObserver;
 
     public enum State { HIDDEN, BUBBLE_SHOWN, CARD_SHOWN }
     private State currentState = State.HIDDEN;
@@ -46,27 +47,33 @@ public class ChatOverlayManager {
 
         if (!android.provider.Settings.canDrawOverlays(context)) return;
 
+        initialized = true;
+
         createBubbleView();
         createCardView();
 
         windowManager.addView(bubbleView, bubbleParams);
         windowManager.addView(cardView, cardParams);
 
-        initialized = true;
-
-        ProcessLifecycleOwner.get().getLifecycle().addObserver(new DefaultLifecycleObserver() {
+        lifecycleObserver = new DefaultLifecycleObserver() {
             @Override public void onStop(@NonNull LifecycleOwner owner) {
                 showBubble();
             }
             @Override public void onStart(@NonNull LifecycleOwner owner) {
                 hideAll();
             }
-        });
+        };
+        ProcessLifecycleOwner.get().getLifecycle().addObserver(lifecycleObserver);
     }
 
     public void release() {
         if (!initialized) return;
         initialized = false;
+
+        if (lifecycleObserver != null) {
+            ProcessLifecycleOwner.get().getLifecycle().removeObserver(lifecycleObserver);
+            lifecycleObserver = null;
+        }
 
         if (cardView != null) cardView.release();
         if (bubbleView != null && bubbleView.getWindowToken() != null) {
@@ -102,7 +109,7 @@ public class ChatOverlayManager {
     }
 
     private void hideAll() {
-        if (!initialized) return;
+        if (!initialized || currentState == State.HIDDEN) return;
         if (cardView != null) cardView.release();
         if (bubbleView != null) bubbleView.hide();
         if (cardView != null) cardView.hide();
