@@ -96,13 +96,14 @@ public class ArkApiService {
                             com.google.gson.JsonObject item = obj.get("item").getAsJsonObject();
                             String itemType = item.has("type") ? item.get("type").getAsString() : "";
                             if ("function_call".equals(itemType)) {
+                                String itemId = item.has("id") ? item.get("id").getAsString() : "";
                                 String callId = item.has("call_id") ? item.get("call_id").getAsString() : "";
                                 String fname = item.has("name") ? item.get("name").getAsString() : "";
-                                Log.d(TAG, "SSE function_call added: name=" + fname + " callId=" + callId);
+                                Log.d(TAG, "SSE function_call added: name=" + fname + " itemId=" + itemId + " callId=" + callId);
                                 PendingFunctionCall pending = new PendingFunctionCall();
                                 pending.callId = callId;
                                 pending.name = fname;
-                                pendingCalls.put(callId, pending);
+                                pendingCalls.put(itemId, pending);
                             } else {
                                 Log.d(TAG, "SSE output_item.added: itemType=" + itemType);
                             }
@@ -112,8 +113,8 @@ public class ArkApiService {
                             String delta = obj.get("delta").getAsString();
                             Log.d(TAG, "SSE function_call_arguments.delta=" + delta);
                             if (delta != null && !delta.isEmpty()) {
-                                String callId = obj.has("call_id") ? obj.get("call_id").getAsString() : "";
-                                PendingFunctionCall pending = callId.isEmpty() ? null : pendingCalls.get(callId);
+                                String itemId = obj.has("item_id") ? obj.get("item_id").getAsString() : "";
+                                PendingFunctionCall pending = itemId.isEmpty() ? null : pendingCalls.get(itemId);
                                 if (pending == null && !pendingCalls.isEmpty()) {
                                     pending = pendingCalls.values().iterator().next();
                                 }

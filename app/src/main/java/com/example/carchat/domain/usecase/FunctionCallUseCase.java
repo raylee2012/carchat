@@ -111,7 +111,7 @@ public class FunctionCallUseCase {
                         mainHandler.post(() -> callback.onToolPlan(plan, decisions -> {
                             List<ChatResponse.ToolCall> approvedApiCalls = filterApproved(pendingToolCalls, decisions);
                             if (!approvedApiCalls.isEmpty()) {
-                                handleToolCalls(sessionId, approvedApiCalls, firstResponseId, webSearch, callback);
+                                handleToolCalls(sessionId, approvedApiCalls, firstResponseId, 1, webSearch, callback);
                             } else {
                                 Message cancelMsg = new Message(
                                     java.util.UUID.randomUUID().toString(),
@@ -123,7 +123,7 @@ public class FunctionCallUseCase {
                             }
                         }));
                     } else {
-                        handleToolCalls(sessionId, pendingToolCalls, firstResponseId, webSearch, callback);
+                        handleToolCalls(sessionId, pendingToolCalls, firstResponseId, 1, webSearch, callback);
                     }
                 } else {
                     Message finalMsg = new Message(
@@ -185,12 +185,17 @@ public class FunctionCallUseCase {
     }
 
     private void handleToolCalls(String sessionId, List<ChatResponse.ToolCall> apiToolCalls,
-                                 String previousResponseId,
+                                 String previousResponseId, int round,
                                  boolean webSearch, FunctionCallCallback callback) {
-        Log.d(TAG, "handleToolCalls: count=" + apiToolCalls.size() + " previousResponseId=" + previousResponseId);
+        Log.d(TAG, "handleToolCalls: round=" + round + " count=" + apiToolCalls.size() + " previousResponseId=" + previousResponseId);
+        if (round >= MAX_TOOL_ROUNDS) {
+            Log.w(TAG, "handleToolCalls: max rounds reached");
+            mainHandler.post(() -> callback.onError("工具调用超过最大轮次"));
+            return;
+        }
         mainHandler.post(() -> callback.onToolExecutionStarted());
 
-        List<Map<String, Object>> secondInput = new ArrayList<>();
+        List<Map<String, Object>> toolOutputs = new ArrayList<>();
 
         for (ChatResponse.ToolCall tc : apiToolCalls) {
             String args = tc.getFunction().getArguments();
@@ -218,57 +223,65 @@ public class FunctionCallUseCase {
             outputObj.addProperty("type", "function_call_output");
             outputObj.addProperty("call_id", tc.getId());
             outputObj.addProperty("output", result.getContent());
-            secondInput.add(gson.fromJson(outputObj, Map.class));
+            toolOutputs.add(gson.fromJson(outputObj, Map.class));
         }
 
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
             null,
-            secondInput,
+            toolOutputs,
             previousResponseId,
             null,
             webSearch,
             true,
             true
         );
-        Log.d(TAG, "secondRound request: " + gson.toJson(request));
+        Log.d(TAG, "toolRound[" + round + "] request: " + gson.toJson(request));
 
         apiService.streamChat(request, new ArkApiService.StreamCallback() {
-            private final StringBuilder finalContent = new StringBuilder();
+            private final StringBuilder contentBuilder = new StringBuilder();
+            private List<ChatResponse.ToolCall> moreToolCalls = null;
+            private String thisResponseId;
 
             @Override
             public void onStreamContent(String delta) {
-                Log.d(TAG, "secondRound onStreamContent: delta=" + delta);
-                finalContent.append(delta);
+                Log.d(TAG, "toolRound[" + round + "] onStreamContent: delta=" + delta);
+                contentBuilder.append(delta);
                 mainHandler.post(() -> callback.onStreamContent(delta));
             }
 
             @Override
             public void onToolCalls(List<ChatResponse.ToolCall> toolCalls) {
-                Log.w(TAG, "secondRound unexpected tool_calls");
+                Log.d(TAG, "toolRound[" + round + "] onToolCalls: count=" + toolCalls.size());
+                moreToolCalls = toolCalls;
             }
 
             @Override
             public void onComplete() {
-                Log.d(TAG, "secondRound onComplete: len=" + finalContent.length());
-                Message finalMsg = new Message(
-                    java.util.UUID.randomUUID().toString(),
-                    sessionId, "assistant", "text",
-                    finalContent.toString(), null,
-                    System.currentTimeMillis()
-                );
-                mainHandler.post(() -> callback.onComplete(finalMsg));
+                Log.d(TAG, "toolRound[" + round + "] onComplete: len=" + contentBuilder.length() + " moreToolCalls=" + (moreToolCalls != null));
+                if (moreToolCalls != null && !moreToolCalls.isEmpty()) {
+                    handleToolCalls(sessionId, moreToolCalls, thisResponseId, round + 1, webSearch, callback);
+                } else {
+                    Message finalMsg = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sessionId, "assistant", "text",
+                        contentBuilder.toString(), null,
+                        System.currentTimeMillis()
+                    );
+                    mainHandler.post(() -> callback.onComplete(finalMsg));
+                }
             }
 
             @Override
             public void onResponseId(String responseId) {
-                Log.d(TAG, "secondRequest onResponseId: " + responseId);
+                Log.d(TAG, "toolRound[" + round + "] onResponseId: " + responseId);
+                thisResponseId = responseId;
                 mainHandler.post(() -> callback.onResponseId(responseId));
             }
 
             @Override
             public void onError(String error) {
-                Log.e(TAG, "secondRound onError: " + error);
+                Log.e(TAG, "toolRound[" + round + "] onError: " + error);
                 mainHandler.post(() -> callback.onError(error));
             }
         });
