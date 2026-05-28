@@ -14,10 +14,14 @@ public class WindowOverlayService extends Service {
     @Inject
     WindowOverlayManager manager;
 
+    @Inject
+    ChatOverlayManager chatOverlayManager;
+
     @Override
     public void onCreate() {
         super.onCreate();
         manager.init(this);
+        chatOverlayManager.init();
     }
 
     @Override
@@ -34,5 +38,6 @@ public class WindowOverlayService extends Service {
     public void onDestroy() {
         super.onDestroy();
         manager.release();
+        chatOverlayManager.release();
     }
 }
