@@ -53,7 +53,7 @@ public class ChatCardView extends LinearLayout {
     }
 
     public ChatCardView(Context context) {
-        super(context);
+        super(new android.view.ContextThemeWrapper(context, R.style.Theme_CarChat));
     }
 
     public void init(FloatingChatViewModel vm, WindowManager wm, WindowManager.LayoutParams params) {
