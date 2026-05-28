@@ -1,0 +1,169 @@
+package com.example.carchat.ui.floatpanel;
+
+import androidx.lifecycle.MutableLiveData;
+
+import com.example.carchat.domain.model.Message;
+import com.example.carchat.domain.model.ToolCall;
+import com.example.carchat.domain.model.ToolCallDecision;
+import com.example.carchat.domain.usecase.FunctionCallUseCase;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
+@Singleton
+public class FloatingChatViewModel {
+
+    private final FunctionCallUseCase functionCallUseCase;
+
+    private final MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
+    private final MutableLiveData<String> error = new MutableLiveData<>(null);
+
+    private String sessionId;
+    private String previousResponseId;
+
+    @Inject
+    public FloatingChatViewModel(FunctionCallUseCase functionCallUseCase) {
+        this.functionCallUseCase = functionCallUseCase;
+    }
+
+    public MutableLiveData<List<Message>> getMessages() { return messages; }
+    public MutableLiveData<Boolean> getIsLoading() { return isLoading; }
+    public MutableLiveData<String> getError() { return error; }
+
+    public void init() {
+        sessionId = java.util.UUID.randomUUID().toString();
+        previousResponseId = null;
+        messages.setValue(new ArrayList<>());
+        error.setValue(null);
+    }
+
+    public void sendText(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        if (Boolean.TRUE.equals(isLoading.getValue())) return;
+
+        String trimmed = text.trim();
+        isLoading.setValue(true);
+        error.setValue(null);
+
+        if (sessionId == null) init();
+
+        List<Message> current = new ArrayList<>(messages.getValue());
+        Message userMsg = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sessionId, "user", "text", trimmed, null,
+            System.currentTimeMillis()
+        );
+        current.add(userMsg);
+
+        Message typingMsg = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sessionId, "assistant", "typing", "", null,
+            System.currentTimeMillis()
+        );
+        typingMsg.setStreaming(true);
+        current.add(typingMsg);
+        messages.setValue(current);
+
+        functionCallUseCase.execute(sessionId, previousResponseId, trimmed, "text", false,
+            new FunctionCallUseCase.FunctionCallCallback() {
+                @Override
+                public void onToolPlan(List<ToolCall> plan, Consumer<List<ToolCallDecision>> onDecision) {
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    Message planMsg = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sessionId, "assistant", "tool_plan", "", null,
+                        System.currentTimeMillis()
+                    );
+                    planMsg.setToolCalls(plan);
+                    Consumer<List<ToolCallDecision>> wrappedDecision = decisions -> {
+                        planMsg.setDecisionConsumer(null);
+                        onDecision.accept(decisions);
+                    };
+                    planMsg.setDecisionConsumer(wrappedDecision);
+                    currentList.add(currentList.size() - 1, planMsg);
+                    messages.setValue(currentList);
+                }
+
+                @Override
+                public void onStreamContent(String delta) {
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    Message last = currentList.isEmpty() ? null : currentList.get(currentList.size() - 1);
+                    if (last != null && "assistant".equals(last.getRole()) && last.isStreaming()) {
+                        last.setContent(last.getContent() + delta);
+                    } else {
+                        Message placeholder = new Message(
+                            java.util.UUID.randomUUID().toString(),
+                            sessionId, "assistant", "text", delta, null,
+                            System.currentTimeMillis()
+                        );
+                        placeholder.setStreaming(true);
+                        currentList.add(placeholder);
+                    }
+                    messages.setValue(currentList);
+                }
+
+                @Override
+                public void onComplete(Message fullMessage) {
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        if ("typing".equals(currentList.get(i).getContentType())
+                                || (currentList.get(i).isStreaming())) {
+                            currentList.set(i, fullMessage);
+                            break;
+                        }
+                    }
+                    messages.setValue(currentList);
+                    isLoading.setValue(false);
+                    com.cornex.asr.IAsrManager.getInstance().startPlayTts(fullMessage.getContent());
+                }
+
+                @Override
+                public void onError(String err) {
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        Message msg = currentList.get(i);
+                        if ("typing".equals(msg.getContentType()) || msg.isStreaming()) {
+                            msg.setError(true);
+                            msg.setStreaming(false);
+                            msg.setContent("[错误: " + err + "]");
+                            break;
+                        }
+                    }
+                    messages.setValue(currentList);
+                    error.setValue(err);
+                    isLoading.setValue(false);
+                }
+
+                @Override
+                public void onToolExecutionStarted() {
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    Message loadingMsg = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sessionId, "assistant", "typing", "", null,
+                        System.currentTimeMillis()
+                    );
+                    loadingMsg.setStreaming(true);
+                    currentList.add(loadingMsg);
+                    messages.setValue(currentList);
+                }
+
+                @Override
+                public void onResponseId(String responseId) {
+                    previousResponseId = responseId;
+                }
+            });
+    }
+
+    public void clearError() {
+        error.setValue(null);
+    }
+
+    public boolean isBusy() {
+        return Boolean.TRUE.equals(isLoading.getValue());
+    }
+}
