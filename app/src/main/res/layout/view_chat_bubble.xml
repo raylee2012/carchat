@@ -3,14 +3,15 @@
     android:id="@+id/bubbleRoot"
     android:layout_width="56dp"
     android:layout_height="56dp"
-    android:background="@drawable/bg_send_circle"
+    android:background="@drawable/bg_bubble"
     android:elevation="8dp">
 
     <ImageView
         android:id="@+id/bubbleIcon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
         android:layout_gravity="center"
-        android:src="@drawable/ic_mic"
+        android:src="@drawable/car"
+        android:scaleType="fitCenter"
         android:contentDescription="@null" />
 </FrameLayout>
