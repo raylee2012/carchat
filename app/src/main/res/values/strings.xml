@@ -135,4 +135,10 @@
 
     <!-- Navigation -->
     <string name="nav_chat_label">车机助手</string>
+
+    <!-- Floating Chat Notification -->
+    <string name="channel_floating_name">浮窗对话</string>
+    <string name="channel_floating_desc">浮窗对话服务通知频道</string>
+    <string name="notification_title">车机助手</string>
+    <string name="notification_text">浮窗对话服务运行中</string>
 </resources>

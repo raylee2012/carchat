@@ -47,6 +47,7 @@ public class ChatCardView extends LinearLayout {
 
     private Observer<List<Message>> messagesObserver;
     private Observer<Boolean> loadingObserver;
+    private IAsrResultListener asrListener;
 
     public interface OnCloseListener {
         void onClose();
@@ -110,7 +111,7 @@ public class ChatCardView extends LinearLayout {
             return false;
         });
 
-        IAsrManager.getInstance().setOnAsrResultListener(new IAsrResultListener() {
+        asrListener = new IAsrResultListener() {
             @Override public void onFail(String errorMsg) { }
             @Override public void onStart() {
                 btnVoice.post(() -> btnVoice.setBackgroundResource(R.drawable.bg_disable_circle));
@@ -121,7 +122,7 @@ public class ChatCardView extends LinearLayout {
             @Override public void onFinish() {
                 btnVoice.post(() -> btnVoice.setBackgroundResource(R.drawable.bg_send_circle));
             }
-        });
+        };
 
         setupDrag();
     }
@@ -164,6 +165,7 @@ public class ChatCardView extends LinearLayout {
 
     public void show() {
         setVisibility(VISIBLE);
+        IAsrManager.getInstance().setOnAsrResultListener(asrListener);
     }
 
     public void hide() {
