@@ -12,6 +12,7 @@ import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.ToolCallDecision;
 import com.example.carchat.domain.model.ToolResult;
+import com.example.carchat.domain.model.VehicleState;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -29,13 +30,15 @@ public class FunctionCallUseCase {
     private static final int MAX_TOOL_ROUNDS = 5;
     private final ArkApiService apiService;
     private final ToolRegistry toolRegistry;
+    private final VehicleState vehicleState;
     private final Gson gson = new Gson();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Inject
-    public FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry) {
+    public FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState) {
         this.apiService = apiService;
         this.toolRegistry = toolRegistry;
+        this.vehicleState = vehicleState;
     }
 
     public interface FunctionCallCallback {
@@ -291,6 +294,21 @@ public class FunctionCallUseCase {
         StringBuilder sb = new StringBuilder();
         sb.append("你是车载助手，负责控制车辆功能。调用对应工具执行用户指令即可。\n");
         sb.append("回复要求：简洁口语化，只说执行结果，如「空调已开启，24度」。\n");
+        sb.append("\n");
+        sb.append("当前车辆状态：\n");
+        sb.append("- 电量: ").append(vehicleState.getBattery()).append("%\n");
+        sb.append("- 续航: ").append(vehicleState.getRange()).append("km\n");
+        if (vehicleState.isAcOn()) {
+            sb.append("- 空调: 已开启, ").append(vehicleState.getAcTemperature()).append("°C\n");
+        }
+        if (vehicleState.hasNavi()) {
+            sb.append("- 当前导航: ").append(vehicleState.getDestination())
+              .append(", 距离").append(vehicleState.getDistance())
+              .append(", 预计").append(vehicleState.getEta()).append("\n");
+        }
+        sb.append("\n");
+        sb.append("重要规则：如果用户发起导航且当前电量低于10%，你必须主动提醒电量不足，");
+        sb.append("建议先去最近的充电站，并询问用户是否仍要继续导航。\n");
         return sb.toString();
     }
 }
