@@ -126,6 +126,7 @@ class AsrImpl : IAsr, AudioRecorderManager.AudioDataCallback {
             Log.w(TAG, "please ensure app has record permission or init success")
             return
         }
+        mTts.stopPlay()
         if (mAsr == null) {
             mAsr = ASR()
             mAsr!!.language(AsrDef.LANGUAGE_ZH_CN)
@@ -166,11 +167,13 @@ class AsrImpl : IAsr, AudioRecorderManager.AudioDataCallback {
             Log.w(TAG, "asr is null, please start record first")
             return
         }
+        mIsRecordWrite.set(false)
         if (mAudioRecorderManager != null) {
             mAudioRecorderManager!!.stopRecord()
             mAudioRecorderManager = null
         }
         mAsr!!.stop(false)
+        mAsr = null
         Log.i(TAG, "asr stop success")
     }
 
