@@ -48,6 +48,7 @@ public class ChatCardView extends LinearLayout {
     private Observer<List<Message>> messagesObserver;
     private Observer<Boolean> loadingObserver;
     private IAsrResultListener asrListener;
+    private boolean isVoiceRecording = false;
 
     public interface OnCloseListener {
         void onClose();
@@ -96,23 +97,22 @@ public class ChatCardView extends LinearLayout {
             if (onCloseListener != null) onCloseListener.onClose();
         });
 
-        btnVoice.setOnTouchListener((v, event) -> {
-            switch (event.getAction()) {
-                case MotionEvent.ACTION_DOWN:
-                    v.setBackgroundResource(R.drawable.bg_disable_circle);
-                    IAsrManager.getInstance().startRecord();
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    v.setBackgroundResource(R.drawable.bg_send_circle);
-                    IAsrManager.getInstance().stopRecord();
-                    return true;
+        btnVoice.setOnClickListener(v -> {
+            if (isVoiceRecording) {
+                stopVoiceRecording();
+            } else if (androidx.core.content.ContextCompat.checkSelfPermission(
+                    getContext(), android.Manifest.permission.RECORD_AUDIO)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                startVoiceRecording();
+            } else {
+                editText.setHint("请先到主界面授权麦克风权限");
             }
-            return false;
         });
 
         asrListener = new IAsrResultListener() {
-            @Override public void onFail(String errorMsg) { }
+            @Override public void onFail(String errorMsg) {
+                stopVoiceRecording();
+            }
             @Override public void onStart() {
                 btnVoice.post(() -> btnVoice.setBackgroundResource(R.drawable.bg_disable_circle));
             }
@@ -120,7 +120,11 @@ public class ChatCardView extends LinearLayout {
                 editText.post(() -> editText.setText(result));
             }
             @Override public void onFinish() {
-                btnVoice.post(() -> btnVoice.setBackgroundResource(R.drawable.bg_send_circle));
+                btnVoice.post(() -> {
+                    isVoiceRecording = false;
+                    stopPulseAnimation(btnVoice);
+                    btnVoice.setBackgroundResource(R.drawable.bg_send_circle);
+                });
             }
         };
 
@@ -161,6 +165,38 @@ public class ChatCardView extends LinearLayout {
         if (text.isEmpty()) return;
         viewModel.sendText(text);
         editText.setText("");
+    }
+
+    private void startVoiceRecording() {
+        isVoiceRecording = true;
+        startPulseAnimation(btnVoice);
+        IAsrManager.getInstance().startRecord();
+    }
+
+    private void stopVoiceRecording() {
+        isVoiceRecording = false;
+        stopPulseAnimation(btnVoice);
+        btnVoice.setBackgroundResource(R.drawable.bg_send_circle);
+        IAsrManager.getInstance().stopRecord();
+    }
+
+    private void startPulseAnimation(View view) {
+        android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(1f, 0.4f);
+        anim.setDuration(600);
+        anim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        anim.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        anim.addUpdateListener(a -> view.setAlpha((float) a.getAnimatedValue()));
+        view.setTag(R.id.btnSend, anim);
+        anim.start();
+    }
+
+    private void stopPulseAnimation(View view) {
+        android.animation.ValueAnimator anim = (android.animation.ValueAnimator) view.getTag(R.id.btnSend);
+        if (anim != null) {
+            anim.cancel();
+            view.setTag(R.id.btnSend, null);
+        }
+        view.setAlpha(1f);
     }
 
     public void show() {

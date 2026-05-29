@@ -59,6 +59,7 @@ public class ChatFragment extends Fragment {
     private ActivityResultLauncher<String[]> filePickerLauncher;
     private int previousMessageCount = 0;
     private boolean isAtBottom = true;
+    private boolean isVoiceRecording = false;
 
     @Inject
     SessionRepository sessionRepository;
@@ -232,20 +233,58 @@ public class ChatFragment extends Fragment {
         });
 
         IAsrManager.getInstance().setOnAsrResultListener(createAsrResultListener());
-        binding.btnRecord.setOnTouchListener((v, event) -> {
-            switch (event.getAction()) {
-                case MotionEvent.ACTION_DOWN:
-                    v.setBackgroundResource(R.drawable.bg_disable_circle);
-                    IAsrManager.getInstance().startRecord();
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    v.setBackgroundResource(R.drawable.bg_send_circle);
-                    IAsrManager.getInstance().stopRecord();
-                    return true;
+        binding.btnRecord.setOnClickListener(v -> {
+            if (isVoiceRecording) {
+                stopVoiceRecording();
+            } else {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(
+                        requireContext(), Manifest.permission.RECORD_AUDIO)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    startVoiceRecording();
+                } else {
+                    IAsrManager.getInstance().permissionRequest(requireActivity(),
+                        java.util.List.of(Manifest.permission.RECORD_AUDIO),
+                        new IPermissionListener() {
+                            @Override public void hasPermission(java.util.List<String> g, boolean all) {
+                                startVoiceRecording();
+                            }
+                            @Override public void noPermission(java.util.List<String> d, boolean q) {}
+                        });
+                }
             }
-            return false;
         });
+    }
+
+    private void startVoiceRecording() {
+        isVoiceRecording = true;
+        startPulseAnimation(binding.btnRecord);
+        IAsrManager.getInstance().startRecord();
+    }
+
+    private void stopVoiceRecording() {
+        isVoiceRecording = false;
+        stopPulseAnimation(binding.btnRecord);
+        binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
+        IAsrManager.getInstance().stopRecord();
+    }
+
+    private void startPulseAnimation(android.view.View view) {
+        android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(1f, 0.4f);
+        anim.setDuration(600);
+        anim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        anim.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        anim.addUpdateListener(a -> view.setAlpha((float) a.getAnimatedValue()));
+        view.setTag(R.id.btnSend, anim);
+        anim.start();
+    }
+
+    private void stopPulseAnimation(android.view.View view) {
+        android.animation.ValueAnimator anim = (android.animation.ValueAnimator) view.getTag(R.id.btnSend);
+        if (anim != null) {
+            anim.cancel();
+            view.setTag(R.id.btnSend, null);
+        }
+        view.setAlpha(1f);
     }
 
     private void handleFileResult(Uri uri) {
@@ -368,6 +407,8 @@ public class ChatFragment extends Fragment {
             @Override
             public void onFail(String errorMsg) {
                 requireActivity().runOnUiThread(() -> {
+                    isVoiceRecording = false;
+                    stopPulseAnimation(binding.btnRecord);
                     binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
                 });
             }
@@ -387,6 +428,8 @@ public class ChatFragment extends Fragment {
             @Override
             public void onFinish() {
                 requireActivity().runOnUiThread(() -> {
+                    isVoiceRecording = false;
+                    stopPulseAnimation(binding.btnRecord);
                     binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
                 });
             }
