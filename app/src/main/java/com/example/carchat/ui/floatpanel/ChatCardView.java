@@ -249,6 +249,22 @@ public class ChatCardView extends LinearLayout {
                     + " msg=" + error.getErrMsg());
             }
         });
+        // Re-register observers if they were removed by release()
+        if (messagesObserver == null) {
+            messagesObserver = messages -> {
+                if (messages == null) return;
+                adapter.updateMessages(messages);
+                int last = messages.size() - 1;
+                if (last >= 0) messageList.smoothScrollToPosition(last);
+            };
+            viewModel.getMessages().observeForever(messagesObserver);
+        }
+        if (loadingObserver == null) {
+            loadingObserver = loading -> {
+                btnSend.setEnabled(!Boolean.TRUE.equals(loading));
+            };
+            viewModel.getIsLoading().observeForever(loadingObserver);
+        }
     }
 
     public void hide() {

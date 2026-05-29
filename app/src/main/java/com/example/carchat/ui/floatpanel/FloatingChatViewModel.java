@@ -48,6 +48,7 @@ public class FloatingChatViewModel {
         previousResponseId = null;
         messages.setValue(new ArrayList<>());
         error.setValue(null);
+        isSending.set(false);
     }
 
     public void sendText(String text) {
