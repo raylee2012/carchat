@@ -232,7 +232,7 @@ public class ChatViewModel extends ViewModel {
 
                 @Override
                 public void onStreamContent(String delta) {
-                    // 复用现有 handleStreamContent 逻辑
+                    // 澶嶇敤鐜版湁 handleStreamContent 閫昏緫
                     handleStreamContent(delta, sid);
                 }
 
@@ -318,19 +318,8 @@ public class ChatViewModel extends ViewModel {
 
                 @Override
                 public void onToolExecutionStarted() {
-                    cancelPendingStreamContent();
-                    List<Message> currentList = new ArrayList<>(messages.getValue());
-                    if (currentList != null) {
-                        Message loadingMsg = new Message(
-                            java.util.UUID.randomUUID().toString(),
-                            currentSessionId.getValue(),
-                            "assistant", "typing", "", null,
-                            System.currentTimeMillis()
-                        );
-                        loadingMsg.setStreaming(true);
-                        currentList.add(loadingMsg);
-                        messages.setValue(currentList);
-                    }
+                    // Keep existing streaming content visible, no need to add another typing indicator.
+                    // handleStreamContent() will append new deltas to the existing placeholder.
                 }
 
                 @Override
@@ -369,32 +358,32 @@ public class ChatViewModel extends ViewModel {
         if (currentList == null) return;
 
         List<Message> updated = new ArrayList<>(currentList);
-        // Remove typing indicator if present
-        boolean hadTyping = false;
+        // Replace the last typing indicator with text placeholder in-place to avoid
+        // RecyclerView remove+insert animations causing a visual gap.
+        boolean replacedTyping = false;
         for (int i = updated.size() - 1; i >= 0; i--) {
             if ("typing".equals(updated.get(i).getContentType())) {
-                updated.remove(i);
-                hadTyping = true;
+                updated.get(i).setContentType("text");
+                updated.get(i).setContent(delta);
+                replacedTyping = true;
+                break;
             }
         }
 
-        Message last = updated.isEmpty() ? null : updated.get(updated.size() - 1);
-        if (last == null || !("assistant".equals(last.getRole()) && last.isStreaming())) {
-            Message placeholder = new Message(
-                java.util.UUID.randomUUID().toString(),
-                sid, "assistant", "text", delta, null,
-                System.currentTimeMillis());
-            placeholder.setStreaming(true);
-            updated.add(placeholder);
-            messages.setValue(updated);
-        } else {
-            last.setContent(last.getContent() + delta);
-            if (hadTyping) {
-                messages.setValue(updated);
+        if (!replacedTyping) {
+            Message last = updated.isEmpty() ? null : updated.get(updated.size() - 1);
+            if (last != null && "assistant".equals(last.getRole()) && last.isStreaming()) {
+                last.setContent(last.getContent() + delta);
             } else {
-                messages.setValue(new ArrayList<>(updated));
+                Message placeholder = new Message(
+                    java.util.UUID.randomUUID().toString(),
+                    sid, "assistant", "text", delta, null,
+                    System.currentTimeMillis());
+                placeholder.setStreaming(true);
+                updated.add(placeholder);
             }
         }
+        messages.setValue(updated);
     }
 
     private void cancelPendingStreamContent() {

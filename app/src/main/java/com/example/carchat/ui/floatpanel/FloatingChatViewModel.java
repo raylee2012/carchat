@@ -87,6 +87,12 @@ public class FloatingChatViewModel {
                 @Override
                 public void onToolPlan(List<ToolCall> plan, Consumer<List<ToolCallDecision>> onDecision) {
                     List<Message> currentList = new ArrayList<>(messages.getValue());
+                    // Remove typing indicators
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        if ("typing".equals(currentList.get(i).getContentType())) {
+                            currentList.remove(i);
+                        }
+                    }
                     Message planMsg = new Message(
                         java.util.UUID.randomUUID().toString(),
                         sessionId, "assistant", "tool_plan", "", null,
@@ -105,17 +111,29 @@ public class FloatingChatViewModel {
                 @Override
                 public void onStreamContent(String delta) {
                     List<Message> currentList = new ArrayList<>(messages.getValue());
-                    Message last = currentList.isEmpty() ? null : currentList.get(currentList.size() - 1);
-                    if (last != null && "assistant".equals(last.getRole()) && last.isStreaming()) {
-                        last.setContent(last.getContent() + delta);
-                    } else {
-                        Message placeholder = new Message(
-                            java.util.UUID.randomUUID().toString(),
-                            sessionId, "assistant", "text", delta, null,
-                            System.currentTimeMillis()
-                        );
-                        placeholder.setStreaming(true);
-                        currentList.add(placeholder);
+                    // Replace last typing indicator with text placeholder in-place
+                    boolean replaced = false;
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        if ("typing".equals(currentList.get(i).getContentType())) {
+                            currentList.get(i).setContentType("text");
+                            currentList.get(i).setContent(delta);
+                            replaced = true;
+                            break;
+                        }
+                    }
+                    if (!replaced) {
+                        Message last = currentList.isEmpty() ? null : currentList.get(currentList.size() - 1);
+                        if (last != null && "assistant".equals(last.getRole()) && last.isStreaming()) {
+                            last.setContent(last.getContent() + delta);
+                        } else {
+                            Message placeholder = new Message(
+                                java.util.UUID.randomUUID().toString(),
+                                sessionId, "assistant", "text", delta, null,
+                                System.currentTimeMillis()
+                            );
+                            placeholder.setStreaming(true);
+                            currentList.add(placeholder);
+                        }
                     }
                     messages.setValue(currentList);
                 }
@@ -156,15 +174,7 @@ public class FloatingChatViewModel {
 
                 @Override
                 public void onToolExecutionStarted() {
-                    List<Message> currentList = new ArrayList<>(messages.getValue());
-                    Message loadingMsg = new Message(
-                        java.util.UUID.randomUUID().toString(),
-                        sessionId, "assistant", "typing", "", null,
-                        System.currentTimeMillis()
-                    );
-                    loadingMsg.setStreaming(true);
-                    currentList.add(loadingMsg);
-                    messages.setValue(currentList);
+                    // Keep existing streaming content visible, no need to add another typing indicator.
                 }
 
                 @Override

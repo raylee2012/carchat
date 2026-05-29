@@ -63,6 +63,7 @@ public class ChatFragment extends Fragment {
     private int previousMessageCount = 0;
     private boolean isAtBottom = true;
     private boolean isVoiceRecording = false;
+    private String lastMessageContentType = null;
 
     @Inject
     SessionRepository sessionRepository;
@@ -128,6 +129,7 @@ public class ChatFragment extends Fragment {
         binding.messageList.setAdapter(adapter);
         ((androidx.recyclerview.widget.SimpleItemAnimator) binding.messageList.getItemAnimator())
             .setSupportsChangeAnimations(false);
+        binding.messageList.setItemAnimator(null);
 
         adapter.setOnImageClickListener((messageId, sessionId) -> {
             Intent intent = new Intent(requireContext(), ImagePreviewActivity.class);
@@ -144,24 +146,36 @@ public class ChatFragment extends Fragment {
             if (newCount == 0) {
                 adapter.setMessageList(messages);
                 adapter.notifyDataSetChanged();
+                lastMessageContentType = null;
             } else if (diff > 0 && previousMessageCount > 0 && messages.get(0).getCreatedAt() < adapter.getOldestMessageTime()) {
                 // Loaded more history messages (inserted at head) — keep scroll position
                 adapter.setMessageList(messages);
                 adapter.notifyItemRangeInserted(0, diff);
+                lastMessageContentType = messages.get(newCount - 1).getContentType();
             } else if (diff == 1) {
                 // Single new message — sync list and notify insert
                 adapter.setMessageList(messages);
                 adapter.notifyItemInserted(newCount - 1);
+                lastMessageContentType = messages.get(newCount - 1).getContentType();
                 if (isAtBottom) scrollToBottom();
             } else if (newCount == previousMessageCount && newCount > 0) {
                 // Streaming update — sync last item and notify change only
                 adapter.setMessageList(messages);
-                adapter.notifyItemChanged(newCount - 1);
+                String newLastType = messages.get(newCount - 1).getContentType();
+                if (lastMessageContentType != null && !lastMessageContentType.equals(newLastType)) {
+                    // View type changed (e.g., typing → text), use remove+insert to avoid visual gap
+                    adapter.notifyItemRemoved(newCount - 1);
+                    adapter.notifyItemInserted(newCount - 1);
+                } else {
+                    adapter.notifyItemChanged(newCount - 1);
+                }
+                lastMessageContentType = newLastType;
                 if (isAtBottom) scrollToBottom();
             } else {
                 // Session switch or bulk load — full refresh, always scroll to bottom
                 adapter.updateMessages(messages);
                 if (newCount > 0) {
+                    lastMessageContentType = messages.get(newCount - 1).getContentType();
                     scrollToBottom();
                 }
             }
