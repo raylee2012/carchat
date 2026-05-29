@@ -41,6 +41,7 @@ public class ChatCardView extends LinearLayout {
     private ImageView btnSend;
     private ImageView btnClose;
     private View dragHandle;
+    private View cardHeader;
 
     private float initialTouchX, initialTouchY;
     private float initialX, initialY;
@@ -73,6 +74,7 @@ public class ChatCardView extends LinearLayout {
         btnSend = findViewById(R.id.btnSend);
         btnClose = findViewById(R.id.btnClose);
         dragHandle = findViewById(R.id.dragHandle);
+        cardHeader = findViewById(R.id.cardHeader);
 
         adapter = new MessageAdapter(new ArrayList<>(), markdownRenderer);
         messageList.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -132,7 +134,7 @@ public class ChatCardView extends LinearLayout {
     }
 
     private void setupDrag() {
-        dragHandle.setOnTouchListener((v, event) -> {
+        cardHeader.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
                     initialTouchX = event.getRawX();
