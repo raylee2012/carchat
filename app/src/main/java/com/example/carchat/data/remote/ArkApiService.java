@@ -28,7 +28,7 @@ import android.util.Log;
 public class ArkApiService {
     private static final String TAG = "ArkApiService";
     private static final String BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
-    public static final String MODEL_ID = "doubao-seed-2-0-pro-260215";
+    public static final String MODEL_ID = "doubao-seed-1-8-251228";
     private final OkHttpClient client;
     private final Gson gson = new Gson();
     private String apiKey;
