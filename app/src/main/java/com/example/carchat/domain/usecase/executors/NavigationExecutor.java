@@ -56,8 +56,16 @@ public class NavigationExecutor implements ToolExecutor {
             String dest = vehicleState.getDestination();
             String dist = vehicleState.getDistance() != null ? vehicleState.getDistance() : "5.8km";
             String time = vehicleState.getEta() != null ? vehicleState.getEta() : "15min";
-            return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS,
-                "已开始导航到" + dest + "，距离" + dist + "，预计" + time);
+            StringBuilder result = new StringBuilder();
+            result.append("已开始导航到").append(dest).append("，距离").append(dist).append("，预计").append(time);
+
+            int battery = vehicleState.getBattery();
+            int range = vehicleState.getRange();
+            if (battery < 10) {
+                result.append("\n\n⚠️ 警告：当前电量仅").append(battery).append("%，续航").append(range)
+                    .append("km。电量过低可能无法到达目的地，强烈建议先去最近的充电站充电！");
+            }
+            return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, result.toString());
         } catch (Exception e) {
             return new ToolResult(null, "navigation", ToolResult.Status.ERROR,
                 "导航失败: " + e.getMessage());
