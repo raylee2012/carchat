@@ -211,6 +211,8 @@ public class WindowOverlayManager {
 
         floatingPanel.setWindowParams(windowManager, panelParams);
         floatingPanel.attach();
+
+        panelView.setVisibility(View.GONE);
     }
 
     private void createMaskView() {
