@@ -5,7 +5,9 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.graphics.Rect;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
@@ -39,7 +41,7 @@ public class ChatCardView extends LinearLayout {
     private EditText editText;
     private ImageView btnVoice;
     private ImageView btnSend;
-    private ImageView btnClose;
+    private ImageButton btnClose;
     private View dragHandle;
     private View cardHeader;
 
@@ -137,6 +139,7 @@ public class ChatCardView extends LinearLayout {
         cardHeader.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
+                    if (isTouchOnView(event, btnClose)) return false;
                     initialTouchX = event.getRawX();
                     initialTouchY = event.getRawY();
                     initialX = layoutParams.x;
@@ -152,6 +155,12 @@ public class ChatCardView extends LinearLayout {
             }
             return false;
         });
+    }
+
+    private boolean isTouchOnView(MotionEvent event, View view) {
+        Rect rect = new Rect();
+        view.getHitRect(rect);
+        return rect.contains((int) event.getX(), (int) event.getY());
     }
 
     public void setOnCloseListener(OnCloseListener listener) {

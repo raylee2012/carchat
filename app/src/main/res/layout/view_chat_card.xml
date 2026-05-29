@@ -29,12 +29,13 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <ImageView
+        <ImageButton
             android:id="@+id/btnClose"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_close"
-            android:padding="4dp"
+            android:tint="@color/text_secondary"
             android:contentDescription="@null" />
     </LinearLayout>
 
