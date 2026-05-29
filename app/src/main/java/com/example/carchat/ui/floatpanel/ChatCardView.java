@@ -167,6 +167,19 @@ public class ChatCardView extends LinearLayout {
         this.onCloseListener = listener;
     }
 
+    public void setMaxContentHeight(int maxPx) {
+        messageList.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (v.getHeight() > maxPx && v.getLayoutParams().height != maxPx) {
+                    v.getLayoutParams().height = maxPx;
+                    v.requestLayout();
+                }
+            }
+        });
+    }
+
     public WindowManager.LayoutParams getLayoutParams() {
         return layoutParams;
     }

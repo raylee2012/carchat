@@ -154,11 +154,11 @@ public class ChatOverlayManager {
         int screenW = context.getResources().getDisplayMetrics().widthPixels;
         int screenH = context.getResources().getDisplayMetrics().heightPixels;
         int cardW = (int) (screenW * 0.3);
+        int cardMaxHeight = (int) (screenH * 0.6);
 
-        int cardHeight = (int) (screenH * 0.6);
         cardParams = new WindowManager.LayoutParams(
             cardW,
-            cardHeight,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             overlayType,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -166,9 +166,11 @@ public class ChatOverlayManager {
         );
         cardParams.gravity = Gravity.TOP | Gravity.START;
         cardParams.x = cardW < screenW ? screenW - cardW - (int) (8 * context.getResources().getDisplayMetrics().density) : 0;
-        cardParams.y = (screenH - cardHeight) / 2;
+        cardParams.y = (screenH - cardMaxHeight) / 2;
 
         cardView.init(viewModel, windowManager, cardParams);
+        int maxRecyclerHeight = cardMaxHeight - (int) (80 * context.getResources().getDisplayMetrics().density);
+        cardView.setMaxContentHeight(maxRecyclerHeight > 0 ? maxRecyclerHeight : maxRecyclerHeight);
         cardView.setOnCloseListener(() -> hideCard());
         cardView.hide();
     }
