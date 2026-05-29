@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.SimpleItemAnimator;
 
 import com.cornex.asr.IAsrManager;
 import com.cornex.asr.api.IAsrResultListener;
+import com.cornex.asr.api.ITtsSynthesisListener;
+import com.cornex.asr.api.SynthesisError;
 import com.cornex.asr.constants.AsrDef;
 import com.example.carchat.R;
 import com.example.carchat.domain.model.Message;
@@ -132,6 +134,17 @@ public class ChatCardView extends LinearLayout {
             }
         };
 
+        IAsrManager.getInstance().setOnTtsSynthesisListener(new ITtsSynthesisListener() {
+            @Override
+            public void onResult(com.cornex.asr.api.SynthesisResult result) {}
+
+            @Override
+            public void onError(SynthesisError error) {
+                android.util.Log.e("ChatCardView", "TTS error: code=" + error.getCode()
+                    + " msg=" + error.getErrMsg());
+            }
+        });
+
         setupDrag();
     }
 
@@ -226,6 +239,16 @@ public class ChatCardView extends LinearLayout {
     public void show() {
         setVisibility(VISIBLE);
         IAsrManager.getInstance().setOnAsrResultListener(asrListener);
+        IAsrManager.getInstance().setOnTtsSynthesisListener(new ITtsSynthesisListener() {
+            @Override
+            public void onResult(com.cornex.asr.api.SynthesisResult result) {}
+
+            @Override
+            public void onError(SynthesisError error) {
+                android.util.Log.e("ChatCardView", "TTS error: code=" + error.getCode()
+                    + " msg=" + error.getErrMsg());
+            }
+        });
     }
 
     public void hide() {

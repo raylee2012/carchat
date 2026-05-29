@@ -43,7 +43,7 @@ class TtsImpl : ITts {
                 return
             }
         }
-        Log.d(TAG, "tts folder exists and path is : " + AsrDef.TTS_WORK_DIR)
+        Log.d(TAG, "tts folder created, path: " + AsrDef.TTS_WORK_DIR)
         val minBufferSize = AudioTrack.getMinBufferSize(
             AsrDef.SAMPLE_RATE,
             AsrDef.CHANNEL_CONFIG,
@@ -66,6 +66,7 @@ class TtsImpl : ITts {
             .setBufferSizeInBytes(minBufferSize)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
+        Log.d(TAG, "tts AudioTrack created, state=" + mAudioTrack!!.state)
         val dbThread = HandlerThread(TAG)
         dbThread.start()
         mHandler = object : Handler(dbThread.getLooper()) {
@@ -94,7 +95,7 @@ class TtsImpl : ITts {
             val audio = result.data
             val audioLen = result.len
             val status = result.status
-            Log.d(TAG, "status：" + result.status)
+            Log.d(TAG, "tts onResult: status=" + result.status + " audioLen=" + audioLen)
             val bundle = Bundle()
             bundle.putByteArray(AsrDef.AUDIO_DATA_KEY, audio)
             val msg = mHandler!!.obtainMessage()
@@ -102,6 +103,7 @@ class TtsImpl : ITts {
             msg.obj = bundle
             mHandler!!.sendMessage(msg)
             if (status == AsrDef.TTS_SYNTHESIS_STATUS_END) {
+                Log.d(TAG, "tts synthesis completed")
                 mHandler!!.sendEmptyMessage(AUDIO_PLAY_END)
             }
             Optional.ofNullable<ITtsSynthesisListener?>(mTtsListener)
@@ -141,6 +143,7 @@ class TtsImpl : ITts {
             stopPlay()
         }
         mIsPlaying = true
+        Log.d(TAG, "tts startPlay begin, text length: " + ttsText.length)
         mHandler!!.sendEmptyMessage(AUDIO_PLAY_START)
         if (mOnlineTTS == null) {
             mOnlineTTS = OnlineTTS(AsrDef.VCN)
@@ -150,8 +153,10 @@ class TtsImpl : ITts {
             // 合成音频的背景音 0:无背景音（默认值） 1:有背景音
             mOnlineTTS!!.bgs(0)
             mOnlineTTS!!.registerCallbacks(mTTSCallback)
+            Log.d(TAG, "tts OnlineTTS created, vcn=" + AsrDef.VCN + " speed=" + AsrDef.SPEED)
         }
         val ret = mOnlineTTS!!.aRun(ttsText)
+        Log.d(TAG, "tts aRun returned: " + ret)
         if (ret != 0) {
             mIsPlaying = false
             Log.e(TAG, "tts aRun failed, ret is : $ret")

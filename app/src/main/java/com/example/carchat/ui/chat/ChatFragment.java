@@ -29,6 +29,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.cornex.asr.IAsrManager;
 import com.cornex.asr.api.IAsrResultListener;
 import com.cornex.asr.api.IPermissionListener;
+import com.cornex.asr.api.ITtsSynthesisListener;
+import com.cornex.asr.api.SynthesisError;
+import com.cornex.asr.api.SynthesisResult;
 import com.cornex.asr.constants.AsrDef;
 import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
@@ -227,12 +230,27 @@ public class ChatFragment extends Fragment {
             filePickerLauncher.launch(new String[]{"text/plain", "application/pdf"}));
 
         viewModel.getLastAssistantText().observe(getViewLifecycleOwner(), text -> {
+            android.util.Log.d("ChatFragment", "getLastAssistantText fired: " +
+                (text == null ? "null" : "length=" + text.length()));
             if (!TextUtils.isEmpty(text)) {
                 IAsrManager.getInstance().startPlayTts(text);
             }
         });
 
         IAsrManager.getInstance().setOnAsrResultListener(createAsrResultListener());
+        IAsrManager.getInstance().setOnTtsSynthesisListener(new ITtsSynthesisListener() {
+            @Override
+            public void onResult(SynthesisResult result) {}
+
+            @Override
+            public void onError(SynthesisError error) {
+                android.util.Log.e("ChatFragment", "TTS error: code=" + error.getCode()
+                    + " msg=" + error.getErrMsg());
+                requireActivity().runOnUiThread(() ->
+                    Snackbar.make(binding.getRoot(), "语音播报失败: " + error.getErrMsg(),
+                        Snackbar.LENGTH_SHORT).show());
+            }
+        });
         binding.btnRecord.setOnClickListener(v -> {
             if (isVoiceRecording) {
                 stopVoiceRecording();
