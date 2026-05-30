@@ -13,6 +13,7 @@ import com.example.carchat.domain.usecase.DeleteSessionUseCase;
 import com.example.carchat.domain.usecase.FunctionCallUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
 import com.example.carchat.domain.usecase.SendMessageUseCase;
+import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.ui.common.VideoSearchHelper;
 
 import java.util.ArrayList;
@@ -50,18 +51,21 @@ public class ChatViewModel extends ViewModel {
     private boolean hasMoreMessages = false;
     private boolean isLoadingMore = false;
     private final Map<String, String> sessionLastResponseIds = new HashMap<>();
+    private final VehicleState vehicleState;
 
     @Inject
     public ChatViewModel(SendMessageUseCase sendMessageUseCase,
                          FunctionCallUseCase functionCallUseCase,
                          GetSessionsUseCase getSessionsUseCase,
                          DeleteSessionUseCase deleteSessionUseCase,
-                         ChatRepository chatRepository) {
+                         ChatRepository chatRepository,
+                         VehicleState vehicleState) {
         this.sendMessageUseCase = sendMessageUseCase;
         this.functionCallUseCase = functionCallUseCase;
         this.getSessionsUseCase = getSessionsUseCase;
         this.deleteSessionUseCase = deleteSessionUseCase;
         this.chatRepository = chatRepository;
+        this.vehicleState = vehicleState;
     }
 
     public LiveData<List<Message>> getMessages() {
@@ -91,6 +95,36 @@ public class ChatViewModel extends ViewModel {
         current.add(videoCard);
         chatRepository.saveMessageSync(videoCard);
         messages.setValue(current);
+    }
+
+    private void injectNaviConfirmIfNeeded(String sid, long afterCreatedAt) {
+        if (!vehicleState.hasNavi() || !vehicleState.hasCoordinates()) return;
+        String dest = vehicleState.getDestination();
+        String dist = vehicleState.getDistance();
+        String eta = vehicleState.getEta();
+        if (dest == null || dest.isEmpty()) return;
+
+        List<Message> currentList = new ArrayList<>(messages.getValue());
+        for (int i = currentList.size() - 1; i >= 0; i--) {
+            if ("navi_confirm".equals(currentList.get(i).getContentType())) {
+                currentList.remove(i);
+            }
+        }
+        String content = (dest != null ? dest : "") + "|"
+            + (dist != null ? dist : "") + "|"
+            + (eta != null ? eta : "") + "|"
+            + vehicleState.getLatitude() + "|"
+            + vehicleState.getLongitude() + "|"
+            + vehicleState.getBattery() + "|"
+            + vehicleState.getRange();
+        Message card = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sid, "assistant", "navi_confirm", content, null,
+            Math.max(System.currentTimeMillis(), afterCreatedAt + 1)
+        );
+        currentList.add(card);
+        chatRepository.saveMessageSync(card);
+        messages.setValue(currentList);
     }
 
     public LiveData<Boolean> getIsLoading() {
@@ -286,6 +320,7 @@ public class ChatViewModel extends ViewModel {
                             isLoading.setValue(false);
                             mLastAssistantText.setValue(fullMessage.getContent());
                             chatRepository.saveMessageSync(fullMessage);
+                            injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt());
                             return;
                         }
                     }
@@ -302,6 +337,7 @@ public class ChatViewModel extends ViewModel {
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     chatRepository.saveMessageSync(fullMessage);
+                    injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt());
                 }
 
                 @Override

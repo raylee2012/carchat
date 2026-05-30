@@ -4,7 +4,7 @@ public class Message {
     private String id;
     private String sessionId;
     private String role;         // "user" | "assistant"
-    private String contentType;  // "text" | "image" | "pdf" | "txt" | "video_search"
+    private String contentType;  // "text" | "image" | "pdf" | "txt" | "video_search" | "navi_confirm"
     private String content;
     private String fileUrl;
     private long createdAt;

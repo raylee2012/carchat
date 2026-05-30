@@ -366,6 +366,9 @@ public class VehicleState {
     public void setDestination(String destination) {
         markChanged("destination");
         this.destination = destination;
+        if (destination == null || destination.isEmpty()) {
+            hasCoordinates = false;
+        }
         notifyStateChanged();
     }
     public String getDistance() { return distance; }
@@ -390,6 +393,17 @@ public class VehicleState {
         String time = (eta != null && !eta.isEmpty()) ? eta : "15min";
         return "\uD83E\uDDED " + destination + " \u00B7 " + dist + " \u00B7 " + time;
     }
+
+    private double latitude = 0;
+    private double longitude = 0;
+    private boolean hasCoordinates = false;
+
+    public double getLatitude() { return latitude; }
+    public void setLatitude(double lat) { this.latitude = lat; this.hasCoordinates = true; }
+    public double getLongitude() { return longitude; }
+    public void setLongitude(double lon) { this.longitude = lon; this.hasCoordinates = true; }
+    public boolean hasCoordinates() { return hasCoordinates; }
+    public void clearCoordinates() { this.hasCoordinates = false; }
 
     // ===== 逐行 getter =====
     public String getBatteryText() { return "电量 " + battery + "%"; }

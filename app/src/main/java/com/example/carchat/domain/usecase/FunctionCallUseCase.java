@@ -292,8 +292,11 @@ public class FunctionCallUseCase {
 
     private String buildSystemPrompt() {
         StringBuilder sb = new StringBuilder();
-        sb.append("你是车载助手，负责控制车辆功能。调用对应工具执行用户指令即可。\n");
-        sb.append("回复要求：简洁口语化，只说执行结果，如「空调已开启，24度」。\n");
+        sb.append("你是车载助手，负责控制车辆功能。\n");
+        sb.append("重要：用户提到导航、开车去某地时，你必须调用navigation工具，不要只回复文字！\n");
+        sb.append("调用navigation时必须传入lat和lon参数（根据地理知识提供精确坐标）。\n");
+        sb.append("其他操作也必须调用对应工具执行，不要口头答复。\n");
+        sb.append("回复要求：简洁口语化，一句话即可，如「好的，已规划」。\n");
         sb.append("\n");
         sb.append("当前车辆状态：\n");
         sb.append("- 电量: ").append(vehicleState.getBattery()).append("%\n");

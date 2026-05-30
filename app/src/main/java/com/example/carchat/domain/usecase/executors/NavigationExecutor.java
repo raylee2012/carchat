@@ -31,9 +31,9 @@ public class NavigationExecutor implements ToolExecutor {
                 vehicleState.setEta(null);
                 if (wasGoing != null && !wasGoing.isEmpty()) {
                     return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS,
-                        "已停止导航到" + wasGoing);
+                        "\u5df2\u505c\u6b62\u5bfc\u822a\u5230" + wasGoing);
                 }
-                return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, "导航未开启");
+                return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, "\u5bfc\u822a\u672a\u5f00\u542f");
             }
 
             String destination = args.has("destination") && !args.get("destination").isJsonNull()
@@ -52,23 +52,40 @@ public class NavigationExecutor implements ToolExecutor {
             if (eta != null) {
                 vehicleState.setEta(eta);
             }
+            if (args.has("lat") && !args.get("lat").isJsonNull()
+                && args.has("lon") && !args.get("lon").isJsonNull()) {
+                double lat = args.get("lat").getAsDouble();
+                double lon = args.get("lon").getAsDouble();
+                if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+                    vehicleState.setLatitude(lat);
+                    vehicleState.setLongitude(lon);
+                }
+            }
 
             String dest = vehicleState.getDestination();
-            String dist = vehicleState.getDistance() != null ? vehicleState.getDistance() : "5.8km";
-            String time = vehicleState.getEta() != null ? vehicleState.getEta() : "15min";
             StringBuilder result = new StringBuilder();
-            result.append("已开始导航到").append(dest).append("，距离").append(dist).append("，预计").append(time);
+            result.append("\u5df2\u8bbe\u7f6e\u5bfc\u822a\u5230").append(dest);
+            if (vehicleState.hasCoordinates()) {
+                result.append("\uff0c\u5750\u6807\u5df2\u8bb0\u5f55");
+            } else {
+                String dist = vehicleState.getDistance() != null ? vehicleState.getDistance() : "5.8km";
+                String time = vehicleState.getEta() != null ? vehicleState.getEta() : "15min";
+                result.append("\uff0c\u8ddd\u79bb").append(dist)
+                    .append("\uff0c\u9884\u8ba1").append(time);
+            }
 
             int battery = vehicleState.getBattery();
             int range = vehicleState.getRange();
             if (battery < 10) {
-                result.append("\n\n⚠️ 警告：当前电量仅").append(battery).append("%，续航").append(range)
-                    .append("km。电量过低可能无法到达目的地，强烈建议先去最近的充电站充电！");
+                result.append("\n\n\u8b66\u544a\uff1a\u5f53\u524d\u7535\u91cf\u4ec5").append(battery)
+                    .append("%\uff0c\u7eed\u822a").append(range)
+                    .append("km\uff0c\u7535\u91cf\u8fc7\u4f4e\u53ef\u80fd\u65e0\u6cd5\u5230\u8fbe\u76ee\u7684\u5730\uff0c\u5efa\u8bae\u5148\u53bb\u6700\u8fd1\u7684\u5145\u7535\u7ad9\u5145\u7535\u3002");
             }
+
             return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, result.toString());
         } catch (Exception e) {
             return new ToolResult(null, "navigation", ToolResult.Status.ERROR,
-                "导航失败: " + e.getMessage());
+                "\u5bfc\u822a\u5931\u8d25: " + e.getMessage());
         }
     }
 }

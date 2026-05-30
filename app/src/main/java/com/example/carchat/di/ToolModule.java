@@ -188,8 +188,8 @@ public class ToolModule {
 
         registry.register(new ToolDefinition(
             "navigation",
-            "导航功能，支持开始和停止导航",
-            "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"description\":\"start 或 stop\"},\"destination\":{\"type\":\"string\",\"description\":\"目的地\"},\"distance\":{\"type\":\"string\",\"description\":\"距离\"},\"eta\":{\"type\":\"string\",\"description\":\"预计时长\"}},\"required\":[\"action\"]}",
+            "导航功能，支持开始和停止导航。调用时请根据地理知识提供目的地的经纬度坐标(lat/lon)，坐标精度到小数点后4位",
+            "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"description\":\"start 或 stop\"},\"destination\":{\"type\":\"string\",\"description\":\"目的地名称\"},\"distance\":{\"type\":\"string\",\"description\":\"距离\"},\"eta\":{\"type\":\"string\",\"description\":\"预计时长\"},\"lat\":{\"type\":\"number\",\"description\":\"目的地纬度\"},\"lon\":{\"type\":\"number\",\"description\":\"目的地经度\"}},\"required\":[\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, navigationExecutor));
 

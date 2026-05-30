@@ -9,6 +9,7 @@ import androidx.arch.core.executor.TaskExecutor;
 
 import com.example.carchat.data.repository.ChatRepository;
 import com.example.carchat.domain.model.Message;
+import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.domain.usecase.DeleteSessionUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
 import com.example.carchat.domain.usecase.FunctionCallUseCase;
@@ -36,6 +37,8 @@ public class ChatViewModelTest {
     private DeleteSessionUseCase deleteSessionUseCase;
     @Mock
     private ChatRepository chatRepository;
+    @Mock
+    private VehicleState vehicleState;
     @Captor
     private ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor;
     @Captor
@@ -65,7 +68,7 @@ public class ChatViewModelTest {
             }
         });
 
-        viewModel = new ChatViewModel(sendMessageUseCase, functionCallUseCase, getSessionsUseCase, deleteSessionUseCase, chatRepository);
+        viewModel = new ChatViewModel(sendMessageUseCase, functionCallUseCase, getSessionsUseCase, deleteSessionUseCase, chatRepository, vehicleState);
     }
 
     @After
@@ -244,6 +247,43 @@ public class ChatViewModelTest {
         assertEquals("Final response", messages.get(1).getContent());
         assertFalse(messages.get(1).isStreaming());
         assertFalse(viewModel.getIsLoading().getValue());
+    }
+
+    @Test
+    public void onComplete_withNavigationState_savesAssistantBeforeNaviConfirmCard() {
+        when(vehicleState.hasNavi()).thenReturn(true);
+        when(vehicleState.hasCoordinates()).thenReturn(true);
+        when(vehicleState.getDestination()).thenReturn("机场");
+        when(vehicleState.getDistance()).thenReturn("30km");
+        when(vehicleState.getEta()).thenReturn("35min");
+        when(vehicleState.getLatitude()).thenReturn(31.2);
+        when(vehicleState.getLongitude()).thenReturn(121.5);
+        when(vehicleState.getBattery()).thenReturn(8);
+        when(vehicleState.getRange()).thenReturn(25);
+
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("导航去机场");
+
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("导航去机场"), eq("text"), eq(false), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onStreamContent("已规划");
+        Message finalMsg = new Message(
+            viewModel.getMessages().getValue().get(1).getId(),
+            "session-1", "assistant", "text",
+            "已规划", null, System.currentTimeMillis()
+        );
+
+        callbackCaptor.getValue().onComplete(finalMsg);
+
+        verify(chatRepository, times(3)).saveMessageSync(messageCaptor.capture());
+        List<Message> savedMessages = messageCaptor.getAllValues();
+        assertEquals("user", savedMessages.get(0).getRole());
+        assertEquals("assistant", savedMessages.get(1).getRole());
+        assertEquals("text", savedMessages.get(1).getContentType());
+        assertEquals("assistant", savedMessages.get(2).getRole());
+        assertEquals("navi_confirm", savedMessages.get(2).getContentType());
+        assertTrue(savedMessages.get(1).getCreatedAt() < savedMessages.get(2).getCreatedAt());
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.ToolCallDecision;
+import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.domain.usecase.FunctionCallUseCase;
 import com.example.carchat.ui.common.VideoSearchHelper;
 
@@ -24,6 +25,7 @@ public class FloatingChatViewModel {
 
     private final FunctionCallUseCase functionCallUseCase;
     private final android.content.Context appContext;
+    private final VehicleState vehicleState;
 
     private final MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
@@ -35,9 +37,11 @@ public class FloatingChatViewModel {
 
     @Inject
     public FloatingChatViewModel(@ApplicationContext android.content.Context appContext,
-                                 FunctionCallUseCase functionCallUseCase) {
+                                 FunctionCallUseCase functionCallUseCase,
+                                 VehicleState vehicleState) {
         this.appContext = appContext;
         this.functionCallUseCase = functionCallUseCase;
+        this.vehicleState = vehicleState;
     }
 
     public MutableLiveData<List<Message>> getMessages() { return messages; }
@@ -173,6 +177,7 @@ public class FloatingChatViewModel {
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     isSending.set(false);
+                    injectNaviConfirmIfNeeded(fullMessage.getCreatedAt());
                     com.cornex.asr.IAsrManager.getInstance().startPlayTts(fullMessage.getContent());
                 }
 
@@ -212,5 +217,32 @@ public class FloatingChatViewModel {
 
     public boolean isBusy() {
         return Boolean.TRUE.equals(isLoading.getValue());
+    }
+
+    private void injectNaviConfirmIfNeeded(long afterCreatedAt) {
+        if (!vehicleState.hasNavi() || !vehicleState.hasCoordinates()) return;
+        String dest = vehicleState.getDestination();
+        if (dest == null || dest.isEmpty()) return;
+
+        List<Message> currentList = new ArrayList<>(messages.getValue());
+        for (int i = currentList.size() - 1; i >= 0; i--) {
+            if ("navi_confirm".equals(currentList.get(i).getContentType())) {
+                currentList.remove(i);
+            }
+        }
+        String content = dest + "|"
+            + (vehicleState.getDistance() != null ? vehicleState.getDistance() : "") + "|"
+            + (vehicleState.getEta() != null ? vehicleState.getEta() : "") + "|"
+            + vehicleState.getLatitude() + "|"
+            + vehicleState.getLongitude() + "|"
+            + vehicleState.getBattery() + "|"
+            + vehicleState.getRange();
+        Message card = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sessionId, "assistant", "navi_confirm", content, null,
+            Math.max(System.currentTimeMillis(), afterCreatedAt + 1)
+        );
+        currentList.add(card);
+        messages.setValue(currentList);
     }
 }

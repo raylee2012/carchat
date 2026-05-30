@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
+    <queries>
+        <package android:name="com.autonavi.minimap" />
+    </queries>
+
     <application
         android:name=".CarChatApp"
         android:allowBackup="true"

@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.carchat.R;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.ui.common.MarkdownRenderer;
+import com.example.carchat.ui.common.NavigationHelper;
 import com.example.carchat.ui.common.VideoSearchHelper;
 
 import java.util.List;
@@ -27,6 +28,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int TYPE_LOADING_MORE = 6;
     private static final int TYPE_TOOL_PLAN = 7;
     private static final int TYPE_VIDEO_SEARCH = 8;
+    private static final int TYPE_NAVI_CONFIRM = 9;
 
     private OnImageClickListener imageClickListener;
 
@@ -79,6 +81,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if ("pdf".equals(contentType) || "txt".equals(contentType)) return TYPE_FILE;
         if ("tool_plan".equals(contentType)) return TYPE_TOOL_PLAN;
         if ("video_search".equals(contentType)) return TYPE_VIDEO_SEARCH;
+        if ("navi_confirm".equals(contentType)) return TYPE_NAVI_CONFIRM;
         return "user".equals(msg.getRole()) ? TYPE_USER_TEXT : TYPE_ASSISTANT_TEXT;
     }
 
@@ -118,6 +121,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case TYPE_VIDEO_SEARCH: {
                 View view = inflater.inflate(R.layout.item_message_video_search, parent, false);
                 return new VideoSearchViewHolder(view);
+            }
+            case TYPE_NAVI_CONFIRM: {
+                View view = inflater.inflate(R.layout.item_message_navi_confirm, parent, false);
+                return new NaviConfirmViewHolder(view);
             }
             default: {
                 View view = inflater.inflate(R.layout.item_message_file, parent, false);
@@ -186,6 +193,9 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     break;
                 case TYPE_VIDEO_SEARCH:
                     ((VideoSearchViewHolder) holder).bind(msg.getContent());
+                    break;
+                case TYPE_NAVI_CONFIRM:
+                    ((NaviConfirmViewHolder) holder).bind(msg.getContent());
                     break;
         }
     }
@@ -289,9 +299,105 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
 
         void bind(String keyword) {
-            tvTitle.setText("🎬 搜索：" + keyword);
+            tvTitle.setText("\uD83C\uDFAC \u641c\u7d22\uff1a" + keyword);
             btnOpen.setOnClickListener(v ->
                 VideoSearchHelper.openDouyinSearch(v.getContext(), keyword));
+        }
+    }
+
+    static class NaviConfirmViewHolder extends RecyclerView.ViewHolder {
+        private final TextView tvTitle;
+        private final TextView tvSubtitle;
+        private final TextView tvBatteryWarning;
+        private final com.google.android.material.button.MaterialButton btnCancel;
+        private final com.google.android.material.button.MaterialButton btnStart;
+
+        NaviConfirmViewHolder(View itemView) {
+            super(itemView);
+            tvTitle = itemView.findViewById(R.id.tvNaviTitle);
+            tvSubtitle = itemView.findViewById(R.id.tvNaviSubtitle);
+            tvBatteryWarning = itemView.findViewById(R.id.tvBatteryWarning);
+            btnCancel = itemView.findViewById(R.id.btnCancel);
+            btnStart = itemView.findViewById(R.id.btnStartNavi);
+        }
+
+        void bind(String content) {
+            NaviConfirmData data = parseNaviContent(content);
+            if (data == null) {
+                tvTitle.setText("\u5bfc\u822a\u4fe1\u606f\u5f02\u5e38");
+                tvSubtitle.setText("\u8bf7\u91cd\u65b0\u53d1\u8d77\u5bfc\u822a");
+                tvBatteryWarning.setVisibility(View.GONE);
+                btnCancel.setVisibility(View.GONE);
+                btnStart.setText("\u65e0\u6cd5\u5f00\u59cb");
+                btnStart.setEnabled(false);
+                btnStart.setOnClickListener(null);
+                btnCancel.setOnClickListener(null);
+                return;
+            }
+
+            btnStart.setEnabled(true);
+            btnStart.setText("\u5f00\u59cb\u5bfc\u822a \u2192");
+            tvTitle.setText("\uD83E\uDDED \u5bfc\u822a\u5230" + data.dest);
+            tvSubtitle.setText("\u8ddd\u79bb " + data.dist + " \u00B7 \u9884\u8ba1 " + data.eta);
+
+            if (data.battery < 10) {
+                tvBatteryWarning.setText("\u26A0\uFE0F \u5f53\u524d\u7535\u91cf\u4ec5" + data.battery + "%\uFF0C\u7eed\u822a" + data.range
+                    + "km\uFF0C\u5efa\u8bae\u5148\u5145\u7535\u518d\u51fa\u53d1");
+                tvBatteryWarning.setVisibility(View.VISIBLE);
+                btnCancel.setVisibility(View.VISIBLE);
+            } else {
+                tvBatteryWarning.setVisibility(View.GONE);
+                btnCancel.setVisibility(View.GONE);
+            }
+
+            btnStart.setOnClickListener(v ->
+                NavigationHelper.startNavigation(v.getContext(), data.dest, data.lat, data.lon));
+
+            btnCancel.setOnClickListener(v -> {
+                tvBatteryWarning.setVisibility(View.GONE);
+                btnCancel.setVisibility(View.GONE);
+                btnStart.setText("\u5df2\u53d6\u6d88");
+                btnStart.setEnabled(false);
+            });
+        }
+    }
+
+    static NaviConfirmData parseNaviContent(String content) {
+        if (content == null) return null;
+        String[] parts = content.split("\\|", -1);
+        if (parts.length < 7) return null;
+        try {
+            return new NaviConfirmData(
+                parts[0],
+                parts[1],
+                parts[2],
+                Double.parseDouble(parts[3]),
+                Double.parseDouble(parts[4]),
+                Integer.parseInt(parts[5]),
+                Integer.parseInt(parts[6])
+            );
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    static class NaviConfirmData {
+        final String dest;
+        final String dist;
+        final String eta;
+        final double lat;
+        final double lon;
+        final int battery;
+        final int range;
+
+        NaviConfirmData(String dest, String dist, String eta, double lat, double lon, int battery, int range) {
+            this.dest = dest;
+            this.dist = dist;
+            this.eta = eta;
+            this.lat = lat;
+            this.lon = lon;
+            this.battery = battery;
+            this.range = range;
         }
     }
 }
