@@ -181,16 +181,8 @@ public class ChatCardView extends LinearLayout {
     }
 
     public void setMaxContentHeight(int maxPx) {
-        messageList.addOnLayoutChangeListener(new OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int left, int top, int right, int bottom,
-                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                if (v.getHeight() > maxPx && v.getLayoutParams().height != maxPx) {
-                    v.getLayoutParams().height = maxPx;
-                    v.requestLayout();
-                }
-            }
-        });
+        // No longer needed; RecyclerView now uses 0dp + layout_weight=1 to fill space.
+        // Height is capped by the WindowManager.LayoutParams.
     }
 
     public WindowManager.LayoutParams getLayoutParams() {

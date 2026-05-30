@@ -158,7 +158,7 @@ public class ChatOverlayManager {
 
         cardParams = new WindowManager.LayoutParams(
             cardW,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            cardMaxHeight,
             overlayType,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -169,8 +169,7 @@ public class ChatOverlayManager {
         cardParams.y = (screenH - cardMaxHeight) / 2;
 
         cardView.init(viewModel, windowManager, cardParams);
-        int maxRecyclerHeight = cardMaxHeight - (int) (80 * context.getResources().getDisplayMetrics().density);
-        cardView.setMaxContentHeight(maxRecyclerHeight > 0 ? maxRecyclerHeight : maxRecyclerHeight);
+        cardView.setMaxContentHeight(0); // no-op: RecyclerView fills available space via weight
         cardView.setOnCloseListener(() -> hideCard());
         cardView.hide();
     }
