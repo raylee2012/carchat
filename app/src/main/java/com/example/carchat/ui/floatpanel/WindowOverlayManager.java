@@ -119,6 +119,8 @@ public class WindowOverlayManager {
     public void showSheet() {
         if (!initialized || currentState == State.SHEET_SHOWN || isAnimating) return;
 
+        bringToFront(maskView, maskParams);
+        bringToFront(sheetContainer, sheetParams);
         if (panelView != null) panelView.setVisibility(View.GONE);
         maskView.setVisibility(View.VISIBLE);
         sheetContainer.setVisibility(View.VISIBLE);
@@ -172,6 +174,7 @@ public class WindowOverlayManager {
 
     private void showPanel() {
         if (panelView == null) return;
+        bringToFront(panelView, panelParams);
         panelView.setVisibility(View.VISIBLE);
         currentState = State.PANEL_SHOWN;
     }
@@ -261,5 +264,13 @@ public class WindowOverlayManager {
         sheetParams.gravity = Gravity.BOTTOM;
 
         controlSheet.attach();
+    }
+
+    private void bringToFront(View view, WindowManager.LayoutParams params) {
+        if (view == null || params == null) return;
+        if (view.getWindowToken() != null) {
+            windowManager.removeView(view);
+        }
+        windowManager.addView(view, params);
     }
 }
