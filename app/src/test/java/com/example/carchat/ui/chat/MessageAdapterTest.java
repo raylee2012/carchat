@@ -2,6 +2,8 @@ package com.example.carchat.ui.chat;
 
 import static org.junit.Assert.*;
 
+import java.util.ArrayList;
+
 import org.junit.Test;
 
 public class MessageAdapterTest {
@@ -26,5 +28,16 @@ public class MessageAdapterTest {
         assertEquals(121.5, data.lon, 0.001);
         assertEquals(8, data.battery);
         assertEquals(25, data.range);
+    }
+
+    @Test
+    public void naviConfirmCancelState_isRememberedByMessageIdInMemory() {
+        MessageAdapter adapter = new MessageAdapter(new ArrayList<>(), null);
+
+        assertFalse(adapter.isNaviConfirmCanceled("message-1"));
+        adapter.markNaviConfirmCanceled("message-1");
+
+        assertTrue(adapter.isNaviConfirmCanceled("message-1"));
+        assertFalse(adapter.isNaviConfirmCanceled("message-2"));
     }
 }

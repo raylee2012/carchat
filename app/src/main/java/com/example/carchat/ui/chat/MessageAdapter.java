@@ -15,7 +15,9 @@ import com.example.carchat.ui.common.MarkdownRenderer;
 import com.example.carchat.ui.common.NavigationHelper;
 import com.example.carchat.ui.common.VideoSearchHelper;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -43,6 +45,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private List<Message> messages;
     private final MarkdownRenderer markdownRenderer;
     private boolean isLoadingMore = false;
+    private final Set<String> canceledNaviConfirmIds = new HashSet<>();
 
     public MessageAdapter(List<Message> messages, MarkdownRenderer markdownRenderer) {
         this.messages = messages;
@@ -195,7 +198,11 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     ((VideoSearchViewHolder) holder).bind(msg.getContent());
                     break;
                 case TYPE_NAVI_CONFIRM:
-                    ((NaviConfirmViewHolder) holder).bind(msg.getContent());
+                    ((NaviConfirmViewHolder) holder).bind(
+                        msg.getId(),
+                        msg.getContent(),
+                        isNaviConfirmCanceled(msg.getId()),
+                        this::markNaviConfirmCanceled);
                     break;
         }
     }
@@ -232,6 +239,16 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public long getOldestMessageTime() {
         if (messages.isEmpty()) return Long.MAX_VALUE;
         return messages.get(0).getCreatedAt();
+    }
+
+    boolean isNaviConfirmCanceled(String messageId) {
+        return messageId != null && canceledNaviConfirmIds.contains(messageId);
+    }
+
+    void markNaviConfirmCanceled(String messageId) {
+        if (messageId != null) {
+            canceledNaviConfirmIds.add(messageId);
+        }
     }
 
     static class TextViewHolder extends RecyclerView.ViewHolder {
@@ -321,7 +338,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             btnStart = itemView.findViewById(R.id.btnStartNavi);
         }
 
-        void bind(String content) {
+        void bind(String messageId, String content, boolean canceled, java.util.function.Consumer<String> onCancel) {
             NaviConfirmData data = parseNaviContent(content);
             if (data == null) {
                 tvTitle.setText("\u5bfc\u822a\u4fe1\u606f\u5f02\u5e38");
@@ -340,25 +357,38 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             tvTitle.setText("\uD83E\uDDED \u5bfc\u822a\u5230" + data.dest);
             tvSubtitle.setText("\u8ddd\u79bb " + data.dist + " \u00B7 \u9884\u8ba1 " + data.eta);
 
-            if (data.battery < 10) {
-                tvBatteryWarning.setText("\u26A0\uFE0F \u5f53\u524d\u7535\u91cf\u4ec5" + data.battery + "%\uFF0C\u7eed\u822a" + data.range
-                    + "km\uFF0C\u5efa\u8bae\u5148\u5145\u7535\u518d\u51fa\u53d1");
-                tvBatteryWarning.setVisibility(View.VISIBLE);
-                btnCancel.setVisibility(View.VISIBLE);
-            } else {
-                tvBatteryWarning.setVisibility(View.GONE);
-                btnCancel.setVisibility(View.GONE);
-            }
-
-            btnStart.setOnClickListener(v ->
-                NavigationHelper.startNavigation(v.getContext(), data.dest, data.lat, data.lon));
-
-            btnCancel.setOnClickListener(v -> {
+            if (canceled) {
                 tvBatteryWarning.setVisibility(View.GONE);
                 btnCancel.setVisibility(View.GONE);
                 btnStart.setText("\u5df2\u53d6\u6d88");
                 btnStart.setEnabled(false);
-            });
+                btnStart.setOnClickListener(null);
+                btnCancel.setOnClickListener(null);
+            } else if (data.battery < 10) {
+                tvBatteryWarning.setText("\u26A0\uFE0F \u5f53\u524d\u7535\u91cf\u4ec5" + data.battery + "%\uFF0C\u7eed\u822a" + data.range
+                    + "km\uFF0C\u5efa\u8bae\u5148\u5145\u7535\u518d\u51fa\u53d1");
+                tvBatteryWarning.setVisibility(View.VISIBLE);
+                btnCancel.setVisibility(View.VISIBLE);
+                btnStart.setOnClickListener(v ->
+                    NavigationHelper.startNavigation(v.getContext(), data.dest, data.lat, data.lon));
+                btnCancel.setOnClickListener(v -> {
+                    if (onCancel != null) {
+                        onCancel.accept(messageId);
+                    }
+                    tvBatteryWarning.setVisibility(View.GONE);
+                    btnCancel.setVisibility(View.GONE);
+                    btnStart.setText("\u5df2\u53d6\u6d88");
+                    btnStart.setEnabled(false);
+                    btnStart.setOnClickListener(null);
+                    btnCancel.setOnClickListener(null);
+                });
+            } else {
+                tvBatteryWarning.setVisibility(View.GONE);
+                btnCancel.setVisibility(View.GONE);
+                btnStart.setOnClickListener(v ->
+                    NavigationHelper.startNavigation(v.getContext(), data.dest, data.lat, data.lon));
+                btnCancel.setOnClickListener(null);
+            }
         }
     }
 

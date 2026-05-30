@@ -5,16 +5,20 @@ import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+
 public class VideoSearchHelper {
 
     private static final String DOUYIN_PACKAGE = "com.ss.android.ugc.aweme";
-    private static final String DOUYIN_WEB_SEARCH = "https://www.douyin.com/search/";
-    private static final String[] SEARCH_VERBS = {"搜索", "找个", "搜", "找", "查"};
+    private static final String DOUYIN_APP_SEARCH = "snssdk1128://search?keyword=%s";
+    private static final String DOUYIN_WEB_SEARCH = "https://www.douyin.com/search/%s";
+    private static final String[] SEARCH_VERBS = {"\u641c\u7d22", "\u627e\u4e2a", "\u641c", "\u627e", "\u67e5"};
 
     public static String extractVideoSearchKeyword(String text) {
         if (text == null) return null;
         String trimmed = text.trim();
-        if (trimmed.isEmpty() || !trimmed.contains("视频")) return null;
+        if (trimmed.isEmpty() || !trimmed.contains("\u89c6\u9891")) return null;
 
         boolean hasSearchVerb = false;
         for (String verb : SEARCH_VERBS) {
@@ -29,15 +33,15 @@ public class VideoSearchHelper {
         for (String verb : SEARCH_VERBS) {
             keyword = keyword.replace(verb, " ");
         }
-        keyword = keyword.replace("视频", " ");
+        keyword = keyword.replace("\u89c6\u9891", " ");
         keyword = keyword
-            .replace("帮我", " ")
-            .replace("给我", " ")
-            .replace("一个", " ")
-            .replace("一下", " ")
-            .replace("一段", " ")
-            .replace("的", " ")
-            .replace("个", " ")
+            .replace("\u5e2e\u6211", " ")
+            .replace("\u7ed9\u6211", " ")
+            .replace("\u4e00\u4e2a", " ")
+            .replace("\u4e00\u4e0b", " ")
+            .replace("\u4e00\u6bb5", " ")
+            .replace("\u7684", " ")
+            .replace("\u4e2a", " ")
             .trim()
             .replaceAll("\\s+", " ");
 
@@ -49,29 +53,41 @@ public class VideoSearchHelper {
             return;
         }
 
-        String encoded = keyword.trim();
+        Intent appIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(buildDouyinAppUri(keyword)));
+        appIntent.setPackage(DOUYIN_PACKAGE);
+        appIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
         try {
-            encoded = java.net.URLEncoder.encode(encoded, "UTF-8");
-        } catch (java.io.UnsupportedEncodingException ignored) {}
-
-        Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        intent.setPackage(DOUYIN_PACKAGE);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-        if (intent.resolveActivity(context.getPackageManager()) != null) {
-            Toast.makeText(context, "正在跳转抖音", Toast.LENGTH_SHORT).show();
-        } else {
-            intent = new Intent(Intent.ACTION_VIEW,
-                Uri.parse(DOUYIN_WEB_SEARCH + encoded));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            Toast.makeText(context, "未安装抖音，已打开网页版", Toast.LENGTH_SHORT).show();
+            context.startActivity(appIntent);
+            Toast.makeText(context, "\u6b63\u5728\u8df3\u8f6c\u6296\u97f3", Toast.LENGTH_SHORT).show();
+            return;
+        } catch (Exception ignored) {
+            // Fall back to web search only when the native Douyin intent cannot be started.
         }
 
+        Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(buildDouyinWebUri(keyword)));
+        webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
-            context.startActivity(intent);
+            context.startActivity(webIntent);
+            Toast.makeText(context, "\u672a\u5b89\u88c5\u6296\u97f3\uff0c\u5df2\u6253\u5f00\u7f51\u9875\u7248", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(context, "跳转失败", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "\u8df3\u8f6c\u5931\u8d25", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    static String buildDouyinAppUri(String keyword) {
+        return String.format(DOUYIN_APP_SEARCH, encode(keyword));
+    }
+
+    static String buildDouyinWebUri(String keyword) {
+        return String.format(DOUYIN_WEB_SEARCH, encode(keyword));
+    }
+
+    private static String encode(String value) {
+        try {
+            return URLEncoder.encode(value != null ? value.trim() : "", "UTF-8").replace("+", "%20");
+        } catch (UnsupportedEncodingException e) {
+            return "";
         }
     }
 }
