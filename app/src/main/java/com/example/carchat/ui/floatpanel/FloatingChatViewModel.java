@@ -7,6 +7,7 @@ import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.ToolCallDecision;
 import com.example.carchat.domain.usecase.FunctionCallUseCase;
+import com.example.carchat.ui.common.VideoSearchHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +57,26 @@ public class FloatingChatViewModel {
         if (!isSending.compareAndSet(false, true)) return;
 
         String trimmed = text.trim();
+        String videoKeyword = VideoSearchHelper.extractVideoSearchKeyword(trimmed);
+        if (videoKeyword != null) {
+            if (sessionId == null) init();
+            List<Message> current = new ArrayList<>(messages.getValue());
+            long userCreatedAt = System.currentTimeMillis();
+            current.add(new Message(
+                java.util.UUID.randomUUID().toString(),
+                sessionId, "user", "text", trimmed, null,
+                userCreatedAt
+            ));
+            current.add(new Message(
+                java.util.UUID.randomUUID().toString(),
+                sessionId, "assistant", "video_search", videoKeyword, null,
+                userCreatedAt + 1
+            ));
+            messages.setValue(current);
+            isSending.set(false);
+            return;
+        }
+
         if (!ApiKeyManager.hasApiKey(appContext)) {
             isSending.set(false);
             error.setValue("请先设置 API Key");

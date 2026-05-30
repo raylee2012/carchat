@@ -13,6 +13,7 @@ import com.example.carchat.domain.usecase.DeleteSessionUseCase;
 import com.example.carchat.domain.usecase.FunctionCallUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
 import com.example.carchat.domain.usecase.SendMessageUseCase;
+import com.example.carchat.ui.common.VideoSearchHelper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -65,6 +66,31 @@ public class ChatViewModel extends ViewModel {
 
     public LiveData<List<Message>> getMessages() {
         return messages;
+    }
+
+    public void addVideoSearchMessage(String userText, String keyword) {
+        String sid = currentSessionId.getValue();
+        if (sid == null || userText == null || userText.trim().isEmpty()) return;
+        if (Boolean.TRUE.equals(isLoading.getValue())) return;
+
+        List<Message> current = new ArrayList<>(messages.getValue());
+        String trimmed = userText.trim();
+        long userCreatedAt = System.currentTimeMillis();
+        Message userMsg = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sid, "user", "text", trimmed, null,
+            userCreatedAt
+        );
+        current.add(userMsg);
+        chatRepository.saveMessageSync(userMsg);
+        Message videoCard = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sid, "assistant", "video_search", keyword, null,
+            userCreatedAt + 1
+        );
+        current.add(videoCard);
+        chatRepository.saveMessageSync(videoCard);
+        messages.setValue(current);
     }
 
     public LiveData<Boolean> getIsLoading() {
@@ -167,6 +193,11 @@ public class ChatViewModel extends ViewModel {
     }
 
     public void sendText(String text) {
+        String keyword = VideoSearchHelper.extractVideoSearchKeyword(text);
+        if (keyword != null) {
+            addVideoSearchMessage(text, keyword);
+            return;
+        }
         sendMessage(text, "text");
     }
 

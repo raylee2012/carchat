@@ -38,6 +38,8 @@ public class ChatViewModelTest {
     private ChatRepository chatRepository;
     @Captor
     private ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor;
+    @Captor
+    private ArgumentCaptor<Message> messageCaptor;
 
     private ChatViewModel viewModel;
 
@@ -158,6 +160,41 @@ public class ChatViewModelTest {
         assertEquals("assistant", placeholder.getRole());
         assertTrue(placeholder.isStreaming());
         assertEquals("text", placeholder.getContentType());
+    }
+
+    @Test
+    public void sendText_withVideoSearchRequest_addsVideoSearchCardWithoutCallingLlm() {
+        viewModel.setCurrentSession("session-1");
+
+        viewModel.sendText("帮我搜一个补胎的视频");
+
+        verify(functionCallUseCase, never()).execute(anyString(), any(), anyString(), anyString(), anyBoolean(), any());
+        assertFalse(viewModel.getIsLoading().getValue());
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(2, messages.size());
+        assertEquals("user", messages.get(0).getRole());
+        assertEquals("帮我搜一个补胎的视频", messages.get(0).getContent());
+        assertEquals("assistant", messages.get(1).getRole());
+        assertEquals("video_search", messages.get(1).getContentType());
+        assertEquals("补胎", messages.get(1).getContent());
+        verify(chatRepository, times(2)).saveMessageSync(any(Message.class));
+    }
+
+    @Test
+    public void sendText_withVideoSearchRequest_savesUserBeforeVideoSearchCard() {
+        viewModel.setCurrentSession("session-1");
+
+        viewModel.sendText("帮我搜一个补胎的视频");
+
+        verify(chatRepository, times(2)).saveMessageSync(messageCaptor.capture());
+        List<Message> savedMessages = messageCaptor.getAllValues();
+        assertEquals("user", savedMessages.get(0).getRole());
+        assertEquals("text", savedMessages.get(0).getContentType());
+        assertEquals("assistant", savedMessages.get(1).getRole());
+        assertEquals("video_search", savedMessages.get(1).getContentType());
+        assertTrue(savedMessages.get(0).getCreatedAt() < savedMessages.get(1).getCreatedAt());
     }
 
     @Test

@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.carchat.R;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.ui.common.MarkdownRenderer;
+import com.example.carchat.ui.common.VideoSearchHelper;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int TYPE_TYPING = 5;
     private static final int TYPE_LOADING_MORE = 6;
     private static final int TYPE_TOOL_PLAN = 7;
+    private static final int TYPE_VIDEO_SEARCH = 8;
 
     private OnImageClickListener imageClickListener;
 
@@ -76,6 +78,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
         if ("pdf".equals(contentType) || "txt".equals(contentType)) return TYPE_FILE;
         if ("tool_plan".equals(contentType)) return TYPE_TOOL_PLAN;
+        if ("video_search".equals(contentType)) return TYPE_VIDEO_SEARCH;
         return "user".equals(msg.getRole()) ? TYPE_USER_TEXT : TYPE_ASSISTANT_TEXT;
     }
 
@@ -111,6 +114,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case TYPE_TOOL_PLAN: {
                 View view = inflater.inflate(R.layout.item_tool_plan, parent, false);
                 return new ToolPlanViewHolder(view);
+            }
+            case TYPE_VIDEO_SEARCH: {
+                View view = inflater.inflate(R.layout.item_message_video_search, parent, false);
+                return new VideoSearchViewHolder(view);
             }
             default: {
                 View view = inflater.inflate(R.layout.item_message_file, parent, false);
@@ -176,6 +183,9 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     } else {
                         planHolder.bindCompleted(msg.getToolCalls());
                     }
+                    break;
+                case TYPE_VIDEO_SEARCH:
+                    ((VideoSearchViewHolder) holder).bind(msg.getContent());
                     break;
         }
     }
@@ -265,6 +275,23 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     static class LoadingMoreViewHolder extends RecyclerView.ViewHolder {
         LoadingMoreViewHolder(View itemView) {
             super(itemView);
+        }
+    }
+
+    static class VideoSearchViewHolder extends RecyclerView.ViewHolder {
+        private final TextView tvTitle;
+        private final com.google.android.material.button.MaterialButton btnOpen;
+
+        VideoSearchViewHolder(View itemView) {
+            super(itemView);
+            tvTitle = itemView.findViewById(R.id.tvVideoTitle);
+            btnOpen = itemView.findViewById(R.id.btnOpenDouyin);
+        }
+
+        void bind(String keyword) {
+            tvTitle.setText("🎬 搜索：" + keyword);
+            btnOpen.setOnClickListener(v ->
+                VideoSearchHelper.openDouyinSearch(v.getContext(), keyword));
         }
     }
 }
