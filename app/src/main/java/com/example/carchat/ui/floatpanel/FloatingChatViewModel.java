@@ -108,6 +108,7 @@ public class FloatingChatViewModel {
         current.add(typingMsg);
         messages.setValue(current);
 
+        int beforeNavigationVersion = vehicleState.getNavigationChangeVersion();
         functionCallUseCase.execute(sessionId, previousResponseId, trimmed, "text", false,
             new FunctionCallUseCase.FunctionCallCallback() {
                 @Override
@@ -177,7 +178,7 @@ public class FloatingChatViewModel {
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     isSending.set(false);
-                    injectNaviConfirmIfNeeded(fullMessage.getCreatedAt());
+                    injectNaviConfirmIfNeeded(fullMessage.getCreatedAt(), beforeNavigationVersion);
                     com.cornex.asr.IAsrManager.getInstance().startPlayTts(fullMessage.getContent());
                 }
 
@@ -219,8 +220,8 @@ public class FloatingChatViewModel {
         return Boolean.TRUE.equals(isLoading.getValue());
     }
 
-    private void injectNaviConfirmIfNeeded(long afterCreatedAt) {
-        if (!vehicleState.hasNavi() || !vehicleState.hasCoordinates()) return;
+    private void injectNaviConfirmIfNeeded(long afterCreatedAt, int beforeNavigationVersion) {
+        if (!shouldInjectNaviConfirm(beforeNavigationVersion)) return;
         String dest = vehicleState.getDestination();
         if (dest == null || dest.isEmpty()) return;
 
@@ -244,5 +245,11 @@ public class FloatingChatViewModel {
         );
         currentList.add(card);
         messages.setValue(currentList);
+    }
+
+    boolean shouldInjectNaviConfirm(int beforeNavigationVersion) {
+        return vehicleState.hasNavi()
+            && vehicleState.hasCoordinates()
+            && vehicleState.getNavigationChangeVersion() > beforeNavigationVersion;
     }
 }

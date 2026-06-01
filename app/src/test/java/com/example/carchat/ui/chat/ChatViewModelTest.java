@@ -260,6 +260,7 @@ public class ChatViewModelTest {
         when(vehicleState.getLongitude()).thenReturn(121.5);
         when(vehicleState.getBattery()).thenReturn(8);
         when(vehicleState.getRange()).thenReturn(25);
+        when(vehicleState.getNavigationChangeVersion()).thenReturn(0, 1);
 
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("导航去机场");
@@ -284,6 +285,37 @@ public class ChatViewModelTest {
         assertEquals("assistant", savedMessages.get(2).getRole());
         assertEquals("navi_confirm", savedMessages.get(2).getContentType());
         assertTrue(savedMessages.get(1).getCreatedAt() < savedMessages.get(2).getCreatedAt());
+    }
+
+    @Test
+    public void onComplete_withStaleNavigationState_doesNotSaveNaviConfirmCard() {
+        when(vehicleState.hasNavi()).thenReturn(true);
+        when(vehicleState.hasCoordinates()).thenReturn(true);
+        when(vehicleState.getDestination()).thenReturn("机场");
+        when(vehicleState.getLatitude()).thenReturn(31.2);
+        when(vehicleState.getLongitude()).thenReturn(121.5);
+        when(vehicleState.getNavigationChangeVersion()).thenReturn(1, 1);
+
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("你好");
+
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("你好"), eq("text"), eq(false), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onStreamContent("你好");
+        Message finalMsg = new Message(
+            viewModel.getMessages().getValue().get(1).getId(),
+            "session-1", "assistant", "text",
+            "你好", null, System.currentTimeMillis()
+        );
+
+        callbackCaptor.getValue().onComplete(finalMsg);
+
+        verify(chatRepository, times(2)).saveMessageSync(messageCaptor.capture());
+        List<Message> savedMessages = messageCaptor.getAllValues();
+        assertEquals("user", savedMessages.get(0).getRole());
+        assertEquals("assistant", savedMessages.get(1).getRole());
+        assertEquals("text", savedMessages.get(1).getContentType());
     }
 
     @Test

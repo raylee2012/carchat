@@ -361,11 +361,13 @@ public class VehicleState {
     private String destination = null;
     private String distance = null;
     private String eta = null;
+    private int navigationChangeVersion = 0;
 
     public String getDestination() { return destination; }
     public void setDestination(String destination) {
         markChanged("destination");
         this.destination = destination;
+        markNavigationChanged();
         if (destination == null || destination.isEmpty()) {
             hasCoordinates = false;
         }
@@ -375,12 +377,14 @@ public class VehicleState {
     public void setDistance(String distance) {
         markChanged("distance");
         this.distance = distance;
+        markNavigationChanged();
         notifyStateChanged();
     }
     public String getEta() { return eta; }
     public void setEta(String eta) {
         markChanged("eta");
         this.eta = eta;
+        markNavigationChanged();
         notifyStateChanged();
     }
 
@@ -399,11 +403,13 @@ public class VehicleState {
     private boolean hasCoordinates = false;
 
     public double getLatitude() { return latitude; }
-    public void setLatitude(double lat) { this.latitude = lat; this.hasCoordinates = true; }
+    public void setLatitude(double lat) { this.latitude = lat; this.hasCoordinates = true; markNavigationChanged(); }
     public double getLongitude() { return longitude; }
-    public void setLongitude(double lon) { this.longitude = lon; this.hasCoordinates = true; }
+    public void setLongitude(double lon) { this.longitude = lon; this.hasCoordinates = true; markNavigationChanged(); }
     public boolean hasCoordinates() { return hasCoordinates; }
-    public void clearCoordinates() { this.hasCoordinates = false; }
+    public void clearCoordinates() { this.hasCoordinates = false; markNavigationChanged(); }
+    public int getNavigationChangeVersion() { return navigationChangeVersion; }
+    private void markNavigationChanged() { navigationChangeVersion++; }
 
     // ===== 逐行 getter =====
     public String getBatteryText() { return "电量 " + battery + "%"; }

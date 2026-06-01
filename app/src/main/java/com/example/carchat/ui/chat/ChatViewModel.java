@@ -97,8 +97,8 @@ public class ChatViewModel extends ViewModel {
         messages.setValue(current);
     }
 
-    private void injectNaviConfirmIfNeeded(String sid, long afterCreatedAt) {
-        if (!vehicleState.hasNavi() || !vehicleState.hasCoordinates()) return;
+    private void injectNaviConfirmIfNeeded(String sid, long afterCreatedAt, int beforeNavigationVersion) {
+        if (!shouldInjectNaviConfirm(beforeNavigationVersion)) return;
         String dest = vehicleState.getDestination();
         String dist = vehicleState.getDistance();
         String eta = vehicleState.getEta();
@@ -125,6 +125,12 @@ public class ChatViewModel extends ViewModel {
         currentList.add(card);
         chatRepository.saveMessageSync(card);
         messages.setValue(currentList);
+    }
+
+    boolean shouldInjectNaviConfirm(int beforeNavigationVersion) {
+        return vehicleState.hasNavi()
+            && vehicleState.hasCoordinates()
+            && vehicleState.getNavigationChangeVersion() > beforeNavigationVersion;
     }
 
     public LiveData<Boolean> getIsLoading() {
@@ -272,6 +278,7 @@ public class ChatViewModel extends ViewModel {
         messages.setValue(current);
 
         String prevRespId = sessionLastResponseIds.get(sid);
+        int beforeNavigationVersion = vehicleState.getNavigationChangeVersion();
         functionCallUseCase.execute(sid, prevRespId, trimmed, contentType, webSearchEnabled,
             new FunctionCallUseCase.FunctionCallCallback() {
                 @Override
@@ -320,7 +327,7 @@ public class ChatViewModel extends ViewModel {
                             isLoading.setValue(false);
                             mLastAssistantText.setValue(fullMessage.getContent());
                             chatRepository.saveMessageSync(fullMessage);
-                            injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt());
+                            injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt(), beforeNavigationVersion);
                             return;
                         }
                     }
@@ -337,7 +344,7 @@ public class ChatViewModel extends ViewModel {
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     chatRepository.saveMessageSync(fullMessage);
-                    injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt());
+                    injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt(), beforeNavigationVersion);
                 }
 
                 @Override
