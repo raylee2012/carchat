@@ -28,17 +28,29 @@ public class FunctionCallUseCase {
 
     private static final String TAG = "FunctionCall";
     private static final int MAX_TOOL_ROUNDS = 5;
+    private static final String TOOL_RESULT_SUMMARY_INSTRUCTIONS =
+        "根据已执行的工具调用结果，用一句话向用户汇报结果。不要再调用任何工具。";
     private final ArkApiService apiService;
     private final ToolRegistry toolRegistry;
     private final VehicleState vehicleState;
     private final Gson gson = new Gson();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final MainThreadPoster mainThreadPoster;
+
+    interface MainThreadPoster {
+        void post(Runnable runnable);
+    }
 
     @Inject
     public FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState) {
+        this(apiService, toolRegistry, vehicleState, new Handler(Looper.getMainLooper())::post);
+    }
+
+    FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState,
+                        MainThreadPoster mainThreadPoster) {
         this.apiService = apiService;
         this.toolRegistry = toolRegistry;
         this.vehicleState = vehicleState;
+        this.mainThreadPoster = mainThreadPoster;
     }
 
     public interface FunctionCallCallback {
@@ -95,7 +107,7 @@ public class FunctionCallUseCase {
             public void onStreamContent(String delta) {
                 Log.d(TAG, "onStreamContent: delta=" + delta);
                 contentBuilder.append(delta);
-                mainHandler.post(() -> callback.onStreamContent(delta));
+                mainThreadPoster.post(() -> callback.onStreamContent(delta));
             }
 
             @Override
@@ -111,7 +123,7 @@ public class FunctionCallUseCase {
                     if (hasHighSensitivity(pendingToolCalls)) {
                         List<ToolCall> plan = convertToDomainToolCalls(pendingToolCalls);
                         Log.d(TAG, "onComplete: showing plan for " + plan.size() + " HIGH-sensitivity tools");
-                        mainHandler.post(() -> callback.onToolPlan(plan, decisions -> {
+                        mainThreadPoster.post(() -> callback.onToolPlan(plan, decisions -> {
                             List<ChatResponse.ToolCall> approvedApiCalls = filterApproved(pendingToolCalls, decisions);
                             if (!approvedApiCalls.isEmpty()) {
                                 handleToolCalls(sessionId, approvedApiCalls, firstResponseId, 1, webSearch, callback);
@@ -122,7 +134,7 @@ public class FunctionCallUseCase {
                                     "操作已取消", null,
                                     System.currentTimeMillis()
                                 );
-                                mainHandler.post(() -> callback.onComplete(cancelMsg));
+                                mainThreadPoster.post(() -> callback.onComplete(cancelMsg));
                             }
                         }));
                     } else {
@@ -136,7 +148,7 @@ public class FunctionCallUseCase {
                         System.currentTimeMillis()
                     );
                     Log.d(TAG, "onComplete finalMsg content=" + finalMsg.getContent());
-                    mainHandler.post(() -> callback.onComplete(finalMsg));
+                    mainThreadPoster.post(() -> callback.onComplete(finalMsg));
                 }
             }
 
@@ -144,13 +156,13 @@ public class FunctionCallUseCase {
             public void onResponseId(String responseId) {
                 Log.d(TAG, "firstRequest onResponseId: " + responseId);
                 firstResponseId = responseId;
-                mainHandler.post(() -> callback.onResponseId(responseId));
+                mainThreadPoster.post(() -> callback.onResponseId(responseId));
             }
 
             @Override
             public void onError(String error) {
                 Log.e(TAG, "onError: " + error);
-                mainHandler.post(() -> callback.onError(error));
+                mainThreadPoster.post(() -> callback.onError(error));
             }
         });
     }
@@ -193,10 +205,10 @@ public class FunctionCallUseCase {
         Log.d(TAG, "handleToolCalls: round=" + round + " count=" + apiToolCalls.size() + " previousResponseId=" + previousResponseId);
         if (round >= MAX_TOOL_ROUNDS) {
             Log.w(TAG, "handleToolCalls: max rounds reached");
-            mainHandler.post(() -> callback.onError("工具调用超过最大轮次"));
+            mainThreadPoster.post(() -> callback.onError("工具调用超过最大轮次"));
             return;
         }
-        mainHandler.post(() -> callback.onToolExecutionStarted());
+        mainThreadPoster.post(() -> callback.onToolExecutionStarted());
 
         List<Map<String, Object>> toolOutputs = new ArrayList<>();
 
@@ -231,10 +243,10 @@ public class FunctionCallUseCase {
 
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
-            null,
+            TOOL_RESULT_SUMMARY_INSTRUCTIONS,
             toolOutputs,
             previousResponseId,
-            null,
+            new JsonArray(),
             webSearch,
             true,
             true
@@ -250,7 +262,7 @@ public class FunctionCallUseCase {
             public void onStreamContent(String delta) {
                 Log.d(TAG, "toolRound[" + round + "] onStreamContent: delta=" + delta);
                 contentBuilder.append(delta);
-                mainHandler.post(() -> callback.onStreamContent(delta));
+                mainThreadPoster.post(() -> callback.onStreamContent(delta));
             }
 
             @Override
@@ -271,7 +283,7 @@ public class FunctionCallUseCase {
                         contentBuilder.toString(), null,
                         System.currentTimeMillis()
                     );
-                    mainHandler.post(() -> callback.onComplete(finalMsg));
+                    mainThreadPoster.post(() -> callback.onComplete(finalMsg));
                 }
             }
 
@@ -279,13 +291,13 @@ public class FunctionCallUseCase {
             public void onResponseId(String responseId) {
                 Log.d(TAG, "toolRound[" + round + "] onResponseId: " + responseId);
                 thisResponseId = responseId;
-                mainHandler.post(() -> callback.onResponseId(responseId));
+                mainThreadPoster.post(() -> callback.onResponseId(responseId));
             }
 
             @Override
             public void onError(String error) {
                 Log.e(TAG, "toolRound[" + round + "] onError: " + error);
-                mainHandler.post(() -> callback.onError(error));
+                mainThreadPoster.post(() -> callback.onError(error));
             }
         });
     }

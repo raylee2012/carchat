@@ -1,22 +1,36 @@
 package com.example.carchat.ui.floatpanel;
 
 import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
+import androidx.arch.core.executor.ArchTaskExecutor;
+import androidx.arch.core.executor.TaskExecutor;
+
+import com.example.carchat.domain.model.Message;
+import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.domain.usecase.FunctionCallUseCase;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.Arrays;
+import java.util.List;
 
 public class FloatingChatViewModelTest {
 
     @Mock
     private Context context;
+    @Mock
+    private SharedPreferences sharedPreferences;
     @Mock
     private FunctionCallUseCase functionCallUseCase;
     @Mock
@@ -27,7 +41,30 @@ public class FloatingChatViewModelTest {
     @Before
     public void setup() {
         MockitoAnnotations.openMocks(this);
+        ArchTaskExecutor.getInstance().setDelegate(new TaskExecutor() {
+            @Override
+            public void executeOnDiskIO(Runnable runnable) {
+                runnable.run();
+            }
+
+            @Override
+            public void postToMainThread(Runnable runnable) {
+                runnable.run();
+            }
+
+            @Override
+            public boolean isMainThread() {
+                return true;
+            }
+        });
+        when(context.getSharedPreferences(anyString(), anyInt())).thenReturn(sharedPreferences);
+        when(sharedPreferences.getString(eq("api_key"), eq(""))).thenReturn("test-key");
         viewModel = new FloatingChatViewModel(context, functionCallUseCase, vehicleState);
+    }
+
+    @After
+    public void tearDown() {
+        ArchTaskExecutor.getInstance().setDelegate(null);
     }
 
     @Test
@@ -39,5 +76,26 @@ public class FloatingChatViewModelTest {
 
         assertFalse(viewModel.shouldInjectNaviConfirm(3));
         assertTrue(viewModel.shouldInjectNaviConfirm(2));
+    }
+
+    @Test
+    public void onToolPlan_keepsPlanAfterUserMessageSoCardIsVisible() {
+        viewModel.init();
+        viewModel.sendText("我好热");
+
+        ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor =
+            ArgumentCaptor.forClass(FunctionCallUseCase.FunctionCallCallback.class);
+        verify(functionCallUseCase).execute(
+            anyString(), nullable(String.class), eq("我好热"), eq("text"), eq(false), callbackCaptor.capture());
+
+        ToolCall acCall = new ToolCall("call-1", "vehicle_ac_control",
+            "{\"on\":true,\"temperature\":22,\"mode\":\"cooling\",\"fan_speed\":4}");
+        callbackCaptor.getValue().onToolPlan(Arrays.asList(acCall), decisions -> {});
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(2, messages.size());
+        assertEquals("user", messages.get(0).getRole());
+        assertEquals("tool_plan", messages.get(1).getContentType());
     }
 }

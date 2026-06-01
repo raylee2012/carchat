@@ -131,7 +131,7 @@ public class FloatingChatViewModel {
                         onDecision.accept(decisions);
                     };
                     planMsg.setDecisionConsumer(wrappedDecision);
-                    currentList.add(currentList.size() - 1, planMsg);
+                    currentList.add(planMsg);
                     messages.setValue(currentList);
                 }
 
