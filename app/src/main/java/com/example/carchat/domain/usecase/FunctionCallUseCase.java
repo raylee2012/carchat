@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.inject.Inject;
 
@@ -60,9 +62,15 @@ public class FunctionCallUseCase {
         void onError(String error);
         default void onResponseId(String responseId) {}
         default void onToolExecutionStarted() {}
+        /* 视频搜索标记被 LLM 触发时回调 */
+        default void onVideoSearch(String keyword) {}
     }
 
     private String firstResponseId;
+    /* 视频搜索标记缓冲：累积 SSE delta 直到匹配完整 [VIDEO_SEARCH:关键词] */
+    private final StringBuilder videoSearchBuffer = new StringBuilder();
+    /* 是否进入标记缓冲模式（首个 delta 以 '[' 开头） */
+    private boolean videoSearchMode = false;
 
     public void execute(String sessionId, String previousResponseId,
                         String userText, String contentType,
@@ -106,8 +114,61 @@ public class FunctionCallUseCase {
             @Override
             public void onStreamContent(String delta) {
                 Log.d(TAG, "onStreamContent: delta=" + delta);
-                contentBuilder.append(delta);
-                mainThreadPoster.post(() -> callback.onStreamContent(delta));
+                if (!videoSearchMode) {
+                    /* 未进入缓冲模式，检查首个字符是否为 '[' */
+                    if (delta.startsWith("[")) {
+                        /* 进入标记缓冲模式，不转发 delta 给 ViewModel */
+                        videoSearchMode = true;
+                        videoSearchBuffer.setLength(0);
+                        videoSearchBuffer.append(delta);
+                        String keyword = tryParseVideoSearch(videoSearchBuffer.toString());
+                        if (keyword != null) {
+                            /* 标记完整，取消流并触发视频搜索回调 */
+                            Log.d(TAG, "onStreamContent: videoSearch detected, cancelStream");
+                            videoSearchMode = false;  // 重置标记状态，防止 onComplete 重复触发
+                            videoSearchBuffer.setLength(0);
+                            apiService.cancelCurrentStream();
+                            String finalKeyword = keyword;
+                            mainThreadPoster.post(() -> callback.onVideoSearch(finalKeyword));
+                            return;
+                        }
+                        if (videoSearchBuffer.length() >= 200) {
+                            /* 缓冲超限未匹配到标记，回退为普通文本 */
+                            Log.d(TAG, "onStreamContent: buffer exceeds 200, fallback to text");
+                            videoSearchMode = false;
+                            return;
+                        }
+                        /* 未匹配、未超限，继续等待更多 delta */
+                        return;
+                    }
+                    /* 首位不是 '['，正常流式渲染 */
+                    contentBuilder.append(delta);
+                    mainThreadPoster.post(() -> callback.onStreamContent(delta));
+                } else {
+                    /* 已在缓冲模式，追加 delta 并尝试匹配 */
+                    videoSearchBuffer.append(delta);
+                    String keyword = tryParseVideoSearch(videoSearchBuffer.toString());
+                    if (keyword != null) {
+                        /* 标记完整，取消流并触发视频搜索回调 */
+                        Log.d(TAG, "onStreamContent: videoSearch detected in buffer");
+                        videoSearchMode = false;  // 重置标记状态，防止 onComplete 重复触发
+                        videoSearchBuffer.setLength(0);
+                        apiService.cancelCurrentStream();
+                        String finalKeyword = keyword;
+                        mainThreadPoster.post(() -> callback.onVideoSearch(finalKeyword));
+                        return;
+                    }
+                    if (videoSearchBuffer.length() >= 200) {
+                        /* 缓冲超限，回退为普通文本 */
+                        Log.d(TAG, "onStreamContent: buffer exceeds 200, fallback to text");
+                        videoSearchMode = false;
+                        String fullText = videoSearchBuffer.toString();
+                        contentBuilder.append(fullText);
+                        mainThreadPoster.post(() -> callback.onStreamContent(fullText));
+                        return;
+                    }
+                    /* 未匹配、未超限，继续等待 */
+                }
             }
 
             @Override
@@ -119,6 +180,21 @@ public class FunctionCallUseCase {
             @Override
             public void onComplete() {
                 Log.d(TAG, "onComplete: contentBuilderLen=" + contentBuilder.length() + " pendingToolCalls=" + (pendingToolCalls != null));
+                /* 流结束时缓冲中有未决内容，先尝试解析标记 */
+                if (videoSearchMode && videoSearchBuffer.length() > 0) {
+                    videoSearchMode = false;
+                    String bufferContent = videoSearchBuffer.toString();
+                    videoSearchBuffer.setLength(0);
+                    String keyword = tryParseVideoSearch(bufferContent);
+                    if (keyword != null) {
+                        /* 缓冲中包含完整标记，触发视频搜索（不再创建 finalMsg） */
+                        Log.d(TAG, "onComplete: videoSearch detected in buffer on complete");
+                        mainThreadPoster.post(() -> callback.onVideoSearch(keyword));
+                        return;
+                    }
+                    /* 不是标记，追加到 contentBuilder 作为普通文本的一部分 */
+                    contentBuilder.append(bufferContent);
+                }
                 if (pendingToolCalls != null && !pendingToolCalls.isEmpty()) {
                     if (hasHighSensitivity(pendingToolCalls)) {
                         List<ToolCall> plan = convertToDomainToolCalls(pendingToolCalls);
@@ -324,6 +400,29 @@ public class FunctionCallUseCase {
         sb.append("\n");
         sb.append("重要规则：如果用户发起导航且当前电量低于10%，你必须主动提醒电量不足，");
         sb.append("建议先去最近的充电站，并询问用户是否仍要继续导航。\n");
+        sb.append("\n");
+        sb.append("【视频搜索规则】\n");
+        sb.append("当用户的问题更适合通过短视频教学来解决时（如车辆故障、操作教程、维修技巧），\n");
+        sb.append("不要输出任何文字回答，只输出一行标记：\n");
+        sb.append("[VIDEO_SEARCH:关键词]\n");
+        sb.append("要求：\n");
+        sb.append("1. 关键词必须简洁、精准，控制在15个字以内\n");
+        sb.append("2. 不要输出「好的」、「帮你搜一下」等任何开场白或解释文字\n");
+        sb.append("3. 如果用户的问题是需要文字知识解答的，正常回答即可，不输出标记\n");
         return sb.toString();
+    }
+
+    /* 从缓冲中提取视频搜索关键词，返回 null 表示未匹配 */
+    private String tryParseVideoSearch(String buffer) {
+        Pattern p = Pattern.compile(
+            "\\[VIDEO_SEARCH:([^\\]]+)\\]", Pattern.CASE_INSENSITIVE);
+        Matcher m = p.matcher(buffer);
+        if (m.find()) {
+            String keyword = m.group(1).trim(); // 提取关键词并去除首尾空格
+            if (keyword.isEmpty()) return null;  // 空关键词视为无效
+            if (keyword.length() > 30) keyword = keyword.substring(0, 30); // 截断超长关键词
+            return keyword;
+        }
+        return null;
     }
 }

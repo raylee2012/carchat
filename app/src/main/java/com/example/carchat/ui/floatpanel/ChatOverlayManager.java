@@ -11,6 +11,8 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ProcessLifecycleOwner;
 
+import com.cornex.voicekit.VoiceKitManager;
+
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
@@ -30,15 +32,19 @@ public class ChatOverlayManager {
     private WindowManager.LayoutParams cardParams;
 
     private final FloatingChatViewModel viewModel;
+    private final VoiceKitManager voiceKitManager;
     private DefaultLifecycleObserver lifecycleObserver;
 
     public enum State { HIDDEN, BUBBLE_SHOWN, CARD_SHOWN }
     private State currentState = State.HIDDEN;
 
     @Inject
-    public ChatOverlayManager(@ApplicationContext Context context, FloatingChatViewModel viewModel) {
+    public ChatOverlayManager(@ApplicationContext Context context,
+                              FloatingChatViewModel viewModel,
+                              VoiceKitManager voiceKitManager) {
         this.context = context;
         this.viewModel = viewModel;
+        this.voiceKitManager = voiceKitManager;
     }
 
     public void init() {
@@ -168,7 +174,7 @@ public class ChatOverlayManager {
         cardParams.x = cardW < screenW ? screenW - cardW - (int) (8 * context.getResources().getDisplayMetrics().density) : 0;
         cardParams.y = (screenH - cardMaxHeight) / 2;
 
-        cardView.init(viewModel, windowManager, cardParams);
+        cardView.init(viewModel, windowManager, cardParams, voiceKitManager);
         cardView.setMaxContentHeight(0); // no-op: RecyclerView fills available space via weight
         cardView.setOnCloseListener(() -> hideCard());
         cardView.hide();

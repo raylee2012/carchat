@@ -213,6 +213,29 @@ public class FloatingChatViewModel {
                 public void onResponseId(String responseId) {
                     previousResponseId = responseId;
                 }
+
+                @Override
+                public void onVideoSearch(String keyword) {
+                    /* 视频搜索标记触发：删除 typing 消息，插入视频搜索卡片 */
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        if ("typing".equals(currentList.get(i).getContentType())) {
+                            currentList.remove(i);
+                            break;
+                        }
+                    }
+                    /* 插入视频搜索卡片 */
+                    Message card = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sessionId, "assistant", "video_search", keyword, null,
+                        System.currentTimeMillis()
+                    );
+                    currentList.add(card);
+                    messages.setValue(currentList);
+                    isLoading.setValue(false);
+                    isSending.set(false);
+                    /* 不触发 TTS */
+                }
             });
     }
 

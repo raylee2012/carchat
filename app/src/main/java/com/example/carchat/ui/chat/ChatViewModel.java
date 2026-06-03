@@ -304,8 +304,7 @@ public class ChatViewModel extends ViewModel {
 
                 @Override
                 public void onStreamContent(String delta) {
-                    // 澶嶇敤鐜版湁 handleStreamContent 閫昏緫
-                    handleStreamContent(delta, sid);
+                    // 婢跺秶鏁ら悳鐗堟箒 handleStreamContent 闁槒绶?                    handleStreamContent(delta, sid);
                 }
 
                 @Override
@@ -403,6 +402,30 @@ public class ChatViewModel extends ViewModel {
                         sessionLastResponseIds.put(sid, responseId);
                         chatRepository.saveSessionLastResponseId(sid, responseId);
                     }
+                }
+
+                @Override
+                public void onVideoSearch(String keyword) {
+                    /* 视频搜索标记触发：删除当前 streaming 消息，插入视频搜索卡片 */
+                    String sid = currentSessionId.getValue();
+                    if (sid == null) return;
+                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        Message msg = currentList.get(i);
+                        if ("typing".equals(msg.getContentType()) || msg.isStreaming()) {
+                            currentList.remove(i);
+                            break;
+                        }
+                    }
+                    /* 插入视频搜索卡片消息 */
+                    Message card = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sid, "assistant", "video_search", keyword, null,
+                        System.currentTimeMillis()
+                    );
+                    currentList.add(card);
+                    messages.setValue(currentList);
+                    isLoading.setValue(false);
                 }
             });
     }

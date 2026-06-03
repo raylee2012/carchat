@@ -68,6 +68,94 @@ public class FunctionCallUseCaseTest {
     }
 
     @Test
+    public void onStreamContentStartsWithBracket_entersVideoSearchBufferMode() {
+        /* 首个 delta 以 '[' 开头应进入缓冲模式，匹配后触发 onVideoSearch */
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("[");
+            streamCallback.onStreamContent("VIDEO_SEARCH:暖风不制热]");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "我的车子怎么不制热啊", "text", false, callback);
+
+        /* 应触发 onVideoSearch，不应触发 onStreamContent */
+        verify(callback, never()).onStreamContent(anyString());
+        verify(callback).onVideoSearch("暖风不制热");
+        /* 应调用 cancelCurrentStream 取消后续流 */
+        verify(apiService, atLeastOnce()).cancelCurrentStream();
+    }
+
+    @Test
+    public void onStreamContentNotStartingWithBracket_normalStream() {
+        /* delta 不以 '[' 开头应正常流式渲染 */
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("这");
+            streamCallback.onStreamContent("是");
+            streamCallback.onStreamContent("正常回答");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "今天天气怎么样", "text", false, callback);
+
+        verify(callback, times(3)).onStreamContent(anyString());
+        verify(callback, never()).onVideoSearch(anyString());
+    }
+
+    @Test
+    public void onStreamContent_emptyKeyword_fallbackToText() {
+        /* 空关键词 [VIDEO_SEARCH:] 应回退为普通文本 */
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("[VIDEO_SEARCH:]");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "搜索视频", "text", false, callback);
+
+        /* 空关键词不触发 onVideoSearch */
+        verify(callback, never()).onVideoSearch(anyString());
+    }
+
+    @Test
+    public void onStreamContent_caseInsensitive_marker() {
+        /* 标记应不区分大小写 */
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("[video_search:爆胎]");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "爆胎了", "text", false, callback);
+
+        verify(callback).onVideoSearch("爆胎");
+    }
+
+    @Test
+    public void onStreamContent_maxKeywordLength_truncated() {
+        /* 超过 30 字的关键词应被截断 */
+        String longKeyword = "这是一段非常长的视频搜索关键词已经超过三十个字的限制";
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("[VIDEO_SEARCH:" + longKeyword + "]");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "大问题", "text", false, callback);
+
+        ArgumentCaptor<String> keywordCaptor = ArgumentCaptor.forClass(String.class);
+        verify(callback).onVideoSearch(keywordCaptor.capture());
+        String captured = keywordCaptor.getValue();
+        assertTrue("关键词长度应不超过30", captured.length() <= 30);
+    }
+
+    @Test
     public void toolResultRound_instructsModelToSummarizeWithoutMoreTools() {
         AtomicInteger callCount = new AtomicInteger();
         doAnswer(invocation -> {

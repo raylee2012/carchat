@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import androidx.arch.core.executor.ArchTaskExecutor;
 import androidx.arch.core.executor.TaskExecutor;
 
+import com.cornex.voicekit.VoiceKitManager;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.VehicleState;
@@ -35,6 +36,8 @@ public class FloatingChatViewModelTest {
     private FunctionCallUseCase functionCallUseCase;
     @Mock
     private VehicleState vehicleState;
+    @Mock
+    private VoiceKitManager voiceKitManager;
 
     private FloatingChatViewModel viewModel;
 
@@ -59,7 +62,7 @@ public class FloatingChatViewModelTest {
         });
         when(context.getSharedPreferences(anyString(), anyInt())).thenReturn(sharedPreferences);
         when(sharedPreferences.getString(eq("api_key"), eq(""))).thenReturn("test-key");
-        viewModel = new FloatingChatViewModel(context, functionCallUseCase, vehicleState);
+        viewModel = new FloatingChatViewModel(context, functionCallUseCase, vehicleState, voiceKitManager);
     }
 
     @After

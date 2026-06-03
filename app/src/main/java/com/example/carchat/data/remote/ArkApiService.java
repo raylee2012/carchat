@@ -32,6 +32,10 @@ public class ArkApiService {
     private final OkHttpClient client;
     private final Gson gson = new Gson();
     private String apiKey;
+    /* 当前 SSE EventSource 引用，用于取消流 */
+    private okhttp3.sse.EventSource currentEventSource;
+    /* 主动取消标记：防止取消 SSE 时 onFailure 触发错误回调 */
+    private volatile boolean streamCancelled;
 
     public ArkApiService(String apiKey) {
         this.apiKey = apiKey;
@@ -46,7 +50,17 @@ public class ArkApiService {
         this.apiKey = apiKey;
     }
 
+    /* 取消当前 SSE 流 */
+    public void cancelCurrentStream() {
+        if (currentEventSource != null) {
+            streamCancelled = true;  // 先标记再取消，防止 onFailure 传播错误
+            ((okhttp3.internal.sse.RealEventSource) currentEventSource).cancel();
+            currentEventSource = null;
+        }
+    }
+
     public void streamChat(ChatRequest request, StreamCallback callback) {
+        streamCancelled = false;  // 重置取消标记，供新流使用
         String json = gson.toJson(request);
         Log.d(TAG, "streamChat request: " + json);
         RequestBody body = RequestBody.create(json, MediaType.parse("application/json"));
@@ -59,7 +73,7 @@ public class ArkApiService {
             .build();
 
         EventSource.Factory factory = EventSources.createFactory(client);
-        factory.newEventSource(httpRequest, new EventSourceListener() {
+        currentEventSource = factory.newEventSource(httpRequest, new EventSourceListener() {
             private final StringBuilder contentBuilder = new StringBuilder();
             private final Map<String, PendingFunctionCall> pendingCalls = new LinkedHashMap<>();
             private boolean completed = false;
@@ -193,11 +207,17 @@ public class ArkApiService {
                     callback.onToolCalls(toolCalls);
                 }
                 callback.onComplete();
+                currentEventSource = null;
             }
 
             @Override
             public void onFailure(@NotNull EventSource eventSource,
                                   @Nullable Throwable t, @Nullable Response response) {
+                /* 主动取消时不触发错误回调 */
+                if (streamCancelled) {
+                    currentEventSource = null;
+                    return;
+                }
                 Log.e(TAG, "SSE onFailure: t=" + t + ", response=" + response);
                 String errorMsg;
                 if (t != null) {
@@ -216,10 +236,12 @@ public class ArkApiService {
                     errorMsg = "Unknown error";
                 }
                 callback.onError(errorMsg);
+                currentEventSource = null;
             }
 
             @Override
             public void onClosed(@NotNull EventSource eventSource) {
+                currentEventSource = null;
             }
         });
     }

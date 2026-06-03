@@ -31,8 +31,6 @@ import com.example.carchat.ui.common.MarkdownRenderer;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.inject.Inject;
-
 public class ChatCardView extends LinearLayout {
 
     private WindowManager windowManager;
@@ -59,7 +57,6 @@ public class ChatCardView extends LinearLayout {
     private IAsrResultListener asrListener;
     private boolean isVoiceRecording = false;
 
-    @Inject
     VoiceKitManager mVoiceKitManager;
 
     public interface OnCloseListener {
@@ -70,10 +67,12 @@ public class ChatCardView extends LinearLayout {
         super(new android.view.ContextThemeWrapper(context, R.style.Theme_CarChat));
     }
 
-    public void init(FloatingChatViewModel vm, WindowManager wm, WindowManager.LayoutParams params) {
+    public void init(FloatingChatViewModel vm, WindowManager wm,
+                     WindowManager.LayoutParams params, VoiceKitManager voiceKitManager) {
         this.viewModel = vm;
         this.windowManager = wm;
         this.layoutParams = params;
+        this.mVoiceKitManager = voiceKitManager;
 
         LayoutInflater.from(getContext()).inflate(R.layout.view_chat_card, this, true);
 
