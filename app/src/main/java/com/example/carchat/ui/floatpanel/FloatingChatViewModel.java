@@ -2,6 +2,7 @@ package com.example.carchat.ui.floatpanel;
 
 import androidx.lifecycle.MutableLiveData;
 
+import com.cornex.voicekit.VoiceKitManager;
 import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.ToolCall;
@@ -35,13 +36,16 @@ public class FloatingChatViewModel {
     private String previousResponseId;
     private final AtomicBoolean isSending = new AtomicBoolean(false);
 
+    private VoiceKitManager mVoiceKitManager;
     @Inject
     public FloatingChatViewModel(@ApplicationContext android.content.Context appContext,
                                  FunctionCallUseCase functionCallUseCase,
-                                 VehicleState vehicleState) {
+                                 VehicleState vehicleState,
+                                 VoiceKitManager voiceKitManager) {
         this.appContext = appContext;
         this.functionCallUseCase = functionCallUseCase;
         this.vehicleState = vehicleState;
+        this.mVoiceKitManager = voiceKitManager;
     }
 
     public MutableLiveData<List<Message>> getMessages() { return messages; }
@@ -179,7 +183,7 @@ public class FloatingChatViewModel {
                     isLoading.setValue(false);
                     isSending.set(false);
                     injectNaviConfirmIfNeeded(fullMessage.getCreatedAt(), beforeNavigationVersion);
-                    com.cornex.asr.IAsrManager.getInstance().startPlayTts(fullMessage.getContent());
+                    mVoiceKitManager.tts().startPlay(fullMessage.getContent());
                 }
 
                 @Override

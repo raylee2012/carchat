@@ -12,9 +12,8 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.cornex.asr.IAsrManager;
-import com.cornex.asr.api.IPermissionListener;
-import com.cornex.asr.constants.AsrDef;
+import com.cornex.voicekit.VoiceKitManager;
+import com.cornex.voicekit.constants.VoiceKitDef;
 import com.example.carchat.R;
 import com.example.carchat.data.repository.SessionRepository;
 import com.example.carchat.databinding.ActivityMainBinding;
@@ -47,6 +46,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Inject
     WindowOverlayManager overlayManager;
+
+    @Inject
+    VoiceKitManager mVoiceKitManager;
 
     public void toggleCarPanel() {
         if (!Settings.canDrawOverlays(this)) {
@@ -117,22 +119,23 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        IAsrManager.getInstance().permissionRequest(this, AsrDef.LOG_PERMISSION_LIST, new IPermissionListener() {
-            @Override
-            public void hasPermission(@Nullable List<@Nullable String> granted, boolean all) {
-                Log.d("MainActivity", "hasPermission: " + granted + ", all: " + all);
-            }
+        mVoiceKitManager.permissionRequest(this, VoiceKitDef.LOG_PERMISSION_LIST,
+                new com.cornex.voicekit.api.IPermissionListener() {
+                    @Override
+                    public void hasPermission(@Nullable List<@Nullable String> granted, boolean all) {
+                        Log.d("MainActivity", "hasPermission: " + granted + ", all: " + all);
+                    }
 
-            @Override
-            public void noPermission(@Nullable List<@Nullable String> denied, boolean quick) {
+                    @Override
+                    public void noPermission(@Nullable List<@Nullable String> denied, boolean quick) {
 
-            }
-        });
+                    }
+                });
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        IAsrManager.getInstance().dispose();
+        mVoiceKitManager.dispose();
     }
 }

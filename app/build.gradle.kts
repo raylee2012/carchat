@@ -88,5 +88,5 @@ dependencies {
     testImplementation("org.mockito:mockito-core:5.8.0")
 
     implementation("androidx.core:core-ktx:1.10.1")
-    implementation(project(":asr"))
+    implementation(project(":voicekit"))
 }

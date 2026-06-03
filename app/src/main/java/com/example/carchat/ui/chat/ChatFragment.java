@@ -10,8 +10,6 @@ import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
-import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -20,19 +18,18 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
-
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.cornex.asr.IAsrManager;
-import com.cornex.asr.api.IAsrResultListener;
-import com.cornex.asr.api.IPermissionListener;
-import com.cornex.asr.api.ITtsSynthesisListener;
-import com.cornex.asr.api.SynthesisError;
-import com.cornex.asr.api.SynthesisResult;
-import com.cornex.asr.constants.AsrDef;
+import com.cornex.voicekit.VoiceKitManager;
+import com.cornex.voicekit.api.IPermissionListener;
+import com.cornex.voicekit.asr.IAsrResultListener;
+import com.cornex.voicekit.constants.VoiceKitDef;
+import com.cornex.voicekit.tts.ITtsSynthesisListener;
+import com.cornex.voicekit.tts.SynthesisError;
+import com.cornex.voicekit.tts.SynthesisResult;
 import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.data.repository.SessionRepository;
@@ -45,7 +42,6 @@ import com.example.carchat.ui.settings.SettingsActivity;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import javax.inject.Inject;
 
@@ -67,6 +63,9 @@ public class ChatFragment extends Fragment {
 
     @Inject
     SessionRepository sessionRepository;
+
+    @Inject
+    VoiceKitManager mVoiceKitManager;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -247,12 +246,12 @@ public class ChatFragment extends Fragment {
             android.util.Log.d("ChatFragment", "getLastAssistantText fired: " +
                 (text == null ? "null" : "length=" + text.length()));
             if (!TextUtils.isEmpty(text)) {
-                IAsrManager.getInstance().startPlayTts(text);
+                mVoiceKitManager.tts().startPlay(text);
             }
         });
 
-        IAsrManager.getInstance().setOnAsrResultListener(createAsrResultListener());
-        IAsrManager.getInstance().setOnTtsSynthesisListener(new ITtsSynthesisListener() {
+        mVoiceKitManager.asr().setOnAsrResultListener(createAsrResultListener());
+        mVoiceKitManager.tts().setOnTtsResultListener(new ITtsSynthesisListener() {
             @Override
             public void onResult(SynthesisResult result) {}
 
@@ -274,7 +273,7 @@ public class ChatFragment extends Fragment {
                         == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                     startVoiceRecording();
                 } else {
-                    IAsrManager.getInstance().permissionRequest(requireActivity(),
+                    mVoiceKitManager.permissionRequest(requireActivity(),
                         java.util.List.of(Manifest.permission.RECORD_AUDIO),
                         new IPermissionListener() {
                             @Override public void hasPermission(java.util.List<String> g, boolean all) {
@@ -290,14 +289,14 @@ public class ChatFragment extends Fragment {
     private void startVoiceRecording() {
         isVoiceRecording = true;
         startPulseAnimation(binding.btnRecord);
-        IAsrManager.getInstance().startRecord();
+        mVoiceKitManager.asr().startRecord();
     }
 
     private void stopVoiceRecording() {
         isVoiceRecording = false;
         stopPulseAnimation(binding.btnRecord);
         binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle);
-        IAsrManager.getInstance().stopRecord();
+        mVoiceKitManager.asr().stopRecord();
     }
 
     private void startPulseAnimation(android.view.View view) {
@@ -431,7 +430,7 @@ public class ChatFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        IAsrManager.getInstance().setOnAsrResultListener(createAsrResultListener());
+        mVoiceKitManager.asr().setOnAsrResultListener(createAsrResultListener());
     }
 
     private IAsrResultListener createAsrResultListener() {
@@ -453,7 +452,7 @@ public class ChatFragment extends Fragment {
             }
 
             @Override
-            public void onResult(@AsrDef.AsrResultStatus int status, String result) {
+            public void onResult(@VoiceKitDef.AsrResultStatus int status, String result) {
                 requireActivity().runOnUiThread(() -> binding.editText.setText(result));
             }
 

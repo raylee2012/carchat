@@ -16,11 +16,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
 
-import com.cornex.asr.IAsrManager;
-import com.cornex.asr.api.IAsrResultListener;
-import com.cornex.asr.api.ITtsSynthesisListener;
-import com.cornex.asr.api.SynthesisError;
-import com.cornex.asr.constants.AsrDef;
+
+import com.cornex.voicekit.VoiceKitManager;
+import com.cornex.voicekit.asr.IAsrResultListener;
+import com.cornex.voicekit.constants.VoiceKitDef;
+import com.cornex.voicekit.tts.ITtsSynthesisListener;
+import com.cornex.voicekit.tts.SynthesisError;
+import com.cornex.voicekit.tts.SynthesisResult;
 import com.example.carchat.R;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.ui.chat.MessageAdapter;
@@ -28,6 +30,8 @@ import com.example.carchat.ui.common.MarkdownRenderer;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.inject.Inject;
 
 public class ChatCardView extends LinearLayout {
 
@@ -54,6 +58,9 @@ public class ChatCardView extends LinearLayout {
     private Observer<Boolean> loadingObserver;
     private IAsrResultListener asrListener;
     private boolean isVoiceRecording = false;
+
+    @Inject
+    VoiceKitManager mVoiceKitManager;
 
     public interface OnCloseListener {
         void onClose();
@@ -122,7 +129,7 @@ public class ChatCardView extends LinearLayout {
             @Override public void onStart() {
                 btnVoice.post(() -> btnVoice.setBackgroundResource(R.drawable.bg_disable_circle));
             }
-            @Override public void onResult(@AsrDef.AsrResultStatus int status, String result) {
+            @Override public void onResult(@VoiceKitDef.AsrResultStatus int status, String result) {
                 editText.post(() -> editText.setText(result));
             }
             @Override public void onFinish() {
@@ -133,17 +140,6 @@ public class ChatCardView extends LinearLayout {
                 });
             }
         };
-
-        IAsrManager.getInstance().setOnTtsSynthesisListener(new ITtsSynthesisListener() {
-            @Override
-            public void onResult(com.cornex.asr.api.SynthesisResult result) {}
-
-            @Override
-            public void onError(SynthesisError error) {
-                android.util.Log.e("ChatCardView", "TTS error: code=" + error.getCode()
-                    + " msg=" + error.getErrMsg());
-            }
-        });
 
         setupDrag();
     }
@@ -199,14 +195,14 @@ public class ChatCardView extends LinearLayout {
     private void startVoiceRecording() {
         isVoiceRecording = true;
         startPulseAnimation(btnVoice);
-        IAsrManager.getInstance().startRecord();
+        mVoiceKitManager.asr().startRecord();
     }
 
     private void stopVoiceRecording() {
         isVoiceRecording = false;
         stopPulseAnimation(btnVoice);
         btnVoice.setBackgroundResource(R.drawable.bg_send_circle);
-        IAsrManager.getInstance().stopRecord();
+        mVoiceKitManager.asr().stopRecord();
     }
 
     private void startPulseAnimation(View view) {
@@ -230,17 +226,7 @@ public class ChatCardView extends LinearLayout {
 
     public void show() {
         setVisibility(VISIBLE);
-        IAsrManager.getInstance().setOnAsrResultListener(asrListener);
-        IAsrManager.getInstance().setOnTtsSynthesisListener(new ITtsSynthesisListener() {
-            @Override
-            public void onResult(com.cornex.asr.api.SynthesisResult result) {}
-
-            @Override
-            public void onError(SynthesisError error) {
-                android.util.Log.e("ChatCardView", "TTS error: code=" + error.getCode()
-                    + " msg=" + error.getErrMsg());
-            }
-        });
+        mVoiceKitManager.asr().setOnAsrResultListener(asrListener);
         // Re-register observers if they were removed by release()
         if (messagesObserver == null) {
             messagesObserver = messages -> {
@@ -264,8 +250,8 @@ public class ChatCardView extends LinearLayout {
     }
 
     public void release() {
-        IAsrManager.getInstance().stopRecord();
-        IAsrManager.getInstance().stopPlayTts();
+        mVoiceKitManager.asr().stopRecord();
+        mVoiceKitManager.tts().stopPlay();
 
         if (messagesObserver != null) {
             viewModel.getMessages().removeObserver(messagesObserver);
