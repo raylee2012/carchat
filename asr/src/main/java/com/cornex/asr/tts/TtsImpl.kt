@@ -44,29 +44,6 @@ class TtsImpl : ITts {
             }
         }
         Log.d(TAG, "tts folder created, path: " + AsrDef.TTS_WORK_DIR)
-        val minBufferSize = AudioTrack.getMinBufferSize(
-            AsrDef.SAMPLE_RATE,
-            AsrDef.CHANNEL_CONFIG,
-            AsrDef.AUDIO_FORMAT
-        )
-        mAudioTrack = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AsrDef.AUDIO_FORMAT)
-                    .setSampleRate(AsrDef.SAMPLE_RATE)
-                    .setChannelMask(AsrDef.CHANNEL_CONFIG)
-                    .build()
-            )
-            .setBufferSizeInBytes(minBufferSize)
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .build()
-        Log.d(TAG, "tts AudioTrack created, state=" + mAudioTrack!!.state)
         val dbThread = HandlerThread(TAG)
         dbThread.start()
         mHandler = object : Handler(dbThread.getLooper()) {
@@ -74,6 +51,7 @@ class TtsImpl : ITts {
                 super.handleMessage(msg)
                 if (msg.what == AUDIO_PLAY_START) {
                     Log.d(TAG, "audio play start")
+                    ensureAudioTrack()
                     mAudioTrack!!.play()
                 } else if (msg.what == AUDIO_PLAY_WRITE) {
                     val bundle = msg.obj as Bundle
@@ -83,8 +61,7 @@ class TtsImpl : ITts {
                     }
                 } else if (msg.what == AUDIO_PLAY_END) {
                     Log.d(TAG, "audio play end")
-                    mAudioTrack!!.stop()
-                    mIsPlaying = false
+                    finishPlayback()
                 }
             }
         }
@@ -134,7 +111,7 @@ class TtsImpl : ITts {
     }
 
     override fun startPlay(ttsText: String) {
-        if (mAudioTrack == null) {
+        if (mHandler == null) {
             Log.w(TAG, "tts init failed, please check")
             return
         }
@@ -173,11 +150,8 @@ class TtsImpl : ITts {
             Log.w(TAG, "tts is not playing, please start first")
             return
         }
-        if (mOnlineTTS != null) {
-            mHandler!!.removeCallbacksAndMessages(null)
-            mHandler!!.sendEmptyMessage(AUDIO_PLAY_END)
-            mOnlineTTS = null
-        }
+        mHandler!!.removeCallbacksAndMessages(null)
+        mHandler!!.sendEmptyMessage(AUDIO_PLAY_END)
     }
 
     override fun setOnTtsResultListener(listener: ITtsSynthesisListener?) {
@@ -189,9 +163,59 @@ class TtsImpl : ITts {
             stopPlay()
             mHandler!!.looper.quitSafely()
             mHandler = null
-            mAudioTrack!!.release()
-            mAudioTrack = null
+            finishPlayback()
         }
+    }
+
+    private fun ensureAudioTrack() {
+        if (mAudioTrack != null) return
+        val minBufferSize = AudioTrack.getMinBufferSize(
+            AsrDef.SAMPLE_RATE,
+            AsrDef.CHANNEL_CONFIG,
+            AsrDef.AUDIO_FORMAT
+        )
+        mAudioTrack = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AsrDef.AUDIO_FORMAT)
+                    .setSampleRate(AsrDef.SAMPLE_RATE)
+                    .setChannelMask(AsrDef.CHANNEL_CONFIG)
+                    .build()
+            )
+            .setBufferSizeInBytes(minBufferSize)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+        Log.d(TAG, "tts AudioTrack created, state=" + mAudioTrack!!.state)
+    }
+
+    private fun finishPlayback() {
+        TtsResourceCleaner.finishPlayback(
+            mOnlineTTS?.let { tts -> TtsResourceCleaner.Engine { tts.stop() } },
+            mAudioTrack?.let { audioTrack ->
+                object : TtsResourceCleaner.AudioOutput {
+                    override fun stop() {
+                        audioTrack.stop()
+                    }
+
+                    override fun flush() {
+                        audioTrack.flush()
+                    }
+
+                    override fun release() {
+                        audioTrack.release()
+                    }
+                }
+            }
+        )
+        mOnlineTTS = null
+        mAudioTrack = null
+        mIsPlaying = false
     }
 
     companion object {
