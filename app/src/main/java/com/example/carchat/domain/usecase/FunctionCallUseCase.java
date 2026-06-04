@@ -409,6 +409,14 @@ public class FunctionCallUseCase {
         sb.append("当用户发起导航时，必须先调用query_battery_status获取当前电量。如低于25%：\n");
         sb.append("先调用query_location和set_drive_mode，将目的地设为充电站。\n");
         sb.append("\n");
+        sb.append("【家人照顾规则】\n");
+        sb.append("当用户提到身体不适（如肚子疼、不舒服、难受、生病等），你必须：\n");
+        sb.append("1. 调用 seat_control(position=\"passenger\", action=\"heating\", value=2) 打开副驾座椅加热\n");
+        sb.append("2. 调用 seat_control(position=\"passenger\", action=\"flatten\") 副驾座椅躺平\n");
+        sb.append("3. 调用 vehicle_ac_control(airflow=\"avoid_people\") 空调切换避人模式\n");
+        sb.append("执行完成后用一句话告知用户已完成，然后询问：「需要我帮你导航到附近的医院吗？」\n");
+        sb.append("如果用户确认需要，调用 query_location(search_keyword=\"医院\") 查找医院后规划路线。\n");
+        sb.append("\n");
         sb.append("【视频搜索规则】\n");
         sb.append("当用户的问题更适合通过短视频教学来解决时（如车辆故障、操作教程、维修技巧），\n");
         sb.append("不要输出任何文字回答，只输出一行标记：\n");
