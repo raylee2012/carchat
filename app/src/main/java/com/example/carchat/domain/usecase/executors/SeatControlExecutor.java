@@ -26,6 +26,10 @@ public class SeatControlExecutor implements ToolExecutor {
             state.setSeatHeating(position, value);
         } else if ("cooling".equals(action)) {
             state.setSeatHeating(position, 0);
+        } else if ("flatten".equals(action)) {
+            state.setSeatPosition(position, "躺平");
+        } else if ("restore".equals(action)) {
+            state.setSeatPosition(position, "标准");
         } else {
             state.setSeatPosition(position, action.equals("move_forward") ? "前移" + value : "后移" + value);
         }
