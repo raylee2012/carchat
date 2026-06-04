@@ -305,6 +305,8 @@ public class VehicleState {
     private int acTemperature = 24;
     private String acMode = "auto";
     private int acFanSpeed = 3;
+    // 空调风向: face / feet / face_feet / defrost / avoid_people
+    private String acAirflow = "face";
 
     public boolean isAcOn() { return acOn; }
     public void setAcOn(boolean acOn) { markChanged("acOn"); this.acOn = acOn; notifyStateChanged(); }
@@ -314,6 +316,12 @@ public class VehicleState {
     public void setAcMode(String acMode) { markChanged("acMode"); this.acMode = acMode; notifyStateChanged(); }
     public int getAcFanSpeed() { return acFanSpeed; }
     public void setAcFanSpeed(int acFanSpeed) { markChanged("acFanSpeed"); this.acFanSpeed = acFanSpeed; notifyStateChanged(); }
+    public String getAcAirflow() { return acAirflow; }
+    public void setAcAirflow(String acAirflow) {
+        markChanged("acAirflow");
+        this.acAirflow = acAirflow;
+        notifyStateChanged();
+    }
 
     public String getAcText() {
         String modeDesc;
@@ -323,8 +331,17 @@ public class VehicleState {
             case "ventilation": modeDesc = "通风"; break;
             default: modeDesc = "自动"; break;
         }
-        return String.format("空调 %s, %d\u00b0C, %s, 风量%d档",
-            acOn ? "开启" : "关闭", acTemperature, modeDesc, acFanSpeed);
+        String airflowDesc;
+        switch (acAirflow) {
+            case "face": airflowDesc = "吹脸"; break;
+            case "feet": airflowDesc = "吹脚"; break;
+            case "face_feet": airflowDesc = "吹脸+吹脚"; break;
+            case "defrost": airflowDesc = "前挡除雾"; break;
+            case "avoid_people": airflowDesc = "避人模式"; break;
+            default: airflowDesc = "吹脸"; break;
+        }
+        return String.format("空调 %s, %d\u00b0C, %s, 风量%d档, 风向: %s",
+            acOn ? "开启" : "关闭", acTemperature, modeDesc, acFanSpeed, airflowDesc);
     }
 
     // ===== 音乐 =====

@@ -28,6 +28,9 @@ public class VehicleAcControlExecutor implements ToolExecutor {
         state.setAcTemperature(temp);
         state.setAcMode(mode);
         state.setAcFanSpeed(fan);
+        if (args.has("airflow")) {
+            state.setAcAirflow(args.get("airflow").getAsString());
+        }
         return new ToolResult(
             null, "vehicle_ac_control",
             ToolResult.Status.SUCCESS, state.getAcText()
