@@ -317,11 +317,7 @@ public class VehicleState {
     public int getAcFanSpeed() { return acFanSpeed; }
     public void setAcFanSpeed(int acFanSpeed) { markChanged("acFanSpeed"); this.acFanSpeed = acFanSpeed; notifyStateChanged(); }
     public String getAcAirflow() { return acAirflow; }
-    public void setAcAirflow(String acAirflow) {
-        markChanged("acAirflow");
-        this.acAirflow = acAirflow;
-        notifyStateChanged();
-    }
+    public void setAcAirflow(String acAirflow) { markChanged("acAirflow"); this.acAirflow = acAirflow; notifyStateChanged(); }
 
     public String getAcText() {
         String modeDesc;
