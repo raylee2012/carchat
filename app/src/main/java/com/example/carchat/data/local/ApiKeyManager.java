@@ -2,6 +2,7 @@ package com.example.carchat.data.local;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
@@ -172,6 +173,8 @@ public class ApiKeyManager {
             );
             return prefs.getString(KEY_AMAP_API_KEY, "");
         } catch (Exception e) {
+            Log.e("ApiKeyManager", "getAmapKey failed: " + e.getClass().getSimpleName()
+                + " " + e.getMessage(), e);
             return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_AMAP_API_KEY, "");
         }

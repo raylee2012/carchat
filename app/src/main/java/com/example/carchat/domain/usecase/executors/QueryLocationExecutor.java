@@ -68,13 +68,11 @@ public class QueryLocationExecutor implements ToolExecutor {
                     "当前位置: " + lng + "," + lat + " · 周边50km内未找到" + keyword);
         }
 
-        /* 仅充电站关键词时自动写入导航状态，其他关键词由LLM自行决定是否导航 */
-        if ("充电站".equals(keyword)) {
-            vehicleState.setDestination(station.name);
-            vehicleState.setDistance(station.distance);
-            vehicleState.setLatitude(station.lat);
-            vehicleState.setLongitude(station.lng);
-        }
+        /* 找到结果，自动写入导航状态以显示地图卡片 */
+        vehicleState.setDestination(station.name);
+        vehicleState.setDistance(station.distance);
+        vehicleState.setLatitude(station.lat);
+        vehicleState.setLongitude(station.lng);
 
         return new ToolResult(null, "query_location",
                 ToolResult.Status.SUCCESS,

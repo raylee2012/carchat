@@ -304,6 +304,8 @@ public class FunctionCallUseCase {
                 try {
                     result = def.getExecutor().execute(args);
                 } catch (Exception e) {
+                    Log.e(TAG, "toolExecute failed: " + tc.getFunction().getName()
+                        + " class=" + e.getClass().getSimpleName(), e);
                     result = new ToolResult(tc.getId(), tc.getFunction().getName(),
                         ToolResult.Status.ERROR, "执行失败: " + e.getMessage());
                 }
@@ -415,7 +417,8 @@ public class FunctionCallUseCase {
         sb.append("2. 调用 seat_control(position=\"passenger\", action=\"flatten\") 副驾座椅躺平\n");
         sb.append("3. 调用 vehicle_ac_control(airflow=\"avoid_people\") 空调切换避人模式\n");
         sb.append("执行完成后用一句话告知用户已完成，然后询问：「需要我帮你导航到附近的医院吗？」\n");
-        sb.append("如果用户确认需要，调用 query_location(search_keyword=\"医院\") 查找医院后规划路线。\n");
+        sb.append("如果用户确认需要，先调用 query_location(search_keyword=\"医院\") 查找医院，\n"
+                + "然后调用 navigation 传入医院的 lat/经度 和 lon/纬度 规划路线。\n");
         sb.append("\n");
         sb.append("【视频搜索规则】\n");
         sb.append("当用户的问题更适合通过短视频教学来解决时（如车辆故障、操作教程、维修技巧），\n");

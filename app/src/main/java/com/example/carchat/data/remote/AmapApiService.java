@@ -88,6 +88,7 @@ public class AmapApiService {
 
     private static String getJsonString(JsonObject obj, String key) {
         if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return null;
+        if (!obj.get(key).isJsonPrimitive()) return null;
         return obj.get(key).getAsString();
     }
 
