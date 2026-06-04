@@ -6,6 +6,8 @@ import com.example.carchat.data.remote.AmapApiService;
 import com.example.carchat.domain.model.ToolResult;
 import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.domain.usecase.ToolExecutor;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 
 import android.content.Context;
 
@@ -33,6 +35,14 @@ public class QueryLocationExecutor implements ToolExecutor {
 
     @Override
     public ToolResult execute(String argumentsJson) throws Exception {
+        Gson gson = new Gson();
+        JsonObject args = argumentsJson != null && !argumentsJson.isEmpty()
+                ? gson.fromJson(argumentsJson, JsonObject.class)
+                : new JsonObject();
+        String keyword = args.has("search_keyword")
+                ? args.get("search_keyword").getAsString()
+                : "充电站";
+
         if (!locationProvider.isPermissionGranted()) {
             return new ToolResult(null, "query_location",
                     ToolResult.Status.ERROR,
@@ -49,27 +59,29 @@ public class QueryLocationExecutor implements ToolExecutor {
                     "未配置高德地图API Key，请在设置页中配置");
         }
 
-        AmapApiService.ChargingStationResult station =
-                amapApiService.searchNearestStation(lng, lat, apiKey);
+        AmapApiService.SearchResult station =
+                amapApiService.searchNearby(lng, lat, keyword, apiKey);
 
         if (station == null) {
             return new ToolResult(null, "query_location",
                     ToolResult.Status.SUCCESS,
-                    "当前位置: " + lng + "," + lat + " · 周边50km内未找到充电站");
+                    "当前位置: " + lng + "," + lat + " · 周边50km内未找到" + keyword);
         }
 
-        /* 找到充电站，自动写入 VehicleState 导航状态，确保导航卡片出现 */
-        vehicleState.setDestination(station.name);
-        vehicleState.setDistance(station.distance);
-        vehicleState.setLatitude(station.lat);
-        vehicleState.setLongitude(station.lng);
+        /* 仅充电站关键词时自动写入导航状态，其他关键词由LLM自行决定是否导航 */
+        if ("充电站".equals(keyword)) {
+            vehicleState.setDestination(station.name);
+            vehicleState.setDistance(station.distance);
+            vehicleState.setLatitude(station.lat);
+            vehicleState.setLongitude(station.lng);
+        }
 
         return new ToolResult(null, "query_location",
                 ToolResult.Status.SUCCESS,
                 "当前位置: 经度" + lng + ", 纬度" + lat
-                        + " · 最近充电站: " + station.name
+                        + " · 最近" + keyword + ": " + station.name
                         + " · " + station.distance
                         + " · " + station.address
-                        + " · 充电站坐标: 经度" + station.lng + ", 纬度" + station.lat);
+                        + " · 坐标: 经度" + station.lng + ", 纬度" + station.lat);
     }
 }

@@ -34,14 +34,14 @@ public class AmapApiService {
     @Inject
     public AmapApiService() {}
 
-    /* 搜索最近充电站，返回 name/distance/address/坐标，无结果返回 null */
+    /* 搜索附近地点，返回 name/distance/address/坐标，无结果返回 null */
     @Nullable
-    public ChargingStationResult searchNearestStation(double lng, double lat, String apiKey) {
+    public SearchResult searchNearby(double lng, double lat, String keyword, String apiKey) {
         String encodedKeyword;
         try {
-            encodedKeyword = java.net.URLEncoder.encode("充电站", "UTF-8");
+            encodedKeyword = java.net.URLEncoder.encode(keyword, "UTF-8");
         } catch (java.io.UnsupportedEncodingException e) {
-            encodedKeyword = "充电站";
+            encodedKeyword = keyword;
         }
         String url = BASE_URL + "?key=" + apiKey
                 + "&location=" + lng + "," + lat
@@ -77,11 +77,11 @@ public class AmapApiService {
             String distText = distMeters >= 1000
                     ? String.format("%.1fkm", distMeters / 1000.0)
                     : distMeters + "m";
-            return new ChargingStationResult(
+            return new SearchResult(
                     name, address != null ? address : "", distText,
                     stationLng, stationLat);
         } catch (IOException e) {
-            Log.e(TAG, "searchNearestStation error", e);
+            Log.e(TAG, "searchNearby error", e);
             return null;
         }
     }
@@ -91,11 +91,11 @@ public class AmapApiService {
         return obj.get(key).getAsString();
     }
 
-    public static class ChargingStationResult {
+    public static class SearchResult {
         public final String name, address, distance;
         public final double lng, lat;
 
-        public ChargingStationResult(String name, String address, String distance, double lng, double lat) {
+        public SearchResult(String name, String address, String distance, double lng, double lat) {
             this.name = name;
             this.address = address;
             this.distance = distance;
