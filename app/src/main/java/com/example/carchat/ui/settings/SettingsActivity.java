@@ -91,6 +91,37 @@ public class SettingsActivity extends AppCompatActivity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        // 视频搜索平台选择
+        Spinner spinnerVideoPlatform = findViewById(R.id.spinner_video_platform);
+        ArrayAdapter<String> videoPlatformAdapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_item,
+            getResources().getStringArray(R.array.video_search_platforms));
+        videoPlatformAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerVideoPlatform.setAdapter(videoPlatformAdapter);
+
+        String savedPlatform = ApiKeyManager.getVideoSearchPlatform(this);
+        int platformIndex;
+        switch (savedPlatform) {
+            case ApiKeyManager.PLATFORM_BILIBILI:  platformIndex = 1; break;
+            case ApiKeyManager.PLATFORM_IQIYI:     platformIndex = 2; break;
+            default:                                platformIndex = 0; break;
+        }
+        spinnerVideoPlatform.setSelection(platformIndex);
+
+        spinnerVideoPlatform.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String platform;
+                switch (position) {
+                    case 1:  platform = ApiKeyManager.PLATFORM_BILIBILI; break;
+                    case 2:  platform = ApiKeyManager.PLATFORM_IQIYI;    break;
+                    default: platform = ApiKeyManager.PLATFORM_DOUYIN;   break;
+                }
+                ApiKeyManager.setVideoSearchPlatform(SettingsActivity.this, platform);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
         btnSave.setOnClickListener(v -> {
             String key = apiKeyInput.getText().toString().trim();
             if (key.isEmpty()) {

@@ -307,18 +307,36 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     static class VideoSearchViewHolder extends RecyclerView.ViewHolder {
         private final TextView tvTitle;
+        private final TextView tvSubtitle;
         private final com.google.android.material.button.MaterialButton btnOpen;
 
         VideoSearchViewHolder(View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvVideoTitle);
-            btnOpen = itemView.findViewById(R.id.btnOpenDouyin);
+            tvSubtitle = itemView.findViewById(R.id.tvVideoSubtitle);
+            btnOpen = itemView.findViewById(R.id.btnOpenVideo);
         }
 
         void bind(String keyword) {
             tvTitle.setText("\uD83C\uDFAC \u641c\u7d22\uff1a" + keyword);
+            String platform = com.example.carchat.data.local.ApiKeyManager
+                .getVideoSearchPlatform(itemView.getContext());
+            switch (platform) {
+                case com.example.carchat.data.local.ApiKeyManager.PLATFORM_BILIBILI:
+                    tvSubtitle.setText("\u70b9\u51fb\u8df3\u8f6cB\u7ad9\u67e5\u770b\u641c\u7d22\u7ed3\u679c");
+                    btnOpen.setText("\u6253\u5f00B\u7ad9 \u2192");
+                    break;
+                case com.example.carchat.data.local.ApiKeyManager.PLATFORM_IQIYI:
+                    tvSubtitle.setText("\u70b9\u51fb\u8df3\u8f6c\u7231\u5947\u827a\u67e5\u770b\u641c\u7d22\u7ed3\u679c");
+                    btnOpen.setText("\u6253\u5f00\u7231\u5947\u827a \u2192");
+                    break;
+                default:
+                    tvSubtitle.setText("\u70b9\u51fb\u8df3\u8f6c\u6296\u97f3\u67e5\u770b\u641c\u7d22\u7ed3\u679c");
+                    btnOpen.setText("\u6253\u5f00\u6296\u97f3 \u2192");
+                    break;
+            }
             btnOpen.setOnClickListener(v ->
-                VideoSearchHelper.openDouyinSearch(v.getContext(), keyword));
+                VideoSearchHelper.openVideoSearch(v.getContext(), keyword));
         }
     }
 

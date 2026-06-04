@@ -12,6 +12,10 @@ public class ApiKeyManager {
     private static final String KEY_SYSTEM_PROMPT = "system_prompt";
     private static final String DEFAULT_SYSTEM_PROMPT = "你是一个简洁的助手。回答尽量简短，直击要点，不要多余的解释。能用一句话说清楚就不要用两句话。";
     private static final String KEY_TOOL_TRANSPARENCY = "tool_transparency";
+    private static final String KEY_VIDEO_SEARCH_PLATFORM = "video_search_platform";
+    public static final String PLATFORM_DOUYIN = "douyin";
+    public static final String PLATFORM_BILIBILI = "bilibili";
+    public static final String PLATFORM_IQIYI = "iqiyi";
 
     public static void saveApiKey(Context context, String apiKey) {
         try {
@@ -133,5 +137,24 @@ public class ApiKeyManager {
             context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                 .edit().putString(KEY_TOOL_TRANSPARENCY, mode).apply();
         }
+    }
+
+    /* 获取视频搜索平台: douyin(默认) / bilibili / kuaishou / iqiyi */
+    public static String getVideoSearchPlatform(Context context) {
+        try {
+            return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_VIDEO_SEARCH_PLATFORM, PLATFORM_DOUYIN);
+        } catch (Exception e) {
+            return PLATFORM_DOUYIN;
+        }
+    }
+
+    public static boolean isBilibiliVideoSearch(Context context) {
+        return PLATFORM_BILIBILI.equals(getVideoSearchPlatform(context));
+    }
+
+    public static void setVideoSearchPlatform(Context context, String platform) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_VIDEO_SEARCH_PLATFORM, platform).apply();
     }
 }

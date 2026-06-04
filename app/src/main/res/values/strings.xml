@@ -68,6 +68,16 @@
     <string name="settings_save_failed">保存失败: %1$s</string>
     <string name="settings_api_key_empty">请输入 API Key</string>
 
+    <!-- Settings: Video Search Platform -->
+    <string name="settings_video_platform">视频搜索平台</string>
+    <string name="settings_video_platform_desc">LLM 视频搜索结果跳转的平台</string>
+
+    <string-array name="video_search_platforms">
+        <item>抖音</item>
+        <item>B站</item>
+        <item>爱奇艺</item>
+    </string-array>
+
     <string-array name="tool_transparency_modes">
         <item>智能判断</item>
         <item>始终静默</item>

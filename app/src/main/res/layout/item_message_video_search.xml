@@ -29,21 +29,20 @@
             android:ellipsize="end" />
 
         <TextView
+            android:id="@+id/tvVideoSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="点击跳转抖音查看搜索结果"
             android:textSize="12sp"
             android:textColor="@color/text_secondary" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenDouyin"
+            android:id="@+id/btnOpenVideo"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_gravity="end"
             android:layout_marginTop="8dp"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:text="打开抖音 →"
             android:textSize="13sp"
             android:textColor="@color/primary" />
 
