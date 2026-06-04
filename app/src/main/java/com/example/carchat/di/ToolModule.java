@@ -74,7 +74,7 @@ public class ToolModule {
         registry.register(new ToolDefinition(
             "vehicle_ac_control",
             "控制车辆空调，包括开关、温度、模式、风量档位",
-            "{\"type\":\"object\",\"properties\":{\"on\":{\"type\":\"boolean\"},\"temperature\":{\"type\":\"integer\",\"minimum\":16,\"maximum\":30},\"mode\":{\"type\":\"string\",\"enum\":[\"cooling\",\"heating\",\"ventilation\",\"auto\"]},\"fan_speed\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":7}}}",
+            "{\"type\":\"object\",\"properties\":{\"on\":{\"type\":\"boolean\"},\"temperature\":{\"type\":\"integer\",\"minimum\":16,\"maximum\":30},\"mode\":{\"type\":\"string\",\"enum\":[\"cooling\",\"heating\",\"ventilation\",\"auto\"]},\"fan_speed\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":7},\"airflow\":{\"type\":\"string\",\"enum\":[\"face\",\"feet\",\"face_feet\",\"defrost\",\"avoid_people\"]}}}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, vehicleAcControl));
 
@@ -158,7 +158,7 @@ public class ToolModule {
         registry.register(new ToolDefinition(
             "seat_control",
             "控制座椅加热/制冷/位置",
-            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\"]},\"action\":{\"type\":\"string\",\"enum\":[\"heating\",\"cooling\",\"move_forward\",\"move_back\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},\"required\":[\"position\",\"action\"]}",
+            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\"]},\"action\":{\"type\":\"string\",\"enum\":[\"heating\",\"cooling\",\"move_forward\",\"move_back\",\"flatten\",\"restore\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},\"required\":[\"position\",\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, seatControl));
 
@@ -199,8 +199,8 @@ public class ToolModule {
 
         registry.register(new ToolDefinition(
             "query_location",
-            "获取当前GPS位置并搜索最近充电站",
-            "{\"type\":\"object\",\"properties\":{}}",
+            "获取当前GPS位置并搜索附近地点",
+            "{\"type\":\"object\",\"properties\":{\"search_keyword\":{\"type\":\"string\",\"description\":\"搜索关键词，例如充电站、医院、加油站，默认充电站\"}}}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, queryLocation));
 
