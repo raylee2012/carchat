@@ -31,10 +31,12 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView statusText;
     private MaterialButton btnSave;
     private MaterialButton btnClear;
-    private EditText systemPromptInput;
-    private TextView promptStatusText;
-    private MaterialButton btnSavePrompt;
-    private MaterialButton btnResetPrompt;
+        private EditText systemPromptInput;
+        private TextView promptStatusText;
+        private MaterialButton btnSavePrompt;
+        private MaterialButton btnResetPrompt;
+        private EditText amapKeyInput;
+        private MaterialButton btnSaveAmapKey;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +56,8 @@ public class SettingsActivity extends AppCompatActivity {
         promptStatusText = findViewById(R.id.promptStatusText);
         btnSavePrompt = findViewById(R.id.btnSavePrompt);
         btnResetPrompt = findViewById(R.id.btnResetPrompt);
+        amapKeyInput = findViewById(R.id.amapKeyInput);
+        btnSaveAmapKey = findViewById(R.id.btnSaveAmapKey);
 
         String currentKey = ApiKeyManager.getApiKey(this);
         if (!currentKey.isEmpty()) {
@@ -120,6 +124,19 @@ public class SettingsActivity extends AppCompatActivity {
                 ApiKeyManager.setVideoSearchPlatform(SettingsActivity.this, platform);
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        // 高德 Key
+        String currentAmapKey = ApiKeyManager.getAmapKey(this);
+        if (!currentAmapKey.isEmpty()) amapKeyInput.setText(currentAmapKey);
+        btnSaveAmapKey.setOnClickListener(v -> {
+            String key = amapKeyInput.getText().toString().trim();
+            if (key.isEmpty()) {
+                amapKeyInput.setError("请输入高德 Key");
+                return;
+            }
+            ApiKeyManager.saveAmapKey(this, key);
+            Toast.makeText(this, "高德 Key 已保存", Toast.LENGTH_SHORT).show();
         });
 
         btnSave.setOnClickListener(v -> {

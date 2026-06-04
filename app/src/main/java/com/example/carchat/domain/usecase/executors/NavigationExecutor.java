@@ -56,6 +56,10 @@ public class NavigationExecutor implements ToolExecutor {
                 && args.has("lon") && !args.get("lon").isJsonNull()) {
                 double lat = args.get("lat").getAsDouble();
                 double lon = args.get("lon").getAsDouble();
+                /* 自动修正 LLM 可能搞反的经纬度：纬度 -90~90，经度 -180~180 */
+                if (lat > 90 && lon <= 90) {
+                    double tmp = lat; lat = lon; lon = tmp;
+                }
                 if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
                     vehicleState.setLatitude(lat);
                     vehicleState.setLongitude(lon);
@@ -74,12 +78,9 @@ public class NavigationExecutor implements ToolExecutor {
                     .append("\uff0c\u9884\u8ba1").append(time);
             }
 
-            int battery = vehicleState.getBattery();
-            int range = vehicleState.getRange();
-            if (battery < 10) {
-                result.append("\n\n\u8b66\u544a\uff1a\u5f53\u524d\u7535\u91cf\u4ec5").append(battery)
-                    .append("%\uff0c\u7eed\u822a").append(range)
-                    .append("km\uff0c\u7535\u91cf\u8fc7\u4f4e\u53ef\u80fd\u65e0\u6cd5\u5230\u8fbe\u76ee\u7684\u5730\uff0c\u5efa\u8bae\u5148\u53bb\u6700\u8fd1\u7684\u5145\u7535\u7ad9\u5145\u7535\u3002");
+            if (vehicleState.getBattery() < 25) {
+                result.append("\n\n\u8b66\u544a\uff1a\u7535\u91cf\u4ec5")
+                    .append(vehicleState.getBattery()).append("%\uff0c\u5efa\u8bae\u5148\u5145\u7535\u3002");
             }
 
             return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, result.toString());

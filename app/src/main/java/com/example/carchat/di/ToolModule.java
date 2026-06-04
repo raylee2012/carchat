@@ -22,6 +22,8 @@ import com.example.carchat.domain.usecase.executors.LightControlExecutor;
 import com.example.carchat.domain.usecase.executors.MirrorControlExecutor;
 import com.example.carchat.domain.usecase.executors.PlayMusicExecutor;
 import com.example.carchat.domain.usecase.executors.NavigationExecutor;
+import com.example.carchat.domain.usecase.executors.QueryLocationExecutor;
+import com.example.carchat.domain.usecase.executors.SetDriveModeExecutor;
 
 import dagger.Module;
 import dagger.Provides;
@@ -55,7 +57,9 @@ public class ToolModule {
             LightControlExecutor lightControl,
             MirrorControlExecutor mirrorControl,
             PlayMusicExecutor playMusicExecutor,
-            NavigationExecutor navigationExecutor
+            NavigationExecutor navigationExecutor,
+            QueryLocationExecutor queryLocation,
+            SetDriveModeExecutor setDriveMode
     ) {
         ToolRegistry registry = new ToolRegistry();
 
@@ -192,6 +196,20 @@ public class ToolModule {
             "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"description\":\"start 或 stop\"},\"destination\":{\"type\":\"string\",\"description\":\"目的地名称\"},\"distance\":{\"type\":\"string\",\"description\":\"距离\"},\"eta\":{\"type\":\"string\",\"description\":\"预计时长\"},\"lat\":{\"type\":\"number\",\"description\":\"目的地纬度\"},\"lon\":{\"type\":\"number\",\"description\":\"目的地经度\"}},\"required\":[\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, navigationExecutor));
+
+        registry.register(new ToolDefinition(
+            "query_location",
+            "获取当前GPS位置并搜索最近充电站",
+            "{\"type\":\"object\",\"properties\":{}}",
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
+            null, null, queryLocation));
+
+        registry.register(new ToolDefinition(
+            "set_drive_mode",
+            "切换驾驶模式: eco(节能)/normal(标准)",
+            "{\"type\":\"object\",\"properties\":{\"mode\":{\"type\":\"string\",\"description\":\"eco 或 normal\"}},\"required\":[\"mode\"]}",
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
+            null, null, setDriveMode));
 
         return registry;
     }

@@ -385,10 +385,12 @@ public class FunctionCallUseCase {
         sb.append("调用navigation时必须传入lat和lon参数（根据地理知识提供精确坐标）。\n");
         sb.append("其他操作也必须调用对应工具执行，不要口头答复。\n");
         sb.append("回复要求：简洁口语化，一句话即可，如「好的，已规划」。\n");
+        sb.append("重要：车辆状态会变化，需要电量/续航时必须用query_battery_status查询，不要凭记忆回答。\n");
         sb.append("\n");
         sb.append("当前车辆状态：\n");
-        sb.append("- 电量: ").append(vehicleState.getBattery()).append("%\n");
-        sb.append("- 续航: ").append(vehicleState.getRange()).append("km\n");
+        if (vehicleState.isEcoMode()) {
+            sb.append("- 驾驶模式: ECO节能\n");
+        }
         if (vehicleState.isAcOn()) {
             sb.append("- 空调: 已开启, ").append(vehicleState.getAcTemperature()).append("°C\n");
         }
@@ -398,8 +400,14 @@ public class FunctionCallUseCase {
               .append(", 预计").append(vehicleState.getEta()).append("\n");
         }
         sb.append("\n");
-        sb.append("重要规则：如果用户发起导航且当前电量低于10%，你必须主动提醒电量不足，");
-        sb.append("建议先去最近的充电站，并询问用户是否仍要继续导航。\n");
+        sb.append("【充电规划规则】\n");
+        sb.append("当用户查询电量时，你必须先调用query_battery_status获取当前电量。如果电量低于25%：\n");
+        sb.append("1. 调用 query_location 获取当前位置和最近充电站\n");
+        sb.append("2. 调用 set_drive_mode(mode=\"eco\") 切换为ECO节能模式\n");
+        sb.append("3. 汇总回复用户：电量、位置、充电站距离、已切换ECO\n");
+        sb.append("\n");
+        sb.append("当用户发起导航时，必须先调用query_battery_status获取当前电量。如低于25%：\n");
+        sb.append("先调用query_location和set_drive_mode，将目的地设为充电站。\n");
         sb.append("\n");
         sb.append("【视频搜索规则】\n");
         sb.append("当用户的问题更适合通过短视频教学来解决时（如车辆故障、操作教程、维修技巧），\n");

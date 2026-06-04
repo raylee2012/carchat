@@ -72,6 +72,11 @@
     <string name="settings_video_platform">视频搜索平台</string>
     <string name="settings_video_platform_desc">LLM 视频搜索结果跳转的平台</string>
 
+    <!-- Settings: Amap Key -->
+    <string name="settings_amap_key_section">高德地图 API Key</string>
+    <string name="settings_amap_key_hint">输入高德地图 API Key，用于充电站搜索</string>
+    <string name="settings_save_amap_key">保存高德Key</string>
+
     <string-array name="video_search_platforms">
         <item>抖音</item>
         <item>B站</item>

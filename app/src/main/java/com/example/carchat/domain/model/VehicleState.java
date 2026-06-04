@@ -73,6 +73,8 @@ public class VehicleState {
     private int range = 320;
     // 胎压
     private String tirePressure = "正常";
+    // 驾驶模式: ECO 节能模式
+    private boolean ecoMode = false;
 
     // 车门锁状态: true=已锁
     private boolean driverDoorLocked = true;
@@ -122,6 +124,8 @@ public class VehicleState {
     public void setRange(int range) { markChanged("range"); this.range = range; notifyStateChanged(); }
     public String getTirePressure() { return tirePressure; }
     public void setTirePressure(String tirePressure) { markChanged("tirePressure"); this.tirePressure = tirePressure; notifyStateChanged(); }
+    public boolean isEcoMode() { return ecoMode; }
+    public void setEcoMode(boolean ecoMode) { markChanged("ecoMode"); this.ecoMode = ecoMode; notifyStateChanged(); }
 
     // ===== 车门 =====
 

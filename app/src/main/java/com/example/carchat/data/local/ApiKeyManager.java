@@ -16,6 +16,7 @@ public class ApiKeyManager {
     public static final String PLATFORM_DOUYIN = "douyin";
     public static final String PLATFORM_BILIBILI = "bilibili";
     public static final String PLATFORM_IQIYI = "iqiyi";
+    private static final String KEY_AMAP_API_KEY = "amap_api_key";
 
     public static void saveApiKey(Context context, String apiKey) {
         try {
@@ -156,5 +157,40 @@ public class ApiKeyManager {
     public static void setVideoSearchPlatform(Context context, String platform) {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_VIDEO_SEARCH_PLATFORM, platform).apply();
+    }
+
+    /* 高德地图 API Key */
+    public static String getAmapKey(Context context) {
+        try {
+            MasterKey masterKey = new MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build();
+            SharedPreferences prefs = EncryptedSharedPreferences.create(
+                context, PREF_NAME, masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
+            return prefs.getString(KEY_AMAP_API_KEY, "");
+        } catch (Exception e) {
+            return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_AMAP_API_KEY, "");
+        }
+    }
+
+    public static void saveAmapKey(Context context, String key) {
+        try {
+            MasterKey masterKey = new MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build();
+            SharedPreferences prefs = EncryptedSharedPreferences.create(
+                context, PREF_NAME, masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
+            prefs.edit().putString(KEY_AMAP_API_KEY, key).apply();
+        } catch (Exception e) {
+            context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .edit().putString(KEY_AMAP_API_KEY, key).apply();
+        }
     }
 }
