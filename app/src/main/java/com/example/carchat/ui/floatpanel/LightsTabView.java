@@ -11,6 +11,7 @@ import com.example.carchat.domain.model.VehicleState;
 public class LightsTabView extends LinearLayout {
     private final VehicleState vehicleState;
     private LinearLayout container;
+    private LinearLayout ambientContainer;
 
     private final String[] lightKeys = {
         "low_beam", "high_beam", "fog", "position_lamp", "interior", "hazard"
@@ -40,6 +41,7 @@ public class LightsTabView extends LinearLayout {
         inflate(getContext(), R.layout.sheet_tab_lights, this);
         setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         container = findViewById(R.id.lightsContainer);
+        ambientContainer = findViewById(R.id.ambientContainer);
         refresh();
     }
 
@@ -78,6 +80,69 @@ public class LightsTabView extends LinearLayout {
             row.addView(onBtn);
             container.addView(row);
         }
+
+        // ===== 氛围灯 =====
+        ambientContainer.removeAllViews();
+        String[] colors = {"off", "red", "blue", "green", "purple", "yellow", "white"};
+        String[] colorLabels = {"关闭", "红", "蓝", "绿", "紫", "黄", "白"};
+        String curColor = vehicleState.getAmbientColor();
+
+        // 颜色行
+        LinearLayout colorRow = new LinearLayout(getContext());
+        colorRow.setOrientation(LinearLayout.HORIZONTAL);
+        colorRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        colorRow.setPadding(0, (int) dpToPx(6), 0, (int) dpToPx(6));
+
+        TextView colorLabel = new TextView(getContext());
+        colorLabel.setText("颜色");
+        colorLabel.setTextColor(getContext().getColor(R.color.text_primary));
+        colorLabel.setTextSize(14);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        colorLabel.setLayoutParams(clp);
+        colorRow.addView(colorLabel);
+
+        for (int i = 0; i < colors.length; i++) {
+            String c = colors[i];
+            String l = colorLabels[i];
+            Button btn = createSegmentButton(l, c.equals(curColor));
+            final String fColor = c;
+            btn.setOnClickListener(v -> {
+                vehicleState.setAmbientColor(fColor);
+                refresh();
+            });
+            colorRow.addView(btn);
+        }
+        ambientContainer.addView(colorRow);
+
+        // 模式行
+        String curMode = vehicleState.getAmbientMode();
+        String[] modes = {"static", "breathing", "gradient"};
+        String[] modeLabels = {"静态", "呼吸", "渐变"};
+        LinearLayout modeRow = new LinearLayout(getContext());
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        modeRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        modeRow.setPadding(0, (int) dpToPx(6), 0, (int) dpToPx(6));
+
+        TextView modeLabel = new TextView(getContext());
+        modeLabel.setText("模式");
+        modeLabel.setTextColor(getContext().getColor(R.color.text_primary));
+        modeLabel.setTextSize(14);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        modeLabel.setLayoutParams(mlp);
+        modeRow.addView(modeLabel);
+
+        for (int i = 0; i < modes.length; i++) {
+            String m = modes[i];
+            String ml = modeLabels[i];
+            Button btn = createSegmentButton(ml, m.equals(curMode));
+            final String fMode = m;
+            btn.setOnClickListener(v -> {
+                vehicleState.setAmbientMode(fMode);
+                refresh();
+            });
+            modeRow.addView(btn);
+        }
+        ambientContainer.addView(modeRow);
     }
 
     private boolean getLightState(String key) {
@@ -108,5 +173,29 @@ public class LightsTabView extends LinearLayout {
 
     private float dpToPx(float dp) {
         return dp * getContext().getResources().getDisplayMetrics().density;
+    }
+
+    private Button createSegmentButton(String text, boolean isActive) {
+        Button btn = new Button(getContext(), null, 0, android.R.style.Widget_Material_Button_Borderless);
+        btn.setText(text);
+        btn.setTextSize(10);
+        btn.setAllCaps(false);
+        btn.setSingleLine(true);
+        btn.setStateListAnimator(null);
+        btn.setPadding(0, 0, 0, 0);
+        btn.setMinWidth((int) dpToPx(36));
+        btn.setMinHeight((int) dpToPx(24));
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, (int) dpToPx(24));
+        lp.leftMargin = (int) dpToPx(3);
+        btn.setLayoutParams(lp);
+
+        if (isActive) {
+            btn.setBackgroundResource(R.drawable.bg_toggle_active);
+            btn.setTextColor(getContext().getColor(android.R.color.white));
+        } else {
+            btn.setBackgroundResource(R.drawable.bg_toggle_inactive);
+            btn.setTextColor(getContext().getColor(R.color.text_secondary));
+        }
+        return btn;
     }
 }

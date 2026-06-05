@@ -35,4 +35,27 @@
         android:text="@string/vehicle_tire_normal"
         android:textSize="16sp"
         android:textColor="@color/text_primary" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="驾驶模式"
+            android:textColor="?android:textColorPrimary"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:id="@+id/ecoModeContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+    </LinearLayout>
 </LinearLayout>
