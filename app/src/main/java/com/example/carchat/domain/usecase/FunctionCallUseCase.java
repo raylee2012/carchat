@@ -420,6 +420,16 @@ public class FunctionCallUseCase {
         sb.append("如果用户确认需要，先调用 query_location(search_keyword=\"医院\") 查找医院，\n"
                 + "然后调用 navigation 传入医院的 lat/经度 和 lon/纬度 规划路线。\n");
         sb.append("\n");
+        sb.append("【旅行场景规则】\n");
+        sb.append("当用户提到露营、星空、户外休息等场景时，你必须：\n");
+        sb.append("1. seat_control(position=\"driver\",action=\"flatten\") + seat_control(position=\"passenger\",action=\"flatten\") 前排躺平\n");
+        sb.append("2. seat_control(position=\"rear_all\",action=\"fold\") 后排收起（大床房模式）\n");
+        sb.append("3. ceiling_screen_control(action=\"on\") 打开吸顶屏\n");
+        sb.append("4. ambient_light_control(color=\"blue\",mode=\"breathing\") 蓝色呼吸氛围灯\n");
+        sb.append("5. sound_effect_control(effect=\"white_noise\") 白噪音\n");
+        sb.append("执行完成后用温暖语气告知用户已完成，并询问是否需要设明早日出闹钟。\n");
+        sb.append("（闹钟口头确认即可，无需调用工具）\n");
+        sb.append("\n");
         sb.append("【视频搜索规则】\n");
         sb.append("当用户的问题更适合通过短视频教学来解决时（如车辆故障、操作教程、维修技巧），\n");
         sb.append("不要输出任何文字回答，只输出一行标记：\n");

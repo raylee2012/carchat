@@ -24,6 +24,9 @@ import com.example.carchat.domain.usecase.executors.PlayMusicExecutor;
 import com.example.carchat.domain.usecase.executors.NavigationExecutor;
 import com.example.carchat.domain.usecase.executors.QueryLocationExecutor;
 import com.example.carchat.domain.usecase.executors.SetDriveModeExecutor;
+import com.example.carchat.domain.usecase.executors.CeilingScreenControlExecutor;
+import com.example.carchat.domain.usecase.executors.AmbientLightControlExecutor;
+import com.example.carchat.domain.usecase.executors.SoundEffectExecutor;
 
 import dagger.Module;
 import dagger.Provides;
@@ -59,7 +62,10 @@ public class ToolModule {
             PlayMusicExecutor playMusicExecutor,
             NavigationExecutor navigationExecutor,
             QueryLocationExecutor queryLocation,
-            SetDriveModeExecutor setDriveMode
+            SetDriveModeExecutor setDriveMode,
+            SoundEffectExecutor soundEffect,
+            CeilingScreenControlExecutor ceilingScreen,
+            AmbientLightControlExecutor ambientLight
     ) {
         ToolRegistry registry = new ToolRegistry();
 
@@ -158,7 +164,7 @@ public class ToolModule {
         registry.register(new ToolDefinition(
             "seat_control",
             "控制座椅加热/制冷/位置",
-            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\"]},\"action\":{\"type\":\"string\",\"enum\":[\"heating\",\"cooling\",\"move_forward\",\"move_back\",\"flatten\",\"restore\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},\"required\":[\"position\",\"action\"]}",
+            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\",\"rear_left\",\"rear_right\",\"rear_all\"]},\"action\":{\"type\":\"string\",\"enum\":[\"heating\",\"cooling\",\"move_forward\",\"move_back\",\"flatten\",\"restore\",\"fold\",\"unfold\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},\"required\":[\"position\",\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, seatControl));
 
@@ -210,6 +216,27 @@ public class ToolModule {
             "{\"type\":\"object\",\"properties\":{\"mode\":{\"type\":\"string\",\"description\":\"eco 或 normal\"}},\"required\":[\"mode\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, setDriveMode));
+
+        registry.register(new ToolDefinition(
+            "ceiling_screen_control",
+            "控制吸顶屏开关",
+            "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}},\"required\":[\"action\"]}",
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
+            null, null, ceilingScreen));
+
+        registry.register(new ToolDefinition(
+            "ambient_light_control",
+            "控制氛围灯颜色和模式",
+            "{\"type\":\"object\",\"properties\":{\"color\":{\"type\":\"string\",\"enum\":[\"off\",\"red\",\"blue\",\"green\",\"purple\",\"yellow\",\"white\"]},\"mode\":{\"type\":\"string\",\"enum\":[\"static\",\"breathing\",\"gradient\"]}}}",
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
+            null, null, ambientLight));
+
+        registry.register(new ToolDefinition(
+            "sound_effect_control",
+            "控制车内自然音效（白噪音、雨声等）",
+            "{\"type\":\"object\",\"properties\":{\"effect\":{\"type\":\"string\",\"enum\":[\"off\",\"white_noise\",\"rain\",\"ocean\",\"stream\",\"birdsong\"]}},\"required\":[\"effect\"]}",
+            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
+            null, null, soundEffect));
 
         return registry;
     }

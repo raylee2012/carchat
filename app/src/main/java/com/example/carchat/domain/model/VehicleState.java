@@ -98,6 +98,10 @@ public class VehicleState {
     private String passengerSeatPosition = "标准";
     private int passengerSeatHeating = 0;
 
+    // 后排座椅状态: 标准 / 收起
+    private String rearLeftSeatState = "标准";
+    private String rearRightSeatState = "标准";
+
     // 雨刷
     private String frontWiper = "关闭";
     private String rearWiper = "关闭";
@@ -109,6 +113,17 @@ public class VehicleState {
     private boolean positionLampOn = false;
     private boolean interiorLightOn = false;
     private boolean hazardLightOn = false;
+
+    // 吸顶屏
+    private boolean ceilingScreenOn = false;
+
+    // 氛围灯: off / red / blue / green / purple / yellow / white
+    private String ambientColor = "off";
+    // 氛围灯模式: static / breathing / gradient
+    private String ambientMode = "static";
+
+    // 音效: off / white_noise / rain / ocean / stream / birdsong
+    private String soundEffect = "off";
 
     // 后视镜
     private boolean leftMirrorFolded = false;
@@ -213,9 +228,10 @@ public class VehicleState {
     // ===== 座椅 =====
 
     public String getSeatStatus() {
-        return String.format("主驾座椅: 位置%s, 加热: %s; 副驾座椅: 位置%s, 加热: %s",
+        return String.format("主驾座椅: 位置%s, 加热: %s; 副驾座椅: 位置%s, 加热: %s; 左后: %s, 右后: %s",
             driverSeatPosition, heatDesc(driverSeatHeating),
-            passengerSeatPosition, heatDesc(passengerSeatHeating));
+            passengerSeatPosition, heatDesc(passengerSeatHeating),
+            rearLeftSeatState, rearRightSeatState);
     }
 
     public void setSeatHeating(String position, int level) {
@@ -226,7 +242,13 @@ public class VehicleState {
 
     public void setSeatPosition(String position, String pos) {
         if ("driver".equals(position)) { markChanged("seatPosition_driver"); driverSeatPosition = pos; }
-        else { markChanged("seatPosition_passenger"); passengerSeatPosition = pos; }
+        else if ("passenger".equals(position)) { markChanged("seatPosition_passenger"); passengerSeatPosition = pos; }
+        else if ("rear_left".equals(position)) { markChanged("rearLeftSeat"); rearLeftSeatState = pos; }
+        else if ("rear_right".equals(position)) { markChanged("rearRightSeat"); rearRightSeatState = pos; }
+        else if ("rear_all".equals(position)) {
+            markChanged("rearLeftSeat"); rearLeftSeatState = pos;
+            markChanged("rearRightSeat"); rearRightSeatState = pos;
+        }
         notifyStateChanged();
     }
 
@@ -299,6 +321,23 @@ public class VehicleState {
     }
 
     private String foldDesc(boolean folded) { return folded ? "折叠" : "正常"; }
+
+    // ===== 吸顶屏 =====
+
+    public boolean isCeilingScreenOn() { return ceilingScreenOn; }
+    public void setCeilingScreenOn(boolean on) { markChanged("ceilingScreenOn"); this.ceilingScreenOn = on; notifyStateChanged(); }
+
+    // ===== 氛围灯 =====
+
+    public String getAmbientColor() { return ambientColor; }
+    public void setAmbientColor(String c) { markChanged("ambientColor"); this.ambientColor = c; notifyStateChanged(); }
+    public String getAmbientMode() { return ambientMode; }
+    public void setAmbientMode(String m) { markChanged("ambientMode"); this.ambientMode = m; notifyStateChanged(); }
+
+    // ===== 音效 =====
+
+    public String getSoundEffect() { return soundEffect; }
+    public void setSoundEffect(String e) { markChanged("soundEffect"); this.soundEffect = e; notifyStateChanged(); }
 
     // ===== 空调 =====
     private boolean acOn = false;
