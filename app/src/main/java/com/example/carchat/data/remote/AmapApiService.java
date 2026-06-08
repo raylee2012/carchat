@@ -50,19 +50,40 @@ public class AmapApiService {
 
         Request request = new Request.Builder().url(url).get().build();
         try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) return null;
+            if (!response.isSuccessful()) {
+                Log.w(TAG, "searchNearby response not successful: code=" + response.code());
+                return null;
+            }
+            if (response.body() == null) {
+                Log.w(TAG, "searchNearby response body is null");
+                return null;
+            }
             String body = response.body().string();
+            Log.d(TAG, "searchNearby response body: " + (body.length() > 200 ? body.substring(0, 200) + "..." : body));
             JsonObject root = gson.fromJson(body, JsonObject.class);
-            if (root == null) return null;
-            if (!"1".equals(getJsonString(root, "status"))) return null;
+            if (root == null) {
+                Log.w(TAG, "searchNearby parse failed: root=null");
+                return null;
+            }
+            String statusStr = getJsonString(root, "status");
+            if (!"1".equals(statusStr)) {
+                Log.w(TAG, "searchNearby status=" + statusStr + " info=" + getJsonString(root, "info"));
+                return null;
+            }
             JsonArray pois = root.getAsJsonArray("pois");
-            if (pois == null || pois.size() == 0) return null;
+            if (pois == null || pois.size() == 0) {
+                Log.w(TAG, "searchNearby pois empty or null, count=" + (pois != null ? pois.size() : "null"));
+                return null;
+            }
             JsonObject poi = pois.get(0).getAsJsonObject();
             String name = getJsonString(poi, "name");
             String address = getJsonString(poi, "address");
             String distance = getJsonString(poi, "distance");
             String location = getJsonString(poi, "location");
-            if (name == null || distance == null) return null;
+            if (name == null || distance == null) {
+                Log.w(TAG, "searchNearby poi missing fields: name=" + name + " distance=" + distance);
+                return null;
+            }
             double stationLng = lng;
             double stationLat = lat;
             if (location != null && location.contains(",")) {

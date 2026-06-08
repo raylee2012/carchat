@@ -354,6 +354,8 @@ public class FloatingVehiclePanel {
             0f, -4f, 5f, -6f, 4f, -3f, 5f, -4f, 6f, -5f, 3f, -2f, 0f);
         shakeY.setDuration(750);
 
+        panelView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
         AnimatorSet set = new AnimatorSet();
         set.playTogether(shakeX, shakeY);
         set.addListener(new Animator.AnimatorListener() {
@@ -361,10 +363,12 @@ public class FloatingVehiclePanel {
             @Override public void onAnimationEnd(Animator a) {
                 panelView.setTranslationX(0);
                 panelView.setTranslationY(0);
+                panelView.setLayerType(View.LAYER_TYPE_NONE, null);
             }
             @Override public void onAnimationCancel(Animator a) {
                 panelView.setTranslationX(0);
                 panelView.setTranslationY(0);
+                panelView.setLayerType(View.LAYER_TYPE_NONE, null);
             }
             @Override public void onAnimationRepeat(Animator a) {}
         });
