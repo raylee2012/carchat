@@ -14,12 +14,8 @@ import com.example.carchat.domain.usecase.executors.QueryWiperStatusExecutor;
 import com.example.carchat.domain.usecase.executors.QueryLightStatusExecutor;
 import com.example.carchat.domain.usecase.executors.QueryMirrorStatusExecutor;
 import com.example.carchat.domain.usecase.executors.VehicleAcControlExecutor;
-import com.example.carchat.domain.usecase.executors.DoorControlExecutor;
-import com.example.carchat.domain.usecase.executors.WindowControlExecutor;
 import com.example.carchat.domain.usecase.executors.SeatControlExecutor;
-import com.example.carchat.domain.usecase.executors.WiperControlExecutor;
 import com.example.carchat.domain.usecase.executors.LightControlExecutor;
-import com.example.carchat.domain.usecase.executors.MirrorControlExecutor;
 import com.example.carchat.domain.usecase.executors.PlayMusicExecutor;
 import com.example.carchat.domain.usecase.executors.NavigationExecutor;
 import com.example.carchat.domain.usecase.executors.QueryLocationExecutor;
@@ -53,12 +49,8 @@ public class ToolModule {
             QueryLightStatusExecutor queryLight,
             QueryMirrorStatusExecutor queryMirror,
             VehicleAcControlExecutor vehicleAcControl,
-            DoorControlExecutor doorControl,
-            WindowControlExecutor windowControl,
             SeatControlExecutor seatControl,
-            WiperControlExecutor wiperControl,
             LightControlExecutor lightControl,
-            MirrorControlExecutor mirrorControl,
             PlayMusicExecutor playMusicExecutor,
             NavigationExecutor navigationExecutor,
             QueryLocationExecutor queryLocation,
@@ -148,32 +140,11 @@ public class ToolModule {
             null, null, queryMirror));
 
         registry.register(new ToolDefinition(
-            "door_control",
-            "控制车门上锁/解锁",
-            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\",\"rear_left\",\"rear_right\",\"all\"]},\"action\":{\"type\":\"string\",\"enum\":[\"lock\",\"unlock\"]}},\"required\":[\"position\",\"action\"]}",
-            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
-            null, null, doorControl));
-
-        registry.register(new ToolDefinition(
-            "window_control",
-            "控制车窗开关及开度",
-            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"front_left\",\"front_right\",\"rear_left\",\"rear_right\",\"all\"]},\"action\":{\"type\":\"string\",\"enum\":[\"open\",\"close\"]},\"percentage\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}},\"required\":[\"position\",\"action\"]}",
-            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
-            null, null, windowControl));
-
-        registry.register(new ToolDefinition(
             "seat_control",
-            "控制座椅加热/制冷/位置",
-            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\",\"rear_left\",\"rear_right\",\"rear_all\"]},\"action\":{\"type\":\"string\",\"enum\":[\"heating\",\"cooling\",\"move_forward\",\"move_back\",\"flatten\",\"restore\",\"fold\",\"unfold\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},\"required\":[\"position\",\"action\"]}",
+            "控制座椅加热/制冷/折叠",
+            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\",\"rear_left\",\"rear_right\",\"rear_all\"]},\"action\":{\"type\":\"string\",\"enum\":[\"heating\",\"cooling\",\"fold\",\"unfold\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},\"required\":[\"position\",\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, seatControl));
-
-        registry.register(new ToolDefinition(
-            "wiper_control",
-            "控制雨刷工作模式",
-            "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"front\",\"rear\"]},\"action\":{\"type\":\"string\",\"enum\":[\"off\",\"low\",\"high\",\"auto\"]}},\"required\":[\"position\",\"action\"]}",
-            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
-            null, null, wiperControl));
 
         registry.register(new ToolDefinition(
             "light_control",
@@ -181,13 +152,6 @@ public class ToolModule {
             "{\"type\":\"object\",\"properties\":{\"light\":{\"type\":\"string\",\"enum\":[\"low_beam\",\"high_beam\",\"fog\",\"position_lamp\",\"interior\",\"hazard\"]},\"action\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}},\"required\":[\"light\",\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, lightControl));
-
-        registry.register(new ToolDefinition(
-            "mirror_control",
-            "控制后视镜折叠和加热",
-            "{\"type\":\"object\",\"properties\":{\"side\":{\"type\":\"string\",\"enum\":[\"left\",\"right\",\"both\"]},\"action\":{\"type\":\"string\",\"enum\":[\"fold\",\"unfold\",\"heat_on\",\"heat_off\"]}},\"required\":[\"side\",\"action\"]}",
-            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
-            null, null, mirrorControl));
 
         registry.register(new ToolDefinition(
             "play_music",
