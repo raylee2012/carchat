@@ -151,29 +151,6 @@
             android:orientation="horizontal" />
     </LinearLayout>
 
-    <!-- 后排（只读） -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="6dp">
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="后排"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-        <TextView
-            android:id="@+id/tvRearSeats"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="左后: 标准  右后: 标准"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
-    </LinearLayout>
-
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"

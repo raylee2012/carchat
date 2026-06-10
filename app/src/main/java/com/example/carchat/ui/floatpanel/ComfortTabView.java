@@ -11,7 +11,7 @@ import com.example.carchat.domain.model.VehicleState;
 
 public class ComfortTabView extends LinearLayout {
     private final VehicleState vehicleState;
-    private TextView tvTemp, tvRearSeats;
+    private TextView tvTemp;
     private LinearLayout acSwitchContainer, acModeContainer, acFanContainer;
     private LinearLayout driverHeatContainer, passengerHeatContainer;
     private LinearLayout ceilingScreenContainer, soundEffectContainer;
@@ -29,7 +29,6 @@ public class ComfortTabView extends LinearLayout {
         tvTemp = findViewById(R.id.tvTemp);
         Button btnTempDown = findViewById(R.id.btnTempDown);
         Button btnTempUp = findViewById(R.id.btnTempUp);
-        tvRearSeats = findViewById(R.id.tvRearSeats);
 
         acSwitchContainer = findViewById(R.id.acSwitchContainer);
         acModeContainer = findViewById(R.id.acModeContainer);
@@ -94,12 +93,6 @@ public class ComfortTabView extends LinearLayout {
             new String[]{"0", "1", "3"},
             new boolean[]{ph == 0, ph == 1, ph >= 2},
             v -> { vehicleState.setSeatHeating("passenger", Integer.parseInt(v)); refresh(); });
-
-        // 后排
-        String seatStatus = vehicleState.getSeatStatus();
-        tvRearSeats.setText(seatStatus.contains("左后:")
-            ? seatStatus.substring(seatStatus.indexOf("左后:"))
-            : "左后: 标准, 右后: 标准");
 
         // 吸顶屏
         buildTwoButtons(ceilingScreenContainer,

@@ -15,7 +15,7 @@ public class VehicleControlSheet {
     private final Context context;
     private final VehicleState vehicleState;
     private View sheetView;
-    private LinearLayout sectionsContainer;
+    private LinearLayout powerColumn, comfortColumn, lightsColumn;
     private PowerTabView powerView;
     private ComfortTabView comfortView;
     private LightsTabView lightsView;
@@ -41,49 +41,20 @@ public class VehicleControlSheet {
             if (dismissListener != null) dismissListener.run();
         });
 
-        sectionsContainer = sheetView.findViewById(R.id.sectionsContainer);
+        powerColumn = sheetView.findViewById(R.id.powerColumn);
+        comfortColumn = sheetView.findViewById(R.id.comfortColumn);
+        lightsColumn = sheetView.findViewById(R.id.lightsColumn);
 
-        addSectionTitle(sectionsContainer, "动力");
         powerView = new PowerTabView(themedCtx, vehicleState);
-        sectionsContainer.addView(powerView);
+        powerColumn.addView(powerView);
 
-        addDivider(sectionsContainer);
-
-        addSectionTitle(sectionsContainer, "舒适");
         comfortView = new ComfortTabView(themedCtx, vehicleState);
-        sectionsContainer.addView(comfortView);
+        comfortColumn.addView(comfortView);
 
-        addDivider(sectionsContainer);
-
-        addSectionTitle(sectionsContainer, "灯光");
         lightsView = new LightsTabView(themedCtx, vehicleState);
-        sectionsContainer.addView(lightsView);
+        lightsColumn.addView(lightsView);
 
         return sheetView;
-    }
-
-    private void addSectionTitle(LinearLayout parent, String title) {
-        TextView tv = new TextView(context);
-        tv.setText(title);
-        tv.setTextColor(context.getColor(R.color.text_primary));
-        tv.setTextSize(16);
-        tv.setTypeface(null, android.graphics.Typeface.BOLD);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = (int) dpToPx(8);
-        tv.setLayoutParams(lp);
-        parent.addView(tv);
-    }
-
-    private void addDivider(LinearLayout parent) {
-        View divider = new View(context);
-        divider.setBackgroundColor(context.getColor(R.color.divider));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        lp.topMargin = (int) dpToPx(12);
-        lp.bottomMargin = (int) dpToPx(12);
-        divider.setLayoutParams(lp);
-        parent.addView(divider);
     }
 
     public void attach() {
@@ -99,9 +70,5 @@ public class VehicleControlSheet {
         if (stateListener != null) {
             vehicleState.removeOnStateChangeListener(stateListener);
         }
-    }
-
-    private float dpToPx(float dp) {
-        return dp * context.getResources().getDisplayMetrics().density;
     }
 }
