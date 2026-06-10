@@ -83,8 +83,8 @@ public class LightsTabView extends LinearLayout {
 
         // ===== 氛围灯 =====
         ambientContainer.removeAllViews();
-        String[] colors = {"off", "red", "blue", "green", "purple", "yellow", "white"};
-        String[] colorLabels = {"关闭", "红", "蓝", "绿", "紫", "黄", "白"};
+        String[] colors = {"off", "red", "blue"};
+        String[] colorLabels = {"关闭", "红", "蓝"};
         String curColor = vehicleState.getAmbientColor();
 
         // 颜色行
