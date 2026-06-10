@@ -1,29 +1,20 @@
 package com.example.carchat.ui.floatpanel;
 
 import android.content.Context;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
+import android.util.TypedValue;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import com.example.carchat.R;
 import com.example.carchat.domain.model.VehicleState;
-import com.google.android.material.switchmaterial.SwitchMaterial;
 
 public class ComfortTabView extends LinearLayout {
     private final VehicleState vehicleState;
-    private SwitchMaterial switchAc;
-    private TextView tvTemp, tvFan;
-    private Spinner spinnerMode;
-
-    private Spinner spinnerDriverPosition, spinnerPassengerPosition, spinnerSoundEffect;
-    private TextView tvDriverHeat, tvPassengerHeat, tvRearSeats;
-    private SwitchMaterial switchCeilingScreen;
-    private String[] seatPositions = {"标准", "前移", "后移", "躺平"};
-    private String[] soundLabels = {"关闭", "白噪音", "雨声", "海浪", "溪流", "鸟鸣"};
-    private String[] soundKeys = {"off", "white_noise", "rain", "ocean", "stream", "birdsong"};
+    private TextView tvTemp, tvRearSeats;
+    private LinearLayout acSwitchContainer, acModeContainer, acFanContainer;
+    private LinearLayout driverHeatContainer, passengerHeatContainer;
+    private LinearLayout ceilingScreenContainer, soundEffectContainer;
 
     public ComfortTabView(Context context, VehicleState vehicleState) {
         super(context);
@@ -33,146 +24,145 @@ public class ComfortTabView extends LinearLayout {
 
     private void init() {
         inflate(getContext(), R.layout.sheet_tab_comfort, this);
-        setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        switchAc = findViewById(R.id.switchAc);
         tvTemp = findViewById(R.id.tvTemp);
-        tvFan = findViewById(R.id.tvFan);
-        spinnerMode = findViewById(R.id.spinnerAcMode);
         Button btnTempDown = findViewById(R.id.btnTempDown);
         Button btnTempUp = findViewById(R.id.btnTempUp);
-        Button btnFanDown = findViewById(R.id.btnFanDown);
-        Button btnFanUp = findViewById(R.id.btnFanUp);
+        tvRearSeats = findViewById(R.id.tvRearSeats);
 
-        String[] modes = {"auto", "cooling", "heating", "ventilation"};
-        String[] modeLabels = {
-            getContext().getString(R.string.ac_mode_auto),
-            getContext().getString(R.string.ac_mode_cooling),
-            getContext().getString(R.string.ac_mode_heating),
-            getContext().getString(R.string.ac_mode_ventilation)
-        };
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(getContext(),
-            android.R.layout.simple_spinner_item, modeLabels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerMode.setAdapter(adapter);
-
-        spinnerMode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, android.view.View view, int position, long id) {
-                vehicleState.setAcMode(modes[position]);
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        switchAc.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            vehicleState.setAcOn(isChecked);
-        });
+        acSwitchContainer = findViewById(R.id.acSwitchContainer);
+        acModeContainer = findViewById(R.id.acModeContainer);
+        acFanContainer = findViewById(R.id.acFanContainer);
+        driverHeatContainer = findViewById(R.id.driverHeatContainer);
+        passengerHeatContainer = findViewById(R.id.passengerHeatContainer);
+        ceilingScreenContainer = findViewById(R.id.ceilingScreenContainer);
+        soundEffectContainer = findViewById(R.id.soundEffectContainer);
 
         btnTempDown.setOnClickListener(v -> {
             int t = vehicleState.getAcTemperature();
             if (t > 16) vehicleState.setAcTemperature(t - 1);
+            refresh();
         });
         btnTempUp.setOnClickListener(v -> {
             int t = vehicleState.getAcTemperature();
             if (t < 30) vehicleState.setAcTemperature(t + 1);
-        });
-        btnFanDown.setOnClickListener(v -> {
-            int f = vehicleState.getAcFanSpeed();
-            if (f > 1) vehicleState.setAcFanSpeed(f - 1);
-        });
-        btnFanUp.setOnClickListener(v -> {
-            int f = vehicleState.getAcFanSpeed();
-            if (f < 7) vehicleState.setAcFanSpeed(f + 1);
-        });
-
-        // 座椅 - 主驾位置
-        spinnerDriverPosition = findViewById(R.id.spinnerDriverPosition);
-        spinnerDriverPosition.setAdapter(new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, seatPositions));
-        spinnerDriverPosition.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, android.view.View v, int pos, long id) {
-                vehicleState.setSeatPosition("driver", seatPositions[pos]);
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
-        // 主驾加热
-        tvDriverHeat = findViewById(R.id.tvDriverHeat);
-        findViewById(R.id.btnDriverHeatDown).setOnClickListener(v -> { int h = Math.max(0, getDriverHeat() - 1); vehicleState.setSeatHeating("driver", h); refresh(); });
-        findViewById(R.id.btnDriverHeatUp).setOnClickListener(v -> { int h = Math.min(3, getDriverHeat() + 1); vehicleState.setSeatHeating("driver", h); refresh(); });
-
-        // 副驾位置
-        spinnerPassengerPosition = findViewById(R.id.spinnerPassengerPosition);
-        spinnerPassengerPosition.setAdapter(new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, seatPositions));
-        spinnerPassengerPosition.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, android.view.View v, int pos, long id) {
-                vehicleState.setSeatPosition("passenger", seatPositions[pos]);
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
-        // 副驾加热
-        tvPassengerHeat = findViewById(R.id.tvPassengerHeat);
-        findViewById(R.id.btnPassengerHeatDown).setOnClickListener(v -> { int h = Math.max(0, getPassengerHeat() - 1); vehicleState.setSeatHeating("passenger", h); refresh(); });
-        findViewById(R.id.btnPassengerHeatUp).setOnClickListener(v -> { int h = Math.min(3, getPassengerHeat() + 1); vehicleState.setSeatHeating("passenger", h); refresh(); });
-
-        // 后排
-        tvRearSeats = findViewById(R.id.tvRearSeats);
-
-        // 吸顶屏
-        switchCeilingScreen = findViewById(R.id.switchCeilingScreen);
-        switchCeilingScreen.setOnCheckedChangeListener((btn, on) -> { vehicleState.setCeilingScreenOn(on); });
-
-        // 音效
-        spinnerSoundEffect = findViewById(R.id.spinnerSoundEffect);
-        spinnerSoundEffect.setAdapter(new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, soundLabels));
-        spinnerSoundEffect.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, android.view.View v, int pos, long id) {
-                vehicleState.setSoundEffect(soundKeys[pos]);
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
+            refresh();
         });
 
         refresh();
     }
 
     public void refresh() {
-        switchAc.setChecked(vehicleState.isAcOn());
         tvTemp.setText(vehicleState.getAcTemperature() + "°C");
-        tvFan.setText(String.valueOf(vehicleState.getAcFanSpeed()));
 
+        // 空调开关
+        buildTwoButtons(acSwitchContainer,
+            "关", "开",
+            !vehicleState.isAcOn(), vehicleState.isAcOn(),
+            () -> { vehicleState.setAcOn(false); refresh(); },
+            () -> { vehicleState.setAcOn(true); refresh(); });
+
+        // 模式
         String mode = vehicleState.getAcMode();
-        int modePos = 0;
-        switch (mode) {
-            case "cooling": modePos = 1; break;
-            case "heating": modePos = 2; break;
-            case "ventilation": modePos = 3; break;
-        }
-        spinnerMode.setSelection(modePos);
+        buildThreeButtons(acModeContainer,
+            new String[]{"自动", "制冷", "制热"},
+            new String[]{"auto", "cooling", "heating"},
+            new boolean[]{mode.equals("auto"), mode.equals("cooling"), mode.equals("heating")},
+            m -> { vehicleState.setAcMode(m); refresh(); });
 
-        // 座椅
+        // 风量
+        int fan = vehicleState.getAcFanSpeed();
+        buildThreeButtons(acFanContainer,
+            new String[]{"低", "中", "高"},
+            new String[]{"1", "4", "7"},
+            new boolean[]{fan <= 2, fan >= 3 && fan <= 5, fan >= 6},
+            v -> { vehicleState.setAcFanSpeed(Integer.parseInt(v)); refresh(); });
+
+        // 主驾加热
+        int dh = getDriverHeat();
+        buildThreeButtons(driverHeatContainer,
+            new String[]{"关", "低", "高"},
+            new String[]{"0", "1", "3"},
+            new boolean[]{dh == 0, dh == 1, dh >= 2},
+            v -> { vehicleState.setSeatHeating("driver", Integer.parseInt(v)); refresh(); });
+
+        // 副驾加热
+        int ph = getPassengerHeat();
+        buildThreeButtons(passengerHeatContainer,
+            new String[]{"关", "低", "高"},
+            new String[]{"0", "1", "3"},
+            new boolean[]{ph == 0, ph == 1, ph >= 2},
+            v -> { vehicleState.setSeatHeating("passenger", Integer.parseInt(v)); refresh(); });
+
+        // 后排
         String seatStatus = vehicleState.getSeatStatus();
-        if (seatStatus.contains("主驾座椅: 位置躺平")) spinnerDriverPosition.setSelection(3);
-        else if (seatStatus.contains("主驾座椅: 位置前移")) spinnerDriverPosition.setSelection(1);
-        else if (seatStatus.contains("主驾座椅: 位置后移")) spinnerDriverPosition.setSelection(2);
-        else spinnerDriverPosition.setSelection(0);
-        tvDriverHeat.setText(String.valueOf(getDriverHeat()));
-
-        if (seatStatus.contains("副驾座椅: 位置躺平")) spinnerPassengerPosition.setSelection(3);
-        else if (seatStatus.contains("副驾座椅: 位置前移")) spinnerPassengerPosition.setSelection(1);
-        else if (seatStatus.contains("副驾座椅: 位置后移")) spinnerPassengerPosition.setSelection(2);
-        else spinnerPassengerPosition.setSelection(0);
-        tvPassengerHeat.setText(String.valueOf(getPassengerHeat()));
-
         tvRearSeats.setText(seatStatus.contains("左后:")
             ? seatStatus.substring(seatStatus.indexOf("左后:"))
             : "左后: 标准, 右后: 标准");
 
         // 吸顶屏
-        switchCeilingScreen.setChecked(vehicleState.isCeilingScreenOn());
+        buildTwoButtons(ceilingScreenContainer,
+            "关", "开",
+            !vehicleState.isCeilingScreenOn(), vehicleState.isCeilingScreenOn(),
+            () -> { vehicleState.setCeilingScreenOn(false); refresh(); },
+            () -> { vehicleState.setCeilingScreenOn(true); refresh(); });
 
         // 音效
         String sfx = vehicleState.getSoundEffect();
-        for (int i = 0; i < soundKeys.length; i++) {
-            if (soundKeys[i].equals(sfx)) { spinnerSoundEffect.setSelection(i); break; }
+        buildThreeButtons(soundEffectContainer,
+            new String[]{"关闭", "白噪音", "海浪"},
+            new String[]{"off", "white_noise", "ocean"},
+            new boolean[]{sfx.equals("off"), sfx.equals("white_noise"), sfx.equals("ocean")},
+            v -> { vehicleState.setSoundEffect(v); refresh(); });
+    }
+
+    private void buildTwoButtons(LinearLayout container,
+            String label0, String label1,
+            boolean active0, boolean active1,
+            Runnable cb0, Runnable cb1) {
+        container.removeAllViews();
+        container.addView(createSegmentButton(label0, active0, cb0));
+        container.addView(createSegmentButton(label1, active1, cb1));
+    }
+
+    private void buildThreeButtons(LinearLayout container,
+            String[] labels, String[] values, boolean[] active,
+            java.util.function.Consumer<String> callback) {
+        container.removeAllViews();
+        for (int i = 0; i < 3; i++) {
+            final String val = values[i];
+            Button btn = createSegmentButton(labels[i], active[i], () -> callback.accept(val));
+            container.addView(btn);
         }
+    }
+
+    private Button createSegmentButton(String text, boolean isActive, Runnable onClick) {
+        Button btn = new Button(getContext(), null, 0, android.R.style.Widget_Material_Button_Borderless);
+        btn.setText(text);
+        btn.setTextSize(10);
+        btn.setAllCaps(false);
+        btn.setSingleLine(true);
+        btn.setPadding(0, 0, 0, 0);
+        btn.setMinWidth((int) dpToPx(44));
+        btn.setMinHeight((int) dpToPx(28));
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, (int) dpToPx(28));
+        lp.leftMargin = (int) dpToPx(3);
+        btn.setLayoutParams(lp);
+
+        if (isActive) {
+            btn.setBackgroundResource(R.drawable.bg_toggle_active);
+            btn.setTextColor(getContext().getColor(android.R.color.white));
+        } else {
+            btn.setBackgroundResource(R.drawable.bg_toggle_inactive);
+            btn.setTextColor(getContext().getColor(R.color.text_secondary));
+        }
+        btn.setOnClickListener(v -> onClick.run());
+        return btn;
+    }
+
+    private float dpToPx(float dp) {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, getContext().getResources().getDisplayMetrics());
     }
 
     private int getDriverHeat() {
