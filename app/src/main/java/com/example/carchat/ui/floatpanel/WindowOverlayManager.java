@@ -240,12 +240,12 @@ public class WindowOverlayManager {
         controlSheet = new VehicleControlSheet(context, vehicleState);
         sheetContentView = controlSheet.createView();
 
-        int sheetHeight = context.getResources().getDisplayMetrics().heightPixels * 65 / 100;
+        int sheetHeight = context.getResources().getDisplayMetrics().heightPixels * 50 / 100;
 
         sheetContainer = new FrameLayout(context);
         sheetContainer.setBackgroundResource(R.drawable.sheet_rounded_top);
         sheetContainer.addView(sheetContentView,
-            new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, sheetHeight));
+            new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         sheetContainer.setVisibility(View.GONE);
 
         controlSheet.setOnDismissListener(this::hideSheet);
@@ -259,9 +259,14 @@ public class WindowOverlayManager {
             sheetHeight,
             overlayType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT);
         sheetParams.gravity = Gravity.BOTTOM;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            sheetParams.setFitInsetsTypes(0);
+        }
 
         controlSheet.attach();
     }
