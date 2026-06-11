@@ -75,6 +75,12 @@ public class FloatingChatViewModel {
                 sessionId, "user", "text", trimmed, null,
                 userCreatedAt
             ));
+            Message textReply = new Message(
+                java.util.UUID.randomUUID().toString(),
+                sessionId, "assistant", "text", "已为您找到以下视频结果", null,
+                System.currentTimeMillis()
+            );
+            current.add(textReply);
             current.add(new Message(
                 java.util.UUID.randomUUID().toString(),
                 sessionId, "assistant", "video_search", videoKeyword, null,
@@ -87,7 +93,7 @@ public class FloatingChatViewModel {
 
         if (!ApiKeyManager.hasApiKey(appContext)) {
             isSending.set(false);
-            error.setValue("请先设置 API Key");
+            error.setValue("璇峰厛璁剧疆 API Key");
             return;
         }
         isLoading.setValue(true);
@@ -194,7 +200,7 @@ public class FloatingChatViewModel {
                         if ("typing".equals(msg.getContentType()) || msg.isStreaming()) {
                             msg.setError(true);
                             msg.setStreaming(false);
-                            msg.setContent("[错误: " + err + "]");
+                            msg.setContent("[閿欒: " + err + "]");
                             break;
                         }
                     }
@@ -216,7 +222,7 @@ public class FloatingChatViewModel {
 
                 @Override
                 public void onVideoSearch(String keyword) {
-                    /* 视频搜索标记触发：删除 typing 消息，插入视频搜索卡片 */
+                    /* 瑙嗛鎼滅储鏍囪瑙﹀彂锛氬垹闄?typing 娑堟伅锛屾彃鍏ヨ棰戞悳绱㈠崱鐗?*/
                     List<Message> currentList = new ArrayList<>(messages.getValue());
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         if ("typing".equals(currentList.get(i).getContentType())) {
@@ -224,6 +230,13 @@ public class FloatingChatViewModel {
                             break;
                         }
                     }
+                    /* 插入文本回复 */
+                    Message textReply = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sessionId, "assistant", "text", "已为您找到以下视频结果", null,
+                        System.currentTimeMillis()
+                    );
+                    currentList.add(textReply);
                     /* 插入视频搜索卡片 */
                     Message card = new Message(
                         java.util.UUID.randomUUID().toString(),
