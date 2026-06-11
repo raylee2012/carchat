@@ -33,7 +33,7 @@ public class FloatingVehiclePanel {
     private float dX, dY;
 
     private VehicleGaugeView gaugeBattery;
-    private TextView tvRange, tvAc, tvDoor, btnExpand;
+    private TextView tvRange, tvAc, btnExpand;
     private TextView tvMusic, tvNavi;
     private TextView tvFeedback;
     private ImageButton btnClose;
@@ -43,7 +43,6 @@ public class FloatingVehiclePanel {
     private int lastBattery = -1;
     private int lastRange = -1;
     private boolean lastAcOn = false;
-    private String lastDoorSummary = "";
 
     private Runnable expandListener;
     private Runnable closeListener;
@@ -94,14 +93,12 @@ public class FloatingVehiclePanel {
         gaugeBattery = panelView.findViewById(R.id.gaugeBattery);
         tvRange = panelView.findViewById(R.id.tvRange);
         tvAc = panelView.findViewById(R.id.tvAc);
-        tvDoor = panelView.findViewById(R.id.tvDoor);
         tvMusic = panelView.findViewById(R.id.tvMusic);
         tvNavi = panelView.findViewById(R.id.tvNavi);
         tvFeedback = panelView.findViewById(R.id.tvFeedback);
 
         tvRange.setSelected(true);
         tvAc.setSelected(true);
-        tvDoor.setSelected(true);
         btnExpand = panelView.findViewById(R.id.btnExpand);
         btnClose = panelView.findViewById(R.id.btnClosePanel);
 
@@ -172,12 +169,6 @@ public class FloatingVehiclePanel {
             lastAcOn = acOn;
         }
 
-        String doorSummary = vehicleState.getDoorLockStatus();
-        if (!doorSummary.equals(lastDoorSummary)) {
-            tvDoor.setText(summarizeDoors(doorSummary));
-            lastDoorSummary = doorSummary;
-        }
-
         if (vehicleState.hasMusic()) {
             String musicText = vehicleState.getMusicText();
             if (tvMusic.getVisibility() != View.VISIBLE) {
@@ -215,16 +206,6 @@ public class FloatingVehiclePanel {
         vehicleState.clearLastChangedFields();
     }
 
-    private String summarizeDoors(String fullStatus) {
-        if (fullStatus.contains("关闭已锁") && !fullStatus.contains("关闭解锁")) {
-            return context.getString(R.string.vehicle_door_all_locked);
-        }
-        if (fullStatus.contains("关闭解锁") && !fullStatus.contains("关闭已锁")) {
-            return context.getString(R.string.vehicle_door_all_unlocked);
-        }
-        return context.getString(R.string.vehicle_door_partial);
-    }
-
     private void animateTextChange(TextView tv, String newText) {
         tv.animate().alpha(0f).setDuration(100).withEndAction(() -> {
             tv.setText(newText);
@@ -240,9 +221,6 @@ public class FloatingVehiclePanel {
         } else if (field.startsWith("ac")) {
             flashBackground(tvAc);
             flashTextColor(tvAc);
-        } else if (field.startsWith("door") || field.startsWith("window")) {
-            flashBackground(tvDoor);
-            flashTextColor(tvDoor);
         }
     }
 
@@ -264,8 +242,6 @@ public class FloatingVehiclePanel {
         animator.setDuration(600);
         animator.start();
     }
-
-    // ===== 振动反馈 + Toast =====
 
     private static Map<String, String> buildFieldLabelMap() {
         Map<String, String> m = new HashMap<>();

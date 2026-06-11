@@ -100,17 +100,6 @@
                     android:layout_marginBottom="4dp" />
 
                 <TextView
-                    android:id="@+id/tvDoor"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/vehicle_door_all_locked"
-                    android:textSize="12sp"
-                    android:textColor="@color/text_primary"
-                    android:singleLine="true"
-                    android:ellipsize="marquee"
-                    android:marqueeRepeatLimit="marquee_forever" />
-
-                <TextView
                     android:id="@+id/tvMusic"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
