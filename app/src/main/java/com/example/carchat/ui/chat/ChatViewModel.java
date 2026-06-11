@@ -87,10 +87,21 @@ public class ChatViewModel extends ViewModel {
         );
         current.add(userMsg);
         chatRepository.saveMessageSync(userMsg);
+
+        // 插入文本回复 + 触发TTS
+        Message textReply = new Message(
+            java.util.UUID.randomUUID().toString(),
+            sid, "assistant", "text", "已为您找到以下视频结果", null,
+            userCreatedAt + 1
+        );
+        current.add(textReply);
+        chatRepository.saveMessageSync(textReply);
+        mLastAssistantText.setValue("已为您找到以下视频结果");
+
         Message videoCard = new Message(
             java.util.UUID.randomUUID().toString(),
             sid, "assistant", "video_search", keyword, null,
-            userCreatedAt + 1
+            userCreatedAt + 2
         );
         current.add(videoCard);
         chatRepository.saveMessageSync(videoCard);
@@ -417,6 +428,15 @@ public class ChatViewModel extends ViewModel {
                             break;
                         }
                     }
+                    /* 插入文本回复 */
+                    Message textReply = new Message(
+                        java.util.UUID.randomUUID().toString(),
+                        sid, "assistant", "text", "已为您找到以下视频结果", null,
+                        System.currentTimeMillis()
+                    );
+                    currentList.add(textReply);
+                    mLastAssistantText.setValue("已为您找到以下视频结果");
+
                     /* 插入视频搜索卡片消息 */
                     Message card = new Message(
                         java.util.UUID.randomUUID().toString(),
