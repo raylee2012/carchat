@@ -1,17 +1,17 @@
 package com.example.carchat.ui.floatpanel;
 
 import android.content.Context;
+import android.util.TypedValue;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.example.carchat.R;
 import com.example.carchat.domain.model.VehicleState;
 
 public class LightsTabView extends LinearLayout {
     private final VehicleState vehicleState;
-    private LinearLayout ambientColorContainer;
-    private LinearLayout ambientModeContainer;
+    private LinearLayout ceilingScreenContainer, soundEffectContainer;
+    private LinearLayout ambientColorContainer, ambientModeContainer;
 
     public LightsTabView(Context context, VehicleState vehicleState) {
         super(context);
@@ -21,68 +21,83 @@ public class LightsTabView extends LinearLayout {
 
     private void init() {
         inflate(getContext(), R.layout.sheet_tab_lights, this);
-        setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        ceilingScreenContainer = findViewById(R.id.ceilingScreenContainer);
+        soundEffectContainer = findViewById(R.id.soundEffectContainer);
         ambientColorContainer = findViewById(R.id.ambientColorContainer);
         ambientModeContainer = findViewById(R.id.ambientModeContainer);
+
         refresh();
     }
 
     public void refresh() {
-        // ===== 氛围灯颜色 =====
-        ambientColorContainer.removeAllViews();
+        // 吸顶屏
+        buildTwoButtons(ceilingScreenContainer,
+            "关", "开",
+            !vehicleState.isCeilingScreenOn(), vehicleState.isCeilingScreenOn(),
+            () -> { vehicleState.setCeilingScreenOn(false); refresh(); },
+            () -> { vehicleState.setCeilingScreenOn(true); refresh(); });
+
+        // 音效
+        String sfx = vehicleState.getSoundEffect();
+        buildThreeButtons(soundEffectContainer,
+            new String[]{"关闭", "白噪音", "海浪"},
+            new String[]{"off", "white_noise", "ocean"},
+            new boolean[]{sfx.equals("off"), sfx.equals("white_noise"), sfx.equals("ocean")},
+            v -> { vehicleState.setSoundEffect(v); refresh(); });
+
+        // 氛围灯颜色
+        String curColor = vehicleState.getAmbientColor();
         String[] colors = {"off", "red", "blue"};
         String[] colorLabels = {"关闭", "红", "蓝"};
-        String curColor = vehicleState.getAmbientColor();
+        buildThreeButtons(ambientColorContainer,
+            colorLabels, colors,
+            new boolean[]{curColor.equals("off"), curColor.equals("red"), curColor.equals("blue")},
+            v -> { vehicleState.setAmbientColor(v); refresh(); });
 
-        for (int i = 0; i < colors.length; i++) {
-            String c = colors[i];
-            String l = colorLabels[i];
-            Button btn = createSegmentButton(l, c.equals(curColor));
-            final String fColor = c;
-            btn.setOnClickListener(v -> {
-                vehicleState.setAmbientColor(fColor);
-                refresh();
-            });
-            ambientColorContainer.addView(btn);
-        }
-
-        // ===== 氛围灯模式 =====
-        ambientModeContainer.removeAllViews();
+        // 氛围灯模式
         String curMode = vehicleState.getAmbientMode();
         String[] modes = {"static", "breathing", "gradient"};
         String[] modeLabels = {"静态", "呼吸", "渐变"};
+        buildThreeButtons(ambientModeContainer,
+            modeLabels, modes,
+            new boolean[]{curMode.equals("static"), curMode.equals("breathing"), curMode.equals("gradient")},
+            v -> { vehicleState.setAmbientMode(v); refresh(); });
+    }
 
-        for (int i = 0; i < modes.length; i++) {
-            String m = modes[i];
-            String ml = modeLabels[i];
-            Button btn = createSegmentButton(ml, m.equals(curMode));
-            final String fMode = m;
-            btn.setOnClickListener(v -> {
-                vehicleState.setAmbientMode(fMode);
-                refresh();
-            });
-            ambientModeContainer.addView(btn);
+    private void buildTwoButtons(LinearLayout container,
+            String label0, String label1,
+            boolean active0, boolean active1,
+            Runnable cb0, Runnable cb1) {
+        container.removeAllViews();
+        container.addView(createSegmentButton(label0, active0, cb0));
+        container.addView(createSegmentButton(label1, active1, cb1));
+    }
+
+    private void buildThreeButtons(LinearLayout container,
+            String[] labels, String[] values, boolean[] active,
+            java.util.function.Consumer<String> callback) {
+        container.removeAllViews();
+        for (int i = 0; i < labels.length; i++) {
+            final String val = values[i];
+            Button btn = createSegmentButton(labels[i], active[i], () -> callback.accept(val));
+            container.addView(btn);
         }
     }
 
-    private float dpToPx(float dp) {
-        return dp * getContext().getResources().getDisplayMetrics().density;
-    }
-
-    private Button createSegmentButton(String text, boolean isActive) {
+    private Button createSegmentButton(String text, boolean isActive, Runnable onClick) {
         Button btn = new Button(getContext(), null, 0, android.R.style.Widget_Material_Button_Borderless);
         btn.setText(text);
         btn.setTextSize(10);
         btn.setAllCaps(false);
         btn.setSingleLine(true);
-        btn.setStateListAnimator(null);
         btn.setPadding(0, 0, 0, 0);
-        btn.setMinWidth((int) dpToPx(36));
-        btn.setMinHeight((int) dpToPx(24));
-        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, (int) dpToPx(24));
+        btn.setMinWidth((int) dpToPx(44));
+        btn.setMinHeight((int) dpToPx(28));
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, (int) dpToPx(28));
         lp.leftMargin = (int) dpToPx(3);
         btn.setLayoutParams(lp);
-
         if (isActive) {
             btn.setBackgroundResource(R.drawable.bg_toggle_active);
             btn.setTextColor(getContext().getColor(android.R.color.white));
@@ -90,6 +105,11 @@ public class LightsTabView extends LinearLayout {
             btn.setBackgroundResource(R.drawable.bg_toggle_inactive);
             btn.setTextColor(getContext().getColor(R.color.text_secondary));
         }
+        btn.setOnClickListener(v -> onClick.run());
         return btn;
+    }
+
+    private float dpToPx(float dp) {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, getContext().getResources().getDisplayMetrics());
     }
 }
