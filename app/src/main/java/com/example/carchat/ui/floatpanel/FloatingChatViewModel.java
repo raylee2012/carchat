@@ -81,6 +81,7 @@ public class FloatingChatViewModel {
                 System.currentTimeMillis()
             );
             current.add(textReply);
+            mVoiceKitManager.tts().startPlay("已为您找到以下视频结果");
             current.add(new Message(
                 java.util.UUID.randomUUID().toString(),
                 sessionId, "assistant", "video_search", videoKeyword, null,
@@ -237,6 +238,7 @@ public class FloatingChatViewModel {
                         System.currentTimeMillis()
                     );
                     currentList.add(textReply);
+                    mVoiceKitManager.tts().startPlay("已为您找到以下视频结果");
                     /* 插入视频搜索卡片 */
                     Message card = new Message(
                         java.util.UUID.randomUUID().toString(),
@@ -247,7 +249,6 @@ public class FloatingChatViewModel {
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     isSending.set(false);
-                    /* 不触发 TTS */
                 }
             });
     }

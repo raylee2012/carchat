@@ -11,6 +11,7 @@ import androidx.arch.core.executor.ArchTaskExecutor;
 import androidx.arch.core.executor.TaskExecutor;
 
 import com.cornex.voicekit.VoiceKitManager;
+import com.cornex.voicekit.tts.ITts;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.VehicleState;
@@ -38,6 +39,8 @@ public class FloatingChatViewModelTest {
     private VehicleState vehicleState;
     @Mock
     private VoiceKitManager voiceKitManager;
+    @Mock
+    private ITts tts;
 
     private FloatingChatViewModel viewModel;
 
@@ -62,6 +65,7 @@ public class FloatingChatViewModelTest {
         });
         when(context.getSharedPreferences(anyString(), anyInt())).thenReturn(sharedPreferences);
         when(sharedPreferences.getString(eq("api_key"), eq(""))).thenReturn("test-key");
+        when(voiceKitManager.tts()).thenReturn(tts);
         viewModel = new FloatingChatViewModel(context, functionCallUseCase, vehicleState, voiceKitManager);
     }
 
@@ -100,5 +104,29 @@ public class FloatingChatViewModelTest {
         assertEquals(2, messages.size());
         assertEquals("user", messages.get(0).getRole());
         assertEquals("tool_plan", messages.get(1).getContentType());
+    }
+
+    @Test
+    public void localVideoSearchTextReply_triggersTts() {
+        viewModel.init();
+
+        viewModel.sendText("搜索空调滤芯更换视频");
+
+        verify(tts).startPlay("已为您找到以下视频结果");
+    }
+
+    @Test
+    public void llmVideoSearchTextReply_triggersTts() {
+        viewModel.init();
+        viewModel.sendText("空调滤芯怎么换");
+
+        ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor =
+            ArgumentCaptor.forClass(FunctionCallUseCase.FunctionCallCallback.class);
+        verify(functionCallUseCase).execute(
+            anyString(), nullable(String.class), eq("空调滤芯怎么换"), eq("text"), eq(false), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onVideoSearch("空调滤芯更换");
+
+        verify(tts).startPlay("已为您找到以下视频结果");
     }
 }
