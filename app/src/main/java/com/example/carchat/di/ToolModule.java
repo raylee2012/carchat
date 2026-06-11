@@ -15,7 +15,6 @@ import com.example.carchat.domain.usecase.executors.QueryLightStatusExecutor;
 import com.example.carchat.domain.usecase.executors.QueryMirrorStatusExecutor;
 import com.example.carchat.domain.usecase.executors.VehicleAcControlExecutor;
 import com.example.carchat.domain.usecase.executors.SeatControlExecutor;
-import com.example.carchat.domain.usecase.executors.LightControlExecutor;
 import com.example.carchat.domain.usecase.executors.PlayMusicExecutor;
 import com.example.carchat.domain.usecase.executors.NavigationExecutor;
 import com.example.carchat.domain.usecase.executors.QueryLocationExecutor;
@@ -50,7 +49,6 @@ public class ToolModule {
             QueryMirrorStatusExecutor queryMirror,
             VehicleAcControlExecutor vehicleAcControl,
             SeatControlExecutor seatControl,
-            LightControlExecutor lightControl,
             PlayMusicExecutor playMusicExecutor,
             NavigationExecutor navigationExecutor,
             QueryLocationExecutor queryLocation,
@@ -145,13 +143,6 @@ public class ToolModule {
             "{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"string\",\"enum\":[\"driver\",\"passenger\",\"rear_left\",\"rear_right\",\"rear_all\"]},\"action\":{\"type\":\"string\",\"enum\":[\"heating\",\"cooling\",\"fold\",\"unfold\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3}},\"required\":[\"position\",\"action\"]}",
             Tool.Sensitivity.LOW, Tool.Mode.SILENT,
             null, null, seatControl));
-
-        registry.register(new ToolDefinition(
-            "light_control",
-            "控制灯光开关",
-            "{\"type\":\"object\",\"properties\":{\"light\":{\"type\":\"string\",\"enum\":[\"low_beam\",\"high_beam\",\"fog\",\"position_lamp\",\"interior\",\"hazard\"]},\"action\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}},\"required\":[\"light\",\"action\"]}",
-            Tool.Sensitivity.LOW, Tool.Mode.SILENT,
-            null, null, lightControl));
 
         registry.register(new ToolDefinition(
             "play_music",
