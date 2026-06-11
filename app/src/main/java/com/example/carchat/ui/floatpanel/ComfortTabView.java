@@ -14,7 +14,6 @@ public class ComfortTabView extends LinearLayout {
     private TextView tvTemp;
     private LinearLayout acSwitchContainer, acModeContainer, acFanContainer;
     private LinearLayout driverHeatContainer, passengerHeatContainer;
-    private LinearLayout ceilingScreenContainer, soundEffectContainer;
 
     public ComfortTabView(Context context, VehicleState vehicleState) {
         super(context);
@@ -35,8 +34,6 @@ public class ComfortTabView extends LinearLayout {
         acFanContainer = findViewById(R.id.acFanContainer);
         driverHeatContainer = findViewById(R.id.driverHeatContainer);
         passengerHeatContainer = findViewById(R.id.passengerHeatContainer);
-        ceilingScreenContainer = findViewById(R.id.ceilingScreenContainer);
-        soundEffectContainer = findViewById(R.id.soundEffectContainer);
 
         btnTempDown.setOnClickListener(v -> {
             int t = vehicleState.getAcTemperature();
@@ -93,21 +90,6 @@ public class ComfortTabView extends LinearLayout {
             new String[]{"0", "1", "3"},
             new boolean[]{ph == 0, ph == 1, ph >= 2},
             v -> { vehicleState.setSeatHeating("passenger", Integer.parseInt(v)); refresh(); });
-
-        // 吸顶屏
-        buildTwoButtons(ceilingScreenContainer,
-            "关", "开",
-            !vehicleState.isCeilingScreenOn(), vehicleState.isCeilingScreenOn(),
-            () -> { vehicleState.setCeilingScreenOn(false); refresh(); },
-            () -> { vehicleState.setCeilingScreenOn(true); refresh(); });
-
-        // 音效
-        String sfx = vehicleState.getSoundEffect();
-        buildThreeButtons(soundEffectContainer,
-            new String[]{"关闭", "白噪音", "海浪"},
-            new String[]{"off", "white_noise", "ocean"},
-            new boolean[]{sfx.equals("off"), sfx.equals("white_noise"), sfx.equals("ocean")},
-            v -> { vehicleState.setSoundEffect(v); refresh(); });
     }
 
     private void buildTwoButtons(LinearLayout container,
