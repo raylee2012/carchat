@@ -119,7 +119,7 @@
             android:layout_marginVertical="4dp"
             android:background="@color/divider" />
 
-        <!-- 灯光 column -->
+        <!-- 氛围 column -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
