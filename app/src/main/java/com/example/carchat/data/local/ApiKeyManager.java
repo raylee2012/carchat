@@ -12,11 +12,14 @@ public class ApiKeyManager {
     private static final String KEY_API_KEY = "api_key";
     private static final String KEY_SYSTEM_PROMPT = "system_prompt";
     private static final String DEFAULT_SYSTEM_PROMPT = "你是一个简洁的助手。回答尽量简短，直击要点，不要多余的解释。能用一句话说清楚就不要用两句话。";
+    private static final String KEY_REPLY_STYLE = "reply_style";
     private static final String KEY_TOOL_TRANSPARENCY = "tool_transparency";
     private static final String KEY_VIDEO_SEARCH_PLATFORM = "video_search_platform";
     public static final String PLATFORM_DOUYIN = "douyin";
     public static final String PLATFORM_BILIBILI = "bilibili";
     public static final String PLATFORM_IQIYI = "iqiyi";
+    public static final String REPLY_STYLE_NORMAL = ReplyStylePromptBuilder.STYLE_NORMAL;
+    public static final String REPLY_STYLE_HUMOR = ReplyStylePromptBuilder.STYLE_HUMOR;
     private static final String KEY_AMAP_API_KEY = "amap_api_key";
 
     public static void saveApiKey(Context context, String apiKey) {
@@ -101,6 +104,22 @@ public class ApiKeyManager {
 
     public static void resetSystemPrompt(Context context) {
         saveSystemPrompt(context, DEFAULT_SYSTEM_PROMPT);
+    }
+
+    public static String getReplyStyle(Context context) {
+        try {
+            return ReplyStylePromptBuilder.normalizeStyle(context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_REPLY_STYLE, ReplyStylePromptBuilder.STYLE_NORMAL));
+        } catch (Exception e) {
+            return ReplyStylePromptBuilder.STYLE_NORMAL;
+        }
+    }
+
+    public static void setReplyStyle(Context context, String style) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_REPLY_STYLE, ReplyStylePromptBuilder.normalizeStyle(style))
+            .apply();
     }
 
     public static String getToolTransparencyMode(Context context) {

@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.example.carchat.data.local.ToolRegistry;
+import com.example.carchat.data.local.ReplyStylePromptBuilder;
 import com.example.carchat.data.remote.ArkApiService;
 import com.example.carchat.data.remote.dto.ChatRequest;
 import com.example.carchat.data.remote.dto.ChatResponse;
@@ -179,6 +180,29 @@ public class FunctionCallUseCaseTest {
         assertTrue(toolResultRequest.getInstructions().contains("不要再调用"));
         assertNotNull(toolResultRequest.getToolsJson());
         assertEquals(0, toolResultRequest.getToolsJson().size());
+    }
+
+    @Test
+    public void execute_humorStyle_addsReplyStyleInstructionToRequest() {
+        FunctionCallUseCase humorUseCase = new FunctionCallUseCase(
+            apiService,
+            toolRegistry,
+            vehicleState,
+            () -> ReplyStylePromptBuilder.STYLE_HUMOR,
+            Runnable::run
+        );
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        humorUseCase.execute("session-1", "resp-old", "讲个车载笑话", "text", false, callback);
+
+        ArgumentCaptor<ChatRequest> requestCaptor = ArgumentCaptor.forClass(ChatRequest.class);
+        verify(apiService).streamChat(requestCaptor.capture(), any(ArkApiService.StreamCallback.class));
+        assertNotNull(requestCaptor.getValue().getInstructions());
+        assertTrue(requestCaptor.getValue().getInstructions().contains("幽默"));
     }
 
     private ChatResponse.ToolCall acToolCall() {

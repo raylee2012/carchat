@@ -95,6 +95,28 @@ public class SettingsActivity extends AppCompatActivity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        // Reply style spinner
+        Spinner replyStyleSpinner = findViewById(R.id.spinner_reply_style);
+        ArrayAdapter<String> replyStyleAdapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_item,
+            getResources().getStringArray(R.array.reply_styles));
+        replyStyleAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        replyStyleSpinner.setAdapter(replyStyleAdapter);
+
+        String savedReplyStyle = ApiKeyManager.getReplyStyle(this);
+        replyStyleSpinner.setSelection(ApiKeyManager.REPLY_STYLE_HUMOR.equals(savedReplyStyle) ? 1 : 0);
+
+        replyStyleSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String style = position == 1
+                    ? ApiKeyManager.REPLY_STYLE_HUMOR
+                    : ApiKeyManager.REPLY_STYLE_NORMAL;
+                ApiKeyManager.setReplyStyle(SettingsActivity.this, style);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
         // 视频搜索平台选择
         Spinner spinnerVideoPlatform = findViewById(R.id.spinner_video_platform);
         ArrayAdapter<String> videoPlatformAdapter = new ArrayAdapter<>(this,

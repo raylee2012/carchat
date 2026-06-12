@@ -68,6 +68,10 @@
     <string name="settings_save_failed">保存失败: %1$s</string>
     <string name="settings_api_key_empty">请输入 API Key</string>
 
+    <!-- Settings: Reply Style -->
+    <string name="settings_reply_style">回复风格</string>
+    <string name="settings_reply_style_desc">控制大模型最终回复的语气；普通为默认，幽默会更轻松有趣。</string>
+
     <!-- Settings: Video Search Platform -->
     <string name="settings_video_platform">视频搜索平台</string>
     <string name="settings_video_platform_desc">LLM 视频搜索结果跳转的平台</string>
@@ -81,6 +85,11 @@
         <item>抖音</item>
         <item>B站</item>
         <item>爱奇艺</item>
+    </string-array>
+
+    <string-array name="reply_styles">
+        <item>普通</item>
+        <item>幽默</item>
     </string-array>
 
     <string-array name="tool_transparency_modes">

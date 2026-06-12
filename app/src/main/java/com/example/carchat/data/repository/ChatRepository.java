@@ -7,6 +7,7 @@ import android.content.Context;
 
 import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
+import com.example.carchat.data.local.ReplyStylePromptBuilder;
 import com.example.carchat.data.local.dao.MessageDao;
 import com.example.carchat.data.local.dao.SessionDao;
 import com.example.carchat.data.local.entity.MessageEntity;
@@ -139,7 +140,7 @@ public class ChatRepository {
 
             ChatRequest request = new ChatRequest(
                 ArkApiService.MODEL_ID,
-                null,
+                ReplyStylePromptBuilder.buildInstruction(ApiKeyManager.getReplyStyle(context)),
                 inputList,
                 previousResponseId,
                 null, webSearch, true,

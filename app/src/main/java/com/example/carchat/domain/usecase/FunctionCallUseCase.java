@@ -1,9 +1,12 @@
 package com.example.carchat.domain.usecase;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import com.example.carchat.data.local.ApiKeyManager;
+import com.example.carchat.data.local.ReplyStylePromptBuilder;
 import com.example.carchat.data.local.ToolRegistry;
 import com.example.carchat.data.remote.ArkApiService;
 import com.example.carchat.data.remote.dto.ChatRequest;
@@ -21,10 +24,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.inject.Inject;
+
+import dagger.hilt.android.qualifiers.ApplicationContext;
 
 public class FunctionCallUseCase {
 
@@ -37,21 +43,35 @@ public class FunctionCallUseCase {
     private final VehicleState vehicleState;
     private final Gson gson = new Gson();
     private final MainThreadPoster mainThreadPoster;
+    private final Supplier<String> replyStyleProvider;
 
     interface MainThreadPoster {
         void post(Runnable runnable);
     }
 
     @Inject
-    public FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState) {
-        this(apiService, toolRegistry, vehicleState, new Handler(Looper.getMainLooper())::post);
+    public FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState,
+                               @ApplicationContext Context context) {
+        this(
+            apiService,
+            toolRegistry,
+            vehicleState,
+            () -> ApiKeyManager.getReplyStyle(context),
+            new Handler(Looper.getMainLooper())::post
+        );
     }
 
     FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState,
                         MainThreadPoster mainThreadPoster) {
+        this(apiService, toolRegistry, vehicleState, () -> ReplyStylePromptBuilder.STYLE_NORMAL, mainThreadPoster);
+    }
+
+    FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState,
+                        Supplier<String> replyStyleProvider, MainThreadPoster mainThreadPoster) {
         this.apiService = apiService;
         this.toolRegistry = toolRegistry;
         this.vehicleState = vehicleState;
+        this.replyStyleProvider = replyStyleProvider;
         this.mainThreadPoster = mainThreadPoster;
     }
 
@@ -98,7 +118,7 @@ public class FunctionCallUseCase {
 
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
-            null,
+            buildReplyStyleInstructions(),
             input,
             previousResponseId,
             tools,
@@ -321,7 +341,7 @@ public class FunctionCallUseCase {
 
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
-            TOOL_RESULT_SUMMARY_INSTRUCTIONS,
+            buildToolResultInstructions(),
             toolOutputs,
             previousResponseId,
             new JsonArray(),
@@ -439,6 +459,17 @@ public class FunctionCallUseCase {
         sb.append("2. 不要输出「好的」、「帮你搜一下」等任何开场白或解释文字\n");
         sb.append("3. 如果用户的问题是需要文字知识解答的，正常回答即可，不输出标记\n");
         return sb.toString();
+    }
+
+    private String buildReplyStyleInstructions() {
+        return ReplyStylePromptBuilder.buildInstruction(replyStyleProvider.get());
+    }
+
+    private String buildToolResultInstructions() {
+        return ReplyStylePromptBuilder.appendToInstructions(
+            TOOL_RESULT_SUMMARY_INSTRUCTIONS,
+            replyStyleProvider.get()
+        );
     }
 
     /* 从缓冲中提取视频搜索关键词，返回 null 表示未匹配 */
