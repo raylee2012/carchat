@@ -20,12 +20,12 @@ public class VideoSearchHelper {
     private static final String BILIBILI_WEB_SEARCH = "https://search.bilibili.com/all?keyword=%s";
     private static final String IQIYI_PACKAGE = "com.qiyi.video";
     private static final String IQIYI_WEB_SEARCH = "https://so.iqiyi.com/so/q_%s";
-    private static final String[] SEARCH_VERBS = {"\u641c\u7d22", "\u627e\u4e2a", "\u641c", "\u627e", "\u67e5"};
+    private static final String[] SEARCH_VERBS = {"搜索", "找个", "搜", "找", "查"};
 
     public static String extractVideoSearchKeyword(String text) {
         if (text == null) return null;
         String trimmed = text.trim();
-        if (trimmed.isEmpty() || !trimmed.contains("\u89c6\u9891")) return null;
+        if (trimmed.isEmpty() || !trimmed.contains("视频")) return null;
 
         boolean hasSearchVerb = false;
         for (String verb : SEARCH_VERBS) {
@@ -40,15 +40,15 @@ public class VideoSearchHelper {
         for (String verb : SEARCH_VERBS) {
             keyword = keyword.replace(verb, " ");
         }
-        keyword = keyword.replace("\u89c6\u9891", " ");
+        keyword = keyword.replace("视频", " ");
         keyword = keyword
-            .replace("\u5e2e\u6211", " ")
-            .replace("\u7ed9\u6211", " ")
-            .replace("\u4e00\u4e2a", " ")
-            .replace("\u4e00\u4e0b", " ")
-            .replace("\u4e00\u6bb5", " ")
-            .replace("\u7684", " ")
-            .replace("\u4e2a", " ")
+            .replace("帮我", " ")
+            .replace("给我", " ")
+            .replace("一个", " ")
+            .replace("一下", " ")
+            .replace("一段", " ")
+            .replace("的", " ")
+            .replace("个", " ")
             .trim()
             .replaceAll("\\s+", " ");
 
@@ -80,7 +80,7 @@ public class VideoSearchHelper {
 
         try {
             context.startActivity(appIntent);
-            Toast.makeText(context, "\u6b63\u5728\u8df3\u8f6c\u6296\u97f3", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "正在跳转抖音", Toast.LENGTH_SHORT).show();
             return;
         } catch (Exception ignored) {}
 
@@ -88,9 +88,9 @@ public class VideoSearchHelper {
         webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             context.startActivity(webIntent);
-            Toast.makeText(context, "\u672a\u5b89\u88c5\u6296\u97f3\uff0c\u5df2\u6253\u5f00\u7f51\u9875\u7248", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "未安装抖音，已打开网页版", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(context, "\u8df3\u8f6c\u5931\u8d25", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "跳转失败", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -103,7 +103,7 @@ public class VideoSearchHelper {
 
         try {
             context.startActivity(appIntent);
-            Toast.makeText(context, "\u6b63\u5728\u8df3\u8f6cB\u7ad9", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "正在跳转B站", Toast.LENGTH_SHORT).show();
             return;
         } catch (Exception ignored) {}
 
@@ -111,9 +111,9 @@ public class VideoSearchHelper {
         webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             context.startActivity(webIntent);
-            Toast.makeText(context, "\u672a\u5b89\u88c5B\u7ad9\uff0c\u5df2\u6253\u5f00\u7f51\u9875\u7248", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "未安装B站，已打开网页版", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(context, "\u8df3\u8f6c\u5931\u8d25", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "跳转失败", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -142,7 +142,7 @@ public class VideoSearchHelper {
 
         try {
             context.startActivity(appIntent);
-            Toast.makeText(context, "\u6b63\u5728\u8df3\u8f6c\u7231\u5947\u827a", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "正在跳转爱奇艺", Toast.LENGTH_SHORT).show();
             return;
         } catch (Exception ignored) {}
 
@@ -150,9 +150,9 @@ public class VideoSearchHelper {
         webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             context.startActivity(webIntent);
-            Toast.makeText(context, "\u672a\u5b89\u88c5\u7231\u5947\u827a\uff0c\u5df2\u6253\u5f00\u7f51\u9875\u7248", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "未安装爱奇艺，已打开网页版", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(context, "\u8df3\u8f6c\u5931\u8d25", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "跳转失败", Toast.LENGTH_SHORT).show();
         }
     }
 

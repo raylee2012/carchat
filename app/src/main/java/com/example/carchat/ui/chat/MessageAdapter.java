@@ -318,21 +318,21 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
 
         void bind(String keyword) {
-            tvTitle.setText("\uD83C\uDFAC \u641c\u7d22\uff1a" + keyword);
+            tvTitle.setText("🎬 搜索：" + keyword);
             String platform = com.example.carchat.data.local.ApiKeyManager
                 .getVideoSearchPlatform(itemView.getContext());
             switch (platform) {
                 case com.example.carchat.data.local.ApiKeyManager.PLATFORM_BILIBILI:
-                    tvSubtitle.setText("\u70b9\u51fb\u8df3\u8f6cB\u7ad9\u67e5\u770b\u641c\u7d22\u7ed3\u679c");
-                    btnOpen.setText("\u6253\u5f00B\u7ad9 \u2192");
+                    tvSubtitle.setText("点击跳转B站查看搜索结果");
+                    btnOpen.setText("打开B站 →");
                     break;
                 case com.example.carchat.data.local.ApiKeyManager.PLATFORM_IQIYI:
-                    tvSubtitle.setText("\u70b9\u51fb\u8df3\u8f6c\u7231\u5947\u827a\u67e5\u770b\u641c\u7d22\u7ed3\u679c");
-                    btnOpen.setText("\u6253\u5f00\u7231\u5947\u827a \u2192");
+                    tvSubtitle.setText("点击跳转爱奇艺查看搜索结果");
+                    btnOpen.setText("打开爱奇艺 →");
                     break;
                 default:
-                    tvSubtitle.setText("\u70b9\u51fb\u8df3\u8f6c\u6296\u97f3\u67e5\u770b\u641c\u7d22\u7ed3\u679c");
-                    btnOpen.setText("\u6253\u5f00\u6296\u97f3 \u2192");
+                    tvSubtitle.setText("点击跳转抖音查看搜索结果");
+                    btnOpen.setText("打开抖音 →");
                     break;
             }
             btnOpen.setOnClickListener(v ->
@@ -359,11 +359,11 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         void bind(String messageId, String content, boolean canceled, java.util.function.Consumer<String> onCancel) {
             NaviConfirmData data = parseNaviContent(content);
             if (data == null) {
-                tvTitle.setText("\u5bfc\u822a\u4fe1\u606f\u5f02\u5e38");
-                tvSubtitle.setText("\u8bf7\u91cd\u65b0\u53d1\u8d77\u5bfc\u822a");
+                tvTitle.setText("导航信息异常");
+                tvSubtitle.setText("请重新发起导航");
                 tvBatteryWarning.setVisibility(View.GONE);
                 btnCancel.setVisibility(View.GONE);
-                btnStart.setText("\u65e0\u6cd5\u5f00\u59cb");
+                btnStart.setText("无法开始");
                 btnStart.setEnabled(false);
                 btnStart.setOnClickListener(null);
                 btnCancel.setOnClickListener(null);
@@ -371,20 +371,20 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
 
             btnStart.setEnabled(true);
-            btnStart.setText("\u5f00\u59cb\u5bfc\u822a \u2192");
-            tvTitle.setText("\uD83E\uDDED \u5bfc\u822a\u5230" + data.dest);
-            tvSubtitle.setText("\u8ddd\u79bb " + data.dist + " \u00B7 \u9884\u8ba1 " + data.eta);
+            btnStart.setText("开始导航 →");
+            tvTitle.setText("🧭 导航到" + data.dest);
+            tvSubtitle.setText("距离 " + data.dist + " · 预计 " + data.eta);
 
             if (canceled) {
                 tvBatteryWarning.setVisibility(View.GONE);
                 btnCancel.setVisibility(View.GONE);
-                btnStart.setText("\u5df2\u53d6\u6d88");
+                btnStart.setText("已取消");
                 btnStart.setEnabled(false);
                 btnStart.setOnClickListener(null);
                 btnCancel.setOnClickListener(null);
             } else if (data.battery < 10) {
-                tvBatteryWarning.setText("\u26A0\uFE0F \u5f53\u524d\u7535\u91cf\u4ec5" + data.battery + "%\uFF0C\u7eed\u822a" + data.range
-                    + "km\uFF0C\u5efa\u8bae\u5148\u5145\u7535\u518d\u51fa\u53d1");
+                tvBatteryWarning.setText("⚠️ 当前电量仅" + data.battery + "%，续航" + data.range
+                    + "km，建议先充电再出发");
                 tvBatteryWarning.setVisibility(View.VISIBLE);
                 btnCancel.setVisibility(View.VISIBLE);
                 btnStart.setOnClickListener(v ->
@@ -395,7 +395,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     }
                     tvBatteryWarning.setVisibility(View.GONE);
                     btnCancel.setVisibility(View.GONE);
-                    btnStart.setText("\u5df2\u53d6\u6d88");
+                    btnStart.setText("已取消");
                     btnStart.setEnabled(false);
                     btnStart.setOnClickListener(null);
                     btnCancel.setOnClickListener(null);

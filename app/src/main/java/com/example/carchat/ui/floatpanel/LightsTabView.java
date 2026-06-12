@@ -8,6 +8,8 @@ import android.widget.LinearLayout;
 import com.example.carchat.R;
 import com.example.carchat.domain.model.VehicleState;
 
+import java.util.List;
+
 public class LightsTabView extends LinearLayout {
     private final VehicleState vehicleState;
     private LinearLayout ceilingScreenContainer, soundEffectContainer;
@@ -32,23 +34,27 @@ public class LightsTabView extends LinearLayout {
     }
 
     public void refresh() {
-        // 吸顶屏
+        refresh(null);
+    }
+
+    public void refresh(VehicleControlDisplayState displayState) {
+        boolean ceilingScreenOn = displayState != null ? displayState.isCeilingScreenOn() : vehicleState.isCeilingScreenOn();
+        String sfx = displayState != null ? displayState.getSoundEffect() : vehicleState.getSoundEffect();
+        String curColor = displayState != null ? displayState.getAmbientColor() : vehicleState.getAmbientColor();
+        String curMode = displayState != null ? displayState.getAmbientMode() : vehicleState.getAmbientMode();
+
         buildTwoButtons(ceilingScreenContainer,
             "关", "开",
-            !vehicleState.isCeilingScreenOn(), vehicleState.isCeilingScreenOn(),
+            !ceilingScreenOn, ceilingScreenOn,
             () -> { vehicleState.setCeilingScreenOn(false); refresh(); },
             () -> { vehicleState.setCeilingScreenOn(true); refresh(); });
 
-        // 音效
-        String sfx = vehicleState.getSoundEffect();
         buildThreeButtons(soundEffectContainer,
             new String[]{"关闭", "白噪音", "海浪"},
             new String[]{"off", "white_noise", "ocean"},
             new boolean[]{sfx.equals("off"), sfx.equals("white_noise"), sfx.equals("ocean")},
             v -> { vehicleState.setSoundEffect(v); refresh(); });
 
-        // 氛围灯颜色
-        String curColor = vehicleState.getAmbientColor();
         String[] colors = {"off", "red", "blue"};
         String[] colorLabels = {"关闭", "红", "蓝"};
         buildThreeButtons(ambientColorContainer,
@@ -56,14 +62,27 @@ public class LightsTabView extends LinearLayout {
             new boolean[]{curColor.equals("off"), curColor.equals("red"), curColor.equals("blue")},
             v -> { vehicleState.setAmbientColor(v); refresh(); });
 
-        // 氛围灯模式
-        String curMode = vehicleState.getAmbientMode();
         String[] modes = {"static", "breathing", "gradient"};
         String[] modeLabels = {"静态", "呼吸", "渐变"};
         buildThreeButtons(ambientModeContainer,
             modeLabels, modes,
             new boolean[]{curMode.equals("static"), curMode.equals("breathing"), curMode.equals("gradient")},
             v -> { vehicleState.setAmbientMode(v); refresh(); });
+    }
+    public void highlightChangedFields(List<String> fields) {
+        if (fields == null || fields.isEmpty()) return;
+        if (fields.contains("ceilingScreenOn")) {
+            VehicleControlHighlightAnimator.play(ceilingScreenContainer);
+        }
+        if (fields.contains("soundEffect")) {
+            VehicleControlHighlightAnimator.play(soundEffectContainer);
+        }
+        if (fields.contains("ambientColor")) {
+            VehicleControlHighlightAnimator.play(ambientColorContainer);
+        }
+        if (fields.contains("ambientMode")) {
+            VehicleControlHighlightAnimator.play(ambientModeContainer);
+        }
     }
 
     private void buildTwoButtons(LinearLayout container,

@@ -41,6 +41,8 @@ public class FloatingChatViewModelTest {
     private VoiceKitManager voiceKitManager;
     @Mock
     private ITts tts;
+    @Mock
+    private WindowOverlayManager windowOverlayManager;
 
     private FloatingChatViewModel viewModel;
 
@@ -66,7 +68,7 @@ public class FloatingChatViewModelTest {
         when(context.getSharedPreferences(anyString(), anyInt())).thenReturn(sharedPreferences);
         when(sharedPreferences.getString(eq("api_key"), eq(""))).thenReturn("test-key");
         when(voiceKitManager.tts()).thenReturn(tts);
-        viewModel = new FloatingChatViewModel(context, functionCallUseCase, vehicleState, voiceKitManager);
+        viewModel = new FloatingChatViewModel(context, functionCallUseCase, vehicleState, voiceKitManager, windowOverlayManager);
     }
 
     @After
@@ -128,5 +130,57 @@ public class FloatingChatViewModelTest {
         callbackCaptor.getValue().onVideoSearch("空调滤芯更换");
 
         verify(tts).startPlay("已为您找到以下视频结果");
+    }
+
+    @Test
+    public void sendText_startsAndEndsAutoShowContextOnComplete() {
+        viewModel.init();
+        when(vehicleState.getNavigationChangeVersion()).thenReturn(1);
+        viewModel.sendText("打开空调");
+
+        ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor =
+            ArgumentCaptor.forClass(FunctionCallUseCase.FunctionCallCallback.class);
+        verify(functionCallUseCase).execute(
+            anyString(), nullable(String.class), eq("打开空调"), eq("text"), eq(false), callbackCaptor.capture());
+
+        verify(windowOverlayManager).beginAutoShowVehicleChanges();
+
+        Message fullMessage = new Message(
+            "assistant-1", "session-1", "assistant", "text", "已打开空调", null, System.currentTimeMillis());
+        callbackCaptor.getValue().onComplete(fullMessage);
+
+        verify(windowOverlayManager).endAutoShowVehicleChanges();
+    }
+
+    @Test
+    public void sendText_endsAutoShowContextOnError() {
+        viewModel.init();
+        when(vehicleState.getNavigationChangeVersion()).thenReturn(1);
+        viewModel.sendText("打开空调");
+
+        ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor =
+            ArgumentCaptor.forClass(FunctionCallUseCase.FunctionCallCallback.class);
+        verify(functionCallUseCase).execute(
+            anyString(), nullable(String.class), eq("打开空调"), eq("text"), eq(false), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onError("network error");
+
+        verify(windowOverlayManager).endAutoShowVehicleChanges();
+    }
+
+    @Test
+    public void sendText_endsAutoShowContextOnLlmVideoSearch() {
+        viewModel.init();
+        when(vehicleState.getNavigationChangeVersion()).thenReturn(1);
+        viewModel.sendText("空调滤芯怎么换");
+
+        ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor =
+            ArgumentCaptor.forClass(FunctionCallUseCase.FunctionCallCallback.class);
+        verify(functionCallUseCase).execute(
+            anyString(), nullable(String.class), eq("空调滤芯怎么换"), eq("text"), eq(false), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onVideoSearch("空调滤芯更换");
+
+        verify(windowOverlayManager).endAutoShowVehicleChanges();
     }
 }

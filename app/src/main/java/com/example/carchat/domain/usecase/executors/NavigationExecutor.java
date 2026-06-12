@@ -31,9 +31,9 @@ public class NavigationExecutor implements ToolExecutor {
                 vehicleState.setEta(null);
                 if (wasGoing != null && !wasGoing.isEmpty()) {
                     return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS,
-                        "\u5df2\u505c\u6b62\u5bfc\u822a\u5230" + wasGoing);
+                        "已停止导航到" + wasGoing);
                 }
-                return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, "\u5bfc\u822a\u672a\u5f00\u542f");
+                return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, "导航未开启");
             }
 
             String destination = args.has("destination") && !args.get("destination").isJsonNull()
@@ -68,25 +68,25 @@ public class NavigationExecutor implements ToolExecutor {
 
             String dest = vehicleState.getDestination();
             StringBuilder result = new StringBuilder();
-            result.append("\u5df2\u8bbe\u7f6e\u5bfc\u822a\u5230").append(dest);
+            result.append("已设置导航到").append(dest);
             if (vehicleState.hasCoordinates()) {
-                result.append("\uff0c\u5750\u6807\u5df2\u8bb0\u5f55");
+                result.append("，坐标已记录");
             } else {
                 String dist = vehicleState.getDistance() != null ? vehicleState.getDistance() : "5.8km";
                 String time = vehicleState.getEta() != null ? vehicleState.getEta() : "15min";
-                result.append("\uff0c\u8ddd\u79bb").append(dist)
-                    .append("\uff0c\u9884\u8ba1").append(time);
+                result.append("，距离").append(dist)
+                    .append("，预计").append(time);
             }
 
             if (vehicleState.getBattery() < 25) {
-                result.append("\n\n\u8b66\u544a\uff1a\u7535\u91cf\u4ec5")
-                    .append(vehicleState.getBattery()).append("%\uff0c\u5efa\u8bae\u5148\u5145\u7535\u3002");
+                result.append("\n\n警告：电量仅")
+                    .append(vehicleState.getBattery()).append("%，建议先充电。");
             }
 
             return new ToolResult(null, "navigation", ToolResult.Status.SUCCESS, result.toString());
         } catch (Exception e) {
             return new ToolResult(null, "navigation", ToolResult.Status.ERROR,
-                "\u5bfc\u822a\u5931\u8d25: " + e.getMessage());
+                "导航失败: " + e.getMessage());
         }
     }
 }

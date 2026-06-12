@@ -21,7 +21,7 @@ public class NavigationHelper {
 
         try {
             context.startActivity(appIntent);
-            Toast.makeText(context, "\u6b63\u5728\u8df3\u8f6c\u9ad8\u5fb7\u5bfc\u822a", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "正在跳转高德导航", Toast.LENGTH_SHORT).show();
             return;
         } catch (Exception ignored) {
             // Fall back to the web URL only when the native AMap intent cannot be started.
@@ -31,9 +31,9 @@ public class NavigationHelper {
         webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             context.startActivity(webIntent);
-            Toast.makeText(context, "\u672a\u5b89\u88c5\u9ad8\u5fb7\u5730\u56fe\uff0c\u5df2\u6253\u5f00\u7f51\u9875\u7248", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "未安装高德地图，已打开网页版", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(context, "\u5bfc\u822a\u542f\u52a8\u5931\u8d25", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "导航启动失败", Toast.LENGTH_SHORT).show();
         }
     }
 

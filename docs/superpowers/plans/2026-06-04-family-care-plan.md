@@ -54,7 +54,7 @@ public String getAcText() {
         case "avoid_people": airflowDesc = "避人模式"; break;
         default: airflowDesc = "吹脸"; break;
     }
-    return String.format("空调 %s, %d\u00b0C, %s, 风量%d档, 风向: %s",
+    return String.format("空调 %s, %d°C, %s, 风量%d档, 风向: %s",
         acOn ? "开启" : "关闭", acTemperature, modeDesc, acFanSpeed, airflowDesc);
 }
 ```

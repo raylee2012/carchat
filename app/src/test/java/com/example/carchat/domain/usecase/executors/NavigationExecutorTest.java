@@ -12,7 +12,7 @@ public class NavigationExecutorTest {
     @Test
     public void navigationLowBatteryWarningWithoutCoordinates() {
         VehicleState state = mock(VehicleState.class);
-        when(state.getDestination()).thenReturn("\u673a\u573a");
+        when(state.getDestination()).thenReturn("机场");
         when(state.getDistance()).thenReturn(null);
         when(state.getEta()).thenReturn(null);
         when(state.hasCoordinates()).thenReturn(false);
@@ -20,17 +20,17 @@ public class NavigationExecutorTest {
         when(state.getRange()).thenReturn(25);
         NavigationExecutor executor = new NavigationExecutor(state);
 
-        ToolResult result = executor.execute("{\"action\":\"start\",\"destination\":\"\u673a\u573a\"}");
+        ToolResult result = executor.execute("{\"action\":\"start\",\"destination\":\"机场\"}");
 
         assertEquals(ToolResult.Status.SUCCESS, result.getStatus());
-        assertTrue(result.getContent().contains("\u7535\u91cf"));
-        assertTrue(result.getContent().contains("\u5efa\u8bae\u5148"));
+        assertTrue(result.getContent().contains("电量"));
+        assertTrue(result.getContent().contains("建议先"));
     }
 
     @Test
     public void navigationWithCoordinatesDoesNotAppendDefaultDistanceAndEta() {
         VehicleState state = mock(VehicleState.class);
-        when(state.getDestination()).thenReturn("\u9ec4\u9e64\u697c");
+        when(state.getDestination()).thenReturn("黄鹤楼");
         when(state.getDistance()).thenReturn(null);
         when(state.getEta()).thenReturn(null);
         when(state.hasCoordinates()).thenReturn(true);
@@ -39,13 +39,13 @@ public class NavigationExecutorTest {
         NavigationExecutor executor = new NavigationExecutor(state);
 
         ToolResult result = executor.execute(
-            "{\"action\":\"start\",\"destination\":\"\u9ec4\u9e64\u697c\",\"lat\":30.5466,\"lon\":114.3025}");
+            "{\"action\":\"start\",\"destination\":\"黄鹤楼\",\"lat\":30.5466,\"lon\":114.3025}");
 
         assertEquals(ToolResult.Status.SUCCESS, result.getStatus());
-        assertTrue(result.getContent().contains("\u9ec4\u9e64\u697c"));
-        assertTrue(result.getContent().contains("\u5750\u6807\u5df2\u8bb0\u5f55"));
+        assertTrue(result.getContent().contains("黄鹤楼"));
+        assertTrue(result.getContent().contains("坐标已记录"));
         assertFalse(result.getContent().contains("5.8km"));
         assertFalse(result.getContent().contains("15min"));
-        assertFalse(result.getContent().contains("15 \u5206\u949f"));
+        assertFalse(result.getContent().contains("15 分钟"));
     }
 }

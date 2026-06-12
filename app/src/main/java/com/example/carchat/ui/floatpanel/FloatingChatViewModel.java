@@ -27,6 +27,7 @@ public class FloatingChatViewModel {
     private final FunctionCallUseCase functionCallUseCase;
     private final android.content.Context appContext;
     private final VehicleState vehicleState;
+    private final WindowOverlayManager windowOverlayManager;
 
     private final MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
@@ -41,11 +42,13 @@ public class FloatingChatViewModel {
     public FloatingChatViewModel(@ApplicationContext android.content.Context appContext,
                                  FunctionCallUseCase functionCallUseCase,
                                  VehicleState vehicleState,
-                                 VoiceKitManager voiceKitManager) {
+                                 VoiceKitManager voiceKitManager,
+                                 WindowOverlayManager windowOverlayManager) {
         this.appContext = appContext;
         this.functionCallUseCase = functionCallUseCase;
         this.vehicleState = vehicleState;
         this.mVoiceKitManager = voiceKitManager;
+        this.windowOverlayManager = windowOverlayManager;
     }
 
     public MutableLiveData<List<Message>> getMessages() { return messages; }
@@ -120,6 +123,7 @@ public class FloatingChatViewModel {
         messages.setValue(current);
 
         int beforeNavigationVersion = vehicleState.getNavigationChangeVersion();
+        windowOverlayManager.beginAutoShowVehicleChanges();
         functionCallUseCase.execute(sessionId, previousResponseId, trimmed, "text", false,
             new FunctionCallUseCase.FunctionCallCallback() {
                 @Override
@@ -189,6 +193,7 @@ public class FloatingChatViewModel {
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     isSending.set(false);
+                    windowOverlayManager.endAutoShowVehicleChanges();
                     injectNaviConfirmIfNeeded(fullMessage.getCreatedAt(), beforeNavigationVersion);
                     mVoiceKitManager.tts().startPlay(fullMessage.getContent());
                 }
@@ -209,6 +214,7 @@ public class FloatingChatViewModel {
                     error.setValue(err);
                     isLoading.setValue(false);
                     isSending.set(false);
+                    windowOverlayManager.endAutoShowVehicleChanges();
                 }
 
                 @Override
@@ -223,7 +229,7 @@ public class FloatingChatViewModel {
 
                 @Override
                 public void onVideoSearch(String keyword) {
-                    /* 瑙嗛鎼滅储鏍囪瑙﹀彂锛氬垹闄?typing 娑堟伅锛屾彃鍏ヨ棰戞悳绱㈠崱鐗?*/
+                    /* 视频搜索标记触发：删除 typing 消息，插入视频搜索卡片 */
                     List<Message> currentList = new ArrayList<>(messages.getValue());
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         if ("typing".equals(currentList.get(i).getContentType())) {
@@ -249,6 +255,7 @@ public class FloatingChatViewModel {
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     isSending.set(false);
+                    windowOverlayManager.endAutoShowVehicleChanges();
                 }
             });
     }

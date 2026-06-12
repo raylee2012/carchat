@@ -9,6 +9,8 @@ import android.widget.TextView;
 import com.example.carchat.R;
 import com.example.carchat.domain.model.VehicleState;
 
+import java.util.List;
+
 public class ComfortTabView extends LinearLayout {
     private final VehicleState vehicleState;
     private TextView tvTemp;
@@ -50,46 +52,69 @@ public class ComfortTabView extends LinearLayout {
     }
 
     public void refresh() {
-        tvTemp.setText(vehicleState.getAcTemperature() + "°C");
+        refresh(null);
+    }
 
-        // 空调开关
+    public void refresh(VehicleControlDisplayState displayState) {
+        int acTemperature = displayState != null ? displayState.getAcTemperature() : vehicleState.getAcTemperature();
+        boolean acOn = displayState != null ? displayState.isAcOn() : vehicleState.isAcOn();
+        String mode = displayState != null ? displayState.getAcMode() : vehicleState.getAcMode();
+        int fan = displayState != null ? displayState.getAcFanSpeed() : vehicleState.getAcFanSpeed();
+        int dh = displayState != null ? displayState.getDriverSeatHeating() : getDriverHeat();
+        int ph = displayState != null ? displayState.getPassengerSeatHeating() : getPassengerHeat();
+
+        tvTemp.setText(acTemperature + "°C");
+
         buildTwoButtons(acSwitchContainer,
             "关", "开",
-            !vehicleState.isAcOn(), vehicleState.isAcOn(),
+            !acOn, acOn,
             () -> { vehicleState.setAcOn(false); refresh(); },
             () -> { vehicleState.setAcOn(true); refresh(); });
 
-        // 模式
-        String mode = vehicleState.getAcMode();
         buildThreeButtons(acModeContainer,
             new String[]{"自动", "制冷", "制热"},
             new String[]{"auto", "cooling", "heating"},
             new boolean[]{mode.equals("auto"), mode.equals("cooling"), mode.equals("heating")},
             m -> { vehicleState.setAcMode(m); refresh(); });
 
-        // 风量
-        int fan = vehicleState.getAcFanSpeed();
         buildThreeButtons(acFanContainer,
             new String[]{"低", "中", "高"},
             new String[]{"1", "4", "7"},
             new boolean[]{fan <= 2, fan >= 3 && fan <= 5, fan >= 6},
             v -> { vehicleState.setAcFanSpeed(Integer.parseInt(v)); refresh(); });
 
-        // 主驾加热
-        int dh = getDriverHeat();
         buildThreeButtons(driverHeatContainer,
             new String[]{"关", "低", "高"},
             new String[]{"0", "1", "3"},
             new boolean[]{dh == 0, dh == 1, dh >= 2},
             v -> { vehicleState.setSeatHeating("driver", Integer.parseInt(v)); refresh(); });
 
-        // 副驾加热
-        int ph = getPassengerHeat();
         buildThreeButtons(passengerHeatContainer,
             new String[]{"关", "低", "高"},
             new String[]{"0", "1", "3"},
             new boolean[]{ph == 0, ph == 1, ph >= 2},
             v -> { vehicleState.setSeatHeating("passenger", Integer.parseInt(v)); refresh(); });
+    }
+    public void highlightChangedFields(List<String> fields) {
+        if (fields == null || fields.isEmpty()) return;
+        if (fields.contains("acOn")) {
+            VehicleControlHighlightAnimator.play(acSwitchContainer);
+        }
+        if (fields.contains("acTemperature")) {
+            VehicleControlHighlightAnimator.play(tvTemp);
+        }
+        if (fields.contains("acMode")) {
+            VehicleControlHighlightAnimator.play(acModeContainer);
+        }
+        if (fields.contains("acFanSpeed") || fields.contains("acAirflow")) {
+            VehicleControlHighlightAnimator.play(acFanContainer);
+        }
+        if (fields.contains("seatHeating_driver")) {
+            VehicleControlHighlightAnimator.play(driverHeatContainer);
+        }
+        if (fields.contains("seatHeating_passenger")) {
+            VehicleControlHighlightAnimator.play(passengerHeatContainer);
+        }
     }
 
     private void buildTwoButtons(LinearLayout container,

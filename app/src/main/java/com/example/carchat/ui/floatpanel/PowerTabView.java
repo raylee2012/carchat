@@ -11,6 +11,8 @@ import com.example.carchat.R;
 import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.ui.common.VehicleGaugeView;
 
+import java.util.List;
+
 public class PowerTabView extends LinearLayout {
     private final VehicleState vehicleState;
     private VehicleGaugeView gauge;
@@ -58,8 +60,11 @@ public class PowerTabView extends LinearLayout {
     }
 
     private void buildEcoButtons() {
+        buildEcoButtons(vehicleState.isEcoMode());
+    }
+
+    private void buildEcoButtons(boolean eco) {
         ecoModeContainer.removeAllViews();
-        boolean eco = vehicleState.isEcoMode();
         Button btnEco = createSegmentButton("ECO", eco);
         Button btnNormal = createSegmentButton("标准", !eco);
         btnEco.setOnClickListener(v -> { vehicleState.setEcoMode(true); buildEcoButtons(); });
@@ -96,9 +101,34 @@ public class PowerTabView extends LinearLayout {
     }
 
     public void refresh() {
-        gauge.animateProgress(vehicleState.getBattery());
-        tvRange.setText(getContext().getString(R.string.vehicle_range_format, vehicleState.getRange()));
-        tvTire.setText(getContext().getString(R.string.vehicle_tire_format, vehicleState.getTirePressure()));
-        buildEcoButtons();
+        refresh(null);
+    }
+
+    public void refresh(VehicleControlDisplayState displayState) {
+        int battery = displayState != null ? displayState.getBattery() : vehicleState.getBattery();
+        int range = displayState != null ? displayState.getRange() : vehicleState.getRange();
+        String tirePressure = displayState != null ? displayState.getTirePressure() : vehicleState.getTirePressure();
+        boolean eco = displayState != null ? displayState.isEcoMode() : vehicleState.isEcoMode();
+
+        gauge.animateProgress(battery);
+        tvRange.setText(getContext().getString(R.string.vehicle_range_format, range));
+        tvTire.setText(getContext().getString(R.string.vehicle_tire_format, tirePressure));
+        buildEcoButtons(eco);
+    }
+
+    public void highlightChangedFields(List<String> fields) {
+        if (fields == null || fields.isEmpty()) return;
+        if (fields.contains("battery")) {
+            VehicleControlHighlightAnimator.play(gauge);
+        }
+        if (fields.contains("range")) {
+            VehicleControlHighlightAnimator.play(tvRange);
+        }
+        if (fields.contains("tirePressure")) {
+            VehicleControlHighlightAnimator.play(tvTire);
+        }
+        if (fields.contains("ecoMode")) {
+            VehicleControlHighlightAnimator.play(ecoModeContainer);
+        }
     }
 }

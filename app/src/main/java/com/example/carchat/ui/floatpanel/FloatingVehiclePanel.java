@@ -1,7 +1,5 @@
 package com.example.carchat.ui.floatpanel;
 
-import android.animation.Animator;
-import android.animation.AnimatorSet;
 import android.animation.ArgbEvaluator;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
@@ -203,7 +201,6 @@ public class FloatingVehiclePanel {
             flashViewForField(field);
         }
         showFeedback(changed);
-        vehicleState.clearLastChangedFields();
     }
 
     private void animateTextChange(TextView tv, String newText) {
@@ -313,42 +310,7 @@ public class FloatingVehiclePanel {
             text = sb + " 已更新";
         }
 
-        startVibrate();
         showToast(text);
-    }
-
-    private void startVibrate() {
-        panelView.animate().cancel();
-        panelView.setTranslationX(0);
-        panelView.setTranslationY(0);
-
-        ObjectAnimator shakeX = ObjectAnimator.ofFloat(panelView, "translationX",
-            0f, 5f, -4f, 6f, -5f, 4f, -6f, 3f, -3f, 5f, -4f, 2f, 0f);
-        shakeX.setDuration(800);
-
-        ObjectAnimator shakeY = ObjectAnimator.ofFloat(panelView, "translationY",
-            0f, -4f, 5f, -6f, 4f, -3f, 5f, -4f, 6f, -5f, 3f, -2f, 0f);
-        shakeY.setDuration(750);
-
-        panelView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-
-        AnimatorSet set = new AnimatorSet();
-        set.playTogether(shakeX, shakeY);
-        set.addListener(new Animator.AnimatorListener() {
-            @Override public void onAnimationStart(Animator a) {}
-            @Override public void onAnimationEnd(Animator a) {
-                panelView.setTranslationX(0);
-                panelView.setTranslationY(0);
-                panelView.setLayerType(View.LAYER_TYPE_NONE, null);
-            }
-            @Override public void onAnimationCancel(Animator a) {
-                panelView.setTranslationX(0);
-                panelView.setTranslationY(0);
-                panelView.setLayerType(View.LAYER_TYPE_NONE, null);
-            }
-            @Override public void onAnimationRepeat(Animator a) {}
-        });
-        set.start();
     }
 
     private void showToast(String text) {

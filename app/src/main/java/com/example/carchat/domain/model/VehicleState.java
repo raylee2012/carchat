@@ -375,7 +375,7 @@ public class VehicleState {
             case "avoid_people": airflowDesc = "避人模式"; break;
             default: airflowDesc = "吹脸"; break;
         }
-        return String.format("空调 %s, %d\u00b0C, %s, 风量%d档, 风向: %s",
+        return String.format("空调 %s, %d°C, %s, 风量%d档, 风向: %s",
             acOn ? "开启" : "关闭", acTemperature, modeDesc, acFanSpeed, airflowDesc);
     }
 
@@ -410,7 +410,7 @@ public class VehicleState {
     public String getMusicText() {
         String song = (songName != null && !songName.isEmpty()) ? songName : "晴天";
         String art = (artist != null && !artist.isEmpty()) ? artist : "周杰伦";
-        return "\uD83C\uDFB5 " + song + " \u2014 " + art;
+        return "🎵 " + song + " — " + art;
     }
 
     // ===== 导航 =====
@@ -451,7 +451,7 @@ public class VehicleState {
     public String getNaviText() {
         String dist = (distance != null && !distance.isEmpty()) ? distance : "5.8km";
         String time = (eta != null && !eta.isEmpty()) ? eta : "15min";
-        return "\uD83E\uDDED " + destination + " \u00B7 " + dist + " \u00B7 " + time;
+        return "🧭 " + destination + " · " + dist + " · " + time;
     }
 
     private double latitude = 0;
