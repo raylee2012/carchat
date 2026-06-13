@@ -57,6 +57,7 @@ public class ChatViewModel extends ViewModel {
     private boolean isLoadingMore = false;
     private final Map<String, String> sessionLastResponseIds = new HashMap<>();
     private final VehicleState vehicleState;
+    private Message pendingReasoning;
 
     @Inject
     public ChatViewModel(SendMessageUseCase sendMessageUseCase,
@@ -280,6 +281,7 @@ public class ChatViewModel extends ViewModel {
 
         String trimmed = content.trim();
         lastSentText = trimmed;
+        clearPendingReasoning();
         isLoading.setValue(true);
         error.setValue(null);
 
@@ -378,6 +380,7 @@ public class ChatViewModel extends ViewModel {
                         }
                     }
                     if (!replaced && fullMessage.getContent() != null && !fullMessage.getContent().isEmpty()) {
+                        copyAndFinishReasoning(null, fullMessage);
                         fullMessage.setStreaming(false);
                         currentList.add(fullMessage);
                     }
@@ -393,6 +396,7 @@ public class ChatViewModel extends ViewModel {
                 @Override
                 public void onError(String err) {
                     cancelPendingStreamContent();
+                    clearPendingReasoning();
                     List<Message> currentList = new ArrayList<>(messages.getValue());
                     boolean found = false;
                     for (int i = currentList.size() - 1; i >= 0; i--) {
@@ -513,6 +517,7 @@ public class ChatViewModel extends ViewModel {
         if (currentList == null) return;
 
         List<Message> updated = new ArrayList<>(currentList);
+        Message streamingTarget = null;
         // Replace the last typing indicator with text placeholder in-place to avoid
         // RecyclerView remove+insert animations causing a visual gap.
         boolean replacedTyping = false;
@@ -520,6 +525,7 @@ public class ChatViewModel extends ViewModel {
             if ("typing".equals(updated.get(i).getContentType())) {
                 updated.get(i).setContentType("text");
                 updated.get(i).setContent(delta == null ? "" : delta);
+                streamingTarget = updated.get(i);
                 replacedTyping = true;
                 break;
             }
@@ -531,6 +537,7 @@ public class ChatViewModel extends ViewModel {
                 String currentContent = last.getContent() == null ? "" : last.getContent();
                 String safeDelta = delta == null ? "" : delta;
                 last.setContent(currentContent + safeDelta);
+                streamingTarget = last;
             } else {
                 Message placeholder = new Message(
                     java.util.UUID.randomUUID().toString(),
@@ -541,8 +548,10 @@ public class ChatViewModel extends ViewModel {
                     placeholder.startReasoning(System.currentTimeMillis());
                 }
                 updated.add(placeholder);
+                streamingTarget = placeholder;
             }
         }
+        applyPendingReasoningToStreaming(streamingTarget);
         messages.setValue(updated);
     }
 
@@ -565,17 +574,32 @@ public class ChatViewModel extends ViewModel {
                 return;
             }
         }
+        bufferReasoningContent(delta);
     }
 
     private void copyAndFinishReasoning(Message streamingMsg, Message fullMessage) {
-        if (streamingMsg == null || fullMessage == null || !streamingMsg.isReasoningEnabled()) {
+        if (fullMessage == null) {
             return;
         }
         long now = System.currentTimeMillis();
-        long start = streamingMsg.getReasoningStartTime() > 0 ? streamingMsg.getReasoningStartTime() : now;
-        fullMessage.startReasoning(start);
-        fullMessage.appendReasoningContent(streamingMsg.getReasoningContent());
-        fullMessage.finishReasoning(now);
+        boolean copied = false;
+        if (streamingMsg != null && streamingMsg.isReasoningEnabled()) {
+            long start = streamingMsg.getReasoningStartTime() > 0 ? streamingMsg.getReasoningStartTime() : now;
+            fullMessage.startReasoning(start);
+            fullMessage.appendReasoningContent(streamingMsg.getReasoningContent());
+            copied = true;
+        }
+        if (hasPendingReasoningContent()
+                && (fullMessage.getReasoningContent() == null || fullMessage.getReasoningContent().isEmpty())) {
+            long start = pendingReasoning.getReasoningStartTime() > 0 ? pendingReasoning.getReasoningStartTime() : now;
+            fullMessage.startReasoning(start);
+            fullMessage.appendReasoningContent(pendingReasoning.getReasoningContent());
+            copied = true;
+        }
+        if (copied) {
+            fullMessage.finishReasoning(now);
+            clearPendingReasoning();
+        }
     }
 
     private boolean isReasoningDisplayEnabled() {
@@ -591,6 +615,7 @@ public class ChatViewModel extends ViewModel {
             Message msg = updated.get(i);
             if ("assistant".equals(msg.getRole())
                     && ("typing".equals(msg.getContentType()) || msg.isStreaming())) {
+                bufferReasoningFrom(msg);
                 updated.remove(i);
                 removed = true;
             }
@@ -598,6 +623,64 @@ public class ChatViewModel extends ViewModel {
         if (removed) {
             messages.setValue(updated);
         }
+    }
+
+    private void bufferReasoningContent(String delta) {
+        if (delta == null || delta.isEmpty()) {
+            return;
+        }
+        if (pendingReasoning == null) {
+            long now = System.currentTimeMillis();
+            pendingReasoning = new Message(
+                java.util.UUID.randomUUID().toString(),
+                currentSessionId.getValue(), "assistant", "text", "", null, now);
+            pendingReasoning.startReasoning(now);
+        }
+        pendingReasoning.appendReasoningContent(delta);
+    }
+
+    private void bufferReasoningFrom(Message source) {
+        if (source == null || !source.isReasoningEnabled()) {
+            return;
+        }
+        String content = source.getReasoningContent();
+        if (content == null || content.isEmpty()) {
+            return;
+        }
+        if (pendingReasoning == null) {
+            long start = source.getReasoningStartTime() > 0
+                ? source.getReasoningStartTime()
+                : System.currentTimeMillis();
+            pendingReasoning = new Message(
+                java.util.UUID.randomUUID().toString(),
+                currentSessionId.getValue(), "assistant", "text", "", null, start);
+            pendingReasoning.startReasoning(start);
+        }
+        pendingReasoning.appendReasoningContent(content);
+    }
+
+    private void applyPendingReasoningToStreaming(Message target) {
+        if (target == null || !hasPendingReasoningContent()) {
+            return;
+        }
+        long start = pendingReasoning.getReasoningStartTime() > 0
+            ? pendingReasoning.getReasoningStartTime()
+            : System.currentTimeMillis();
+        if (!target.isReasoningEnabled()) {
+            target.startReasoning(start);
+        }
+        target.appendReasoningContent(pendingReasoning.getReasoningContent());
+        clearPendingReasoning();
+    }
+
+    private boolean hasPendingReasoningContent() {
+        return pendingReasoning != null
+            && pendingReasoning.getReasoningContent() != null
+            && !pendingReasoning.getReasoningContent().isEmpty();
+    }
+
+    private void clearPendingReasoning() {
+        pendingReasoning = null;
     }
 
     public void retryLastMessage() {

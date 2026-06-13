@@ -9,6 +9,7 @@ import androidx.arch.core.executor.TaskExecutor;
 
 import com.example.carchat.data.repository.ChatRepository;
 import com.example.carchat.domain.model.Message;
+import com.example.carchat.domain.model.ToolCall;
 import com.example.carchat.domain.model.VehicleState;
 import com.example.carchat.domain.usecase.DeleteSessionUseCase;
 import com.example.carchat.domain.usecase.GetSessionsUseCase;
@@ -23,6 +24,7 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Collections;
 import java.util.List;
 
 public class ChatViewModelTest {
@@ -249,6 +251,66 @@ public class ChatViewModelTest {
         assertEquals(2, messages.size()); // user + assistant (typing removed)
         Message assistantMsg = messages.get(1);
         assertEquals("Hello world!", assistantMsg.getContent());
+    }
+
+    @Test
+    public void onComplete_preservesReasoningOnFinalReply() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("Hello");
+
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("Hello"), eq("text"), eq(false), callbackCaptor.capture());
+
+        FunctionCallUseCase.FunctionCallCallback callback = callbackCaptor.getValue();
+        callback.onReasoningContent("thinking details");
+
+        Message finalMsg = new Message(
+            "final-1", "session-1", "assistant", "text",
+            "Final response", null, System.currentTimeMillis()
+        );
+        callback.onComplete(finalMsg);
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(2, messages.size());
+
+        Message assistantMsg = messages.get(1);
+        assertEquals("Final response", assistantMsg.getContent());
+        assertTrue(assistantMsg.isReasoningEnabled());
+        assertTrue(assistantMsg.isReasoningFinished());
+        assertFalse(assistantMsg.isReasoningExpanded());
+        assertEquals("thinking details", assistantMsg.getReasoningContent());
+    }
+
+    @Test
+    public void onToolPlan_thenReasoningAndFinalReply_preservesReasoningWhenPlaceholderWasRemoved() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("change car state");
+
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("change car state"), eq("text"), eq(false), callbackCaptor.capture());
+
+        FunctionCallUseCase.FunctionCallCallback callback = callbackCaptor.getValue();
+        callback.onToolPlan(
+            Collections.singletonList(new ToolCall("call-1", "vehicle_ac_control", "{}")),
+            decisions -> {});
+        callback.onReasoningContent("需要先执行车控工具，再组织回复。");
+
+        Message finalMsg = new Message(
+            "final-1", "session-1", "assistant", "text",
+            "空调已经调好了", null, System.currentTimeMillis()
+        );
+        callback.onComplete(finalMsg);
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(3, messages.size());
+
+        Message assistantMsg = messages.get(2);
+        assertEquals("空调已经调好了", assistantMsg.getContent());
+        assertTrue(assistantMsg.isReasoningEnabled());
+        assertTrue(assistantMsg.isReasoningFinished());
+        assertEquals("需要先执行车控工具，再组织回复。", assistantMsg.getReasoningContent());
     }
 
     @Test

@@ -115,6 +115,15 @@ public class ArkApiService {
                         } else {
                             Log.w(TAG, "SSE reasoning_summary_text event missing delta field");
                         }
+                    } else if ("response.reasoning_summary_text.done".equals(typeStr)
+                            || "response.output_item.done".equals(typeStr)) {
+                        String reasoningText = extractReasoningText(obj);
+                        if (reasoningText != null && !reasoningText.isEmpty()) {
+                            Log.d(TAG, "SSE reasoning summary text=" + reasoningText);
+                            callback.onReasoningContent(reasoningText);
+                        } else {
+                            Log.d(TAG, "SSE lifecycle: " + typeStr);
+                        }
                     } else if ("response.output_item.added".equals(typeStr)) {
                         if (obj.has("item") && obj.get("item").isJsonObject()) {
                             com.google.gson.JsonObject item = obj.get("item").getAsJsonObject();
@@ -165,8 +174,6 @@ public class ArkApiService {
                         }
                     } else if ("response.in_progress".equals(typeStr)
                             || "response.reasoning_summary_part.added".equals(typeStr)
-                            || "response.reasoning_summary_text.done".equals(typeStr)
-                            || "response.output_item.done".equals(typeStr)
                             || "response.function_call_arguments.done".equals(typeStr)) {
                         Log.d(TAG, "SSE lifecycle: " + typeStr);
                     } else {
@@ -255,6 +262,59 @@ public class ArkApiService {
                 currentEventSource = null;
             }
         });
+    }
+
+    static String extractReasoningText(com.google.gson.JsonObject obj) {
+        if (obj == null) {
+            return null;
+        }
+        if (obj.has("delta") && obj.get("delta").isJsonPrimitive()) {
+            return obj.get("delta").getAsString();
+        }
+        if (obj.has("text") && obj.get("text").isJsonPrimitive()) {
+            return obj.get("text").getAsString();
+        }
+        if (obj.has("item") && obj.get("item").isJsonObject()) {
+            com.google.gson.JsonObject item = obj.get("item").getAsJsonObject();
+            String itemType = item.has("type") && item.get("type").isJsonPrimitive()
+                ? item.get("type").getAsString()
+                : "";
+            if (!"reasoning".equals(itemType)) {
+                return null;
+            }
+            String fromSummary = extractReasoningSummaryArray(item);
+            if (fromSummary != null && !fromSummary.isEmpty()) {
+                return fromSummary;
+            }
+            if (item.has("content") && item.get("content").isJsonArray()) {
+                String fromContent = extractTextFromArray(item.get("content").getAsJsonArray());
+                if (fromContent != null && !fromContent.isEmpty()) {
+                    return fromContent;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String extractReasoningSummaryArray(com.google.gson.JsonObject item) {
+        if (!item.has("summary") || !item.get("summary").isJsonArray()) {
+            return null;
+        }
+        return extractTextFromArray(item.get("summary").getAsJsonArray());
+    }
+
+    private static String extractTextFromArray(com.google.gson.JsonArray array) {
+        StringBuilder builder = new StringBuilder();
+        for (com.google.gson.JsonElement element : array) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            com.google.gson.JsonObject part = element.getAsJsonObject();
+            if (part.has("text") && part.get("text").isJsonPrimitive()) {
+                builder.append(part.get("text").getAsString());
+            }
+        }
+        return builder.length() == 0 ? null : builder.toString();
     }
 
     private static class PendingFunctionCall {
