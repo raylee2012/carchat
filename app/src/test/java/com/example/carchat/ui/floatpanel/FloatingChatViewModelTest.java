@@ -133,6 +133,37 @@ public class FloatingChatViewModelTest {
     }
 
     @Test
+    public void llmVideoSearch_preservesReasoningOnTextReply() {
+        viewModel.init();
+        viewModel.sendText("video reasoning request");
+
+        ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor =
+            ArgumentCaptor.forClass(FunctionCallUseCase.FunctionCallCallback.class);
+        verify(functionCallUseCase).execute(
+            anyString(), nullable(String.class), eq("video reasoning request"), eq("text"), eq(false), callbackCaptor.capture());
+
+        FunctionCallUseCase.FunctionCallCallback callback = callbackCaptor.getValue();
+        callback.onReasoningContent("decide to search video");
+        callback.onVideoSearch("tire repair");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(3, messages.size());
+
+        Message textReply = messages.get(1);
+        assertEquals("assistant", textReply.getRole());
+        assertEquals("text", textReply.getContentType());
+        assertEquals("???????????", textReply.getContent());
+        assertTrue(textReply.isReasoningEnabled());
+        assertTrue(textReply.isReasoningFinished());
+        assertFalse(textReply.isReasoningExpanded());
+        assertEquals("decide to search video", textReply.getReasoningContent());
+
+        assertEquals("video_search", messages.get(2).getContentType());
+        assertEquals("tire repair", messages.get(2).getContent());
+    }
+
+    @Test
     public void sendText_startsAndEndsAutoShowContextOnComplete() {
         viewModel.init();
         when(vehicleState.getNavigationChangeVersion()).thenReturn(1);

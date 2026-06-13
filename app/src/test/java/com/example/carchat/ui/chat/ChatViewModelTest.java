@@ -201,6 +201,35 @@ public class ChatViewModelTest {
     }
 
     @Test
+    public void onVideoSearch_preservesReasoningOnTextReply() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("video reasoning request");
+
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("video reasoning request"), eq("text"), eq(false), callbackCaptor.capture());
+
+        FunctionCallUseCase.FunctionCallCallback callback = callbackCaptor.getValue();
+        callback.onReasoningContent("decide to search video");
+        callback.onVideoSearch("tire repair");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(3, messages.size());
+
+        Message textReply = messages.get(1);
+        assertEquals("assistant", textReply.getRole());
+        assertEquals("text", textReply.getContentType());
+        assertEquals("已为您找到以下视频结果", textReply.getContent());
+        assertTrue(textReply.isReasoningEnabled());
+        assertTrue(textReply.isReasoningFinished());
+        assertFalse(textReply.isReasoningExpanded());
+        assertEquals("decide to search video", textReply.getReasoningContent());
+
+        assertEquals("video_search", messages.get(2).getContentType());
+        assertEquals("tire repair", messages.get(2).getContent());
+    }
+
+    @Test
     public void onStreamContent_appendsToAssistantMessage() throws InterruptedException {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hello");

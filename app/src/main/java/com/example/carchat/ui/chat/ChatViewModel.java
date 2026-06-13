@@ -455,9 +455,13 @@ public class ChatViewModel extends ViewModel {
                     String sid = currentSessionId.getValue();
                     if (sid == null) return;
                     List<Message> currentList = new ArrayList<>(messages.getValue());
+                    Message reasoningSource = null;
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         Message msg = currentList.get(i);
                         if ("typing".equals(msg.getContentType()) || msg.isStreaming()) {
+                            if (reasoningSource == null && msg.isReasoningEnabled()) {
+                                reasoningSource = msg;
+                            }
                             currentList.remove(i);
                         }
                     }
@@ -467,6 +471,7 @@ public class ChatViewModel extends ViewModel {
                         sid, "assistant", "text", "已为您找到以下视频结果", null,
                         System.currentTimeMillis()
                     );
+                    copyAndFinishReasoning(reasoningSource, textReply);
                     currentList.add(textReply);
                     mLastAssistantText.setValue("已为您找到以下视频结果");
 

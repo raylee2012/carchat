@@ -279,9 +279,13 @@ public class FloatingChatViewModel {
                 public void onVideoSearch(String keyword) {
                     /* 视频搜索标记触发：删除 typing 消息，插入视频搜索卡片 */
                     List<Message> currentList = currentMessagesCopy();
+                    Message reasoningSource = null;
                     for (int i = currentList.size() - 1; i >= 0; i--) {
-                        if ("typing".equals(currentList.get(i).getContentType())
-                                || currentList.get(i).isStreaming()) {
+                        Message msg = currentList.get(i);
+                        if ("typing".equals(msg.getContentType()) || msg.isStreaming()) {
+                            if (reasoningSource == null && msg.isReasoningEnabled()) {
+                                reasoningSource = msg;
+                            }
                             currentList.remove(i);
                         }
                     }
@@ -291,6 +295,7 @@ public class FloatingChatViewModel {
                         sessionId, "assistant", "text", "已为您找到以下视频结果", null,
                         System.currentTimeMillis()
                     );
+                    copyAndFinishReasoning(reasoningSource, textReply);
                     currentList.add(textReply);
                     mVoiceKitManager.tts().startPlay("已为您找到以下视频结果");
                     /* 插入视频搜索卡片 */
