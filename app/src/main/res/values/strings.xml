@@ -71,6 +71,8 @@
     <!-- Settings: Reply Style -->
     <string name="settings_reply_style">回复风格</string>
     <string name="settings_reply_style_desc">控制大模型最终回复的语气；普通为默认，幽默会更轻松有趣。</string>
+    <string name="settings_reasoning_display">显示思考过程</string>
+    <string name="settings_reasoning_display_desc">开启后展示模型返回的思考摘要；关闭后不请求思考内容，节省 token。</string>
 
     <!-- Settings: Video Search Platform -->
     <string name="settings_video_platform">视频搜索平台</string>

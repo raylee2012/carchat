@@ -4,6 +4,9 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import android.content.Context;
+
+import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.Session;
 import com.example.carchat.domain.model.ToolCall;
@@ -24,6 +27,7 @@ import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
+import dagger.hilt.android.qualifiers.ApplicationContext;
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
 @HiltViewModel
@@ -34,6 +38,7 @@ public class ChatViewModel extends ViewModel {
     private final GetSessionsUseCase getSessionsUseCase;
     private final DeleteSessionUseCase deleteSessionUseCase;
     private final ChatRepository chatRepository;
+    private final Context appContext;
 
     private final MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
@@ -59,13 +64,25 @@ public class ChatViewModel extends ViewModel {
                          GetSessionsUseCase getSessionsUseCase,
                          DeleteSessionUseCase deleteSessionUseCase,
                          ChatRepository chatRepository,
+                         @ApplicationContext Context appContext,
                          VehicleState vehicleState) {
         this.sendMessageUseCase = sendMessageUseCase;
         this.functionCallUseCase = functionCallUseCase;
         this.getSessionsUseCase = getSessionsUseCase;
         this.deleteSessionUseCase = deleteSessionUseCase;
         this.chatRepository = chatRepository;
+        this.appContext = appContext;
         this.vehicleState = vehicleState;
+    }
+
+    ChatViewModel(SendMessageUseCase sendMessageUseCase,
+                  FunctionCallUseCase functionCallUseCase,
+                  GetSessionsUseCase getSessionsUseCase,
+                  DeleteSessionUseCase deleteSessionUseCase,
+                  ChatRepository chatRepository,
+                  VehicleState vehicleState) {
+        this(sendMessageUseCase, functionCallUseCase, getSessionsUseCase,
+            deleteSessionUseCase, chatRepository, null, vehicleState);
     }
 
     public LiveData<List<Message>> getMessages() {
@@ -278,12 +295,16 @@ public class ChatViewModel extends ViewModel {
         chatRepository.updateSessionTitle(sid, trimmed);
 
         // Add typing indicator placeholder
+        boolean showReasoning = isReasoningDisplayEnabled();
         Message typingMsg = new Message(
             java.util.UUID.randomUUID().toString(),
-            sid, "assistant", "typing", "", null,
+            sid, "assistant", showReasoning ? "text" : "typing", "", null,
             System.currentTimeMillis()
         );
         typingMsg.setStreaming(true);
+        if (showReasoning) {
+            typingMsg.startReasoning(System.currentTimeMillis());
+        }
         current.add(typingMsg);
 
         messages.setValue(current);
@@ -314,31 +335,39 @@ public class ChatViewModel extends ViewModel {
                 }
 
                 @Override
+                public void onReasoningContent(String delta) {
+                    handleReasoningContent(delta);
+                }
+
+                @Override
                 public void onStreamContent(String delta) {
-                    // 婢跺秶鏁ら悳鐗堟箒 handleStreamContent 闁槒绶?                    handleStreamContent(delta, sid);
+                    handleStreamContent(delta, sid);
                 }
 
                 @Override
                 public void onComplete(Message fullMessage) {
-                    cancelPendingStreamContent();
+                    if (fullMessage == null) {
+                        error.setValue("Empty response");
+                        isLoading.setValue(false);
+                        return;
+                    }
                     List<Message> currentList = new ArrayList<>(messages.getValue());
+                    boolean replaced = false;
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         Message msg = currentList.get(i);
                         if ("assistant".equals(msg.getRole()) && msg.isStreaming()) {
+                            copyAndFinishReasoning(msg, fullMessage);
+                            fullMessage.setStreaming(false);
                             currentList.set(i, fullMessage);
-                            for (int j = currentList.size() - 1; j >= 0; j--) {
-                                Message m = currentList.get(j);
-                                if ("tool_plan".equals(m.getContentType())) {
-                                    m.setDecisionConsumer(null);
-                                    break;
-                                }
-                            }
-                            messages.setValue(currentList);
-                            isLoading.setValue(false);
-                            mLastAssistantText.setValue(fullMessage.getContent());
-                            chatRepository.saveMessageSync(fullMessage);
-                            injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt(), beforeNavigationVersion);
-                            return;
+                            replaced = true;
+                            break;
+                        }
+                    }
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        Message msg = currentList.get(i);
+                        if ("assistant".equals(msg.getRole())
+                                && ("typing".equals(msg.getContentType()) || msg.isStreaming())) {
+                            currentList.remove(i);
                         }
                     }
                     for (int i = currentList.size() - 1; i >= 0; i--) {
@@ -348,11 +377,15 @@ public class ChatViewModel extends ViewModel {
                             break;
                         }
                     }
-                    if (fullMessage.getContent() != null && !fullMessage.getContent().isEmpty()) {
+                    if (!replaced && fullMessage.getContent() != null && !fullMessage.getContent().isEmpty()) {
+                        fullMessage.setStreaming(false);
                         currentList.add(fullMessage);
                     }
                     messages.setValue(currentList);
                     isLoading.setValue(false);
+                    if (replaced) {
+                        mLastAssistantText.setValue(fullMessage.getContent());
+                    }
                     chatRepository.saveMessageSync(fullMessage);
                     injectNaviConfirmIfNeeded(sid, fullMessage.getCreatedAt(), beforeNavigationVersion);
                 }
@@ -367,6 +400,7 @@ public class ChatViewModel extends ViewModel {
                         if ("assistant".equals(msg.getRole()) && msg.isStreaming()) {
                             msg.setError(true);
                             msg.setStreaming(false);
+                            msg.clearReasoning();
                             msg.setContent("[Error: " + err + "]");
                             found = true;
                             break;
@@ -425,7 +459,6 @@ public class ChatViewModel extends ViewModel {
                         Message msg = currentList.get(i);
                         if ("typing".equals(msg.getContentType()) || msg.isStreaming()) {
                             currentList.remove(i);
-                            break;
                         }
                     }
                     /* 插入文本回复 */
@@ -481,7 +514,7 @@ public class ChatViewModel extends ViewModel {
         for (int i = updated.size() - 1; i >= 0; i--) {
             if ("typing".equals(updated.get(i).getContentType())) {
                 updated.get(i).setContentType("text");
-                updated.get(i).setContent(delta);
+                updated.get(i).setContent(delta == null ? "" : delta);
                 replacedTyping = true;
                 break;
             }
@@ -490,21 +523,76 @@ public class ChatViewModel extends ViewModel {
         if (!replacedTyping) {
             Message last = updated.isEmpty() ? null : updated.get(updated.size() - 1);
             if (last != null && "assistant".equals(last.getRole()) && last.isStreaming()) {
-                last.setContent(last.getContent() + delta);
+                String currentContent = last.getContent() == null ? "" : last.getContent();
+                String safeDelta = delta == null ? "" : delta;
+                last.setContent(currentContent + safeDelta);
             } else {
                 Message placeholder = new Message(
                     java.util.UUID.randomUUID().toString(),
-                    sid, "assistant", "text", delta, null,
+                    sid, "assistant", "text", delta == null ? "" : delta, null,
                     System.currentTimeMillis());
                 placeholder.setStreaming(true);
+                if (isReasoningDisplayEnabled()) {
+                    placeholder.startReasoning(System.currentTimeMillis());
+                }
                 updated.add(placeholder);
             }
         }
         messages.setValue(updated);
     }
 
+    private void handleReasoningContent(String delta) {
+        List<Message> currentList = messages.getValue();
+        if (currentList == null) return;
+
+        List<Message> updated = new ArrayList<>(currentList);
+        for (int i = updated.size() - 1; i >= 0; i--) {
+            Message msg = updated.get(i);
+            if ("assistant".equals(msg.getRole()) && msg.isStreaming()) {
+                if (!msg.isReasoningEnabled()) {
+                    msg.startReasoning(System.currentTimeMillis());
+                }
+                if ("typing".equals(msg.getContentType())) {
+                    msg.setContentType("text");
+                }
+                msg.appendReasoningContent(delta);
+                messages.setValue(updated);
+                return;
+            }
+        }
+    }
+
+    private void copyAndFinishReasoning(Message streamingMsg, Message fullMessage) {
+        if (streamingMsg == null || fullMessage == null || !streamingMsg.isReasoningEnabled()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long start = streamingMsg.getReasoningStartTime() > 0 ? streamingMsg.getReasoningStartTime() : now;
+        fullMessage.startReasoning(start);
+        fullMessage.appendReasoningContent(streamingMsg.getReasoningContent());
+        fullMessage.finishReasoning(now);
+    }
+
+    private boolean isReasoningDisplayEnabled() {
+        return appContext != null && ApiKeyManager.isReasoningDisplayEnabled(appContext);
+    }
+
     private void cancelPendingStreamContent() {
-        removeTypingIndicator();
+        List<Message> currentList = messages.getValue();
+        if (currentList == null) return;
+        List<Message> updated = new ArrayList<>(currentList);
+        boolean removed = false;
+        for (int i = updated.size() - 1; i >= 0; i--) {
+            Message msg = updated.get(i);
+            if ("assistant".equals(msg.getRole())
+                    && ("typing".equals(msg.getContentType()) || msg.isStreaming())) {
+                updated.remove(i);
+                removed = true;
+            }
+        }
+        if (removed) {
+            messages.setValue(updated);
+        }
     }
 
     public void retryLastMessage() {

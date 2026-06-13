@@ -149,6 +149,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case TYPE_ASSISTANT_TEXT: {
                 TextViewHolder textHolder = (TextViewHolder) holder;
                 String content = msg.getContent() != null ? msg.getContent() : "";
+                textHolder.bindReasoning(msg, viewType == TYPE_ASSISTANT_TEXT, this);
                 markdownRenderer.render(textHolder.content, content);
                 break;
             }
@@ -253,10 +254,48 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     static class TextViewHolder extends RecyclerView.ViewHolder {
         TextView content;
+        View reasoningHeader;
+        TextView reasoningToggle;
+        TextView reasoningTitle;
+        TextView reasoningContent;
+        View reasoningDivider;
 
         TextViewHolder(View itemView) {
             super(itemView);
             content = itemView.findViewById(R.id.messageContent);
+            reasoningHeader = itemView.findViewById(R.id.reasoningHeader);
+            reasoningToggle = itemView.findViewById(R.id.reasoningToggle);
+            reasoningTitle = itemView.findViewById(R.id.reasoningTitle);
+            reasoningContent = itemView.findViewById(R.id.reasoningContent);
+            reasoningDivider = itemView.findViewById(R.id.reasoningDivider);
+        }
+
+        void bindReasoning(Message msg, boolean assistantText, RecyclerView.Adapter<?> adapter) {
+            boolean showReasoning = assistantText && msg.hasReasoning() && reasoningHeader != null;
+            if (!showReasoning) {
+                if (reasoningHeader != null) reasoningHeader.setVisibility(View.GONE);
+                if (reasoningContent != null) reasoningContent.setVisibility(View.GONE);
+                if (reasoningDivider != null) reasoningDivider.setVisibility(View.GONE);
+                if (reasoningHeader != null) reasoningHeader.setOnClickListener(null);
+                return;
+            }
+
+            reasoningHeader.setVisibility(View.VISIBLE);
+            reasoningToggle.setText(msg.isReasoningExpanded() ? "▼" : "▶");
+            reasoningTitle.setText(msg.getReasoningTitle());
+            reasoningContent.setText(msg.getReasoningDisplayText());
+            reasoningContent.setVisibility(msg.isReasoningExpanded() ? View.VISIBLE : View.GONE);
+            reasoningDivider.setVisibility(View.VISIBLE);
+            reasoningHeader.setOnClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return;
+                msg.setReasoningExpanded(!msg.isReasoningExpanded());
+                adapter.notifyItemChanged(position);
+            });
+        }
+
+        int getBindingAdapterPosition() {
+            return getAdapterPosition();
         }
     }
 

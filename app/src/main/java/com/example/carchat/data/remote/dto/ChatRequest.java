@@ -27,8 +27,8 @@ public class ChatRequest {
                        List<Map<String, Object>> input,
                        com.google.gson.JsonArray toolsJson,
                        boolean webSearch, boolean stream,
-                       boolean disableThinking) {
-        this(model, instructions, input, null, toolsJson, webSearch, stream, disableThinking);
+                       boolean enableReasoning) {
+        this(model, instructions, input, null, toolsJson, webSearch, stream, enableReasoning);
     }
 
     public ChatRequest(String model, String instructions,
@@ -36,7 +36,7 @@ public class ChatRequest {
                        String previousResponseId,
                        com.google.gson.JsonArray toolsJson,
                        boolean webSearch, boolean stream,
-                       boolean disableThinking) {
+                       boolean enableReasoning) {
         this.model = model;
         this.instructions = instructions;
         this.input = input;
@@ -51,8 +51,10 @@ public class ChatRequest {
             webSearchTool.addProperty("type", "web_search");
             this.toolsJson.add(webSearchTool);
         }
-        if (disableThinking) {
-            this.thinking = new com.google.gson.JsonObject();
+        this.thinking = new com.google.gson.JsonObject();
+        if (enableReasoning) {
+            this.thinking.addProperty("type", "enabled");
+        } else {
             this.thinking.addProperty("type", "disabled");
         }
     }

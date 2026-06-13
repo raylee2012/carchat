@@ -94,16 +94,26 @@ public class ArkApiService {
                     String typeStr = obj.has("type") ? obj.get("type").getAsString() : "";
                     Log.d(TAG, "SSE parsed typeStr=" + typeStr + " keys=" + obj.keySet());
 
-                    if ("response.output_text.delta".equals(typeStr) || "response.reasoning_summary_text.delta".equals(typeStr)) {
+                    if ("response.output_text.delta".equals(typeStr)) {
                         if (obj.has("delta")) {
                             String delta = obj.get("delta").getAsString();
-                            Log.d(TAG, "SSE output_text/reasoning.delta=" + delta);
+                            Log.d(TAG, "SSE output_text.delta=" + delta);
                             if (delta != null && !delta.isEmpty()) {
                                 contentBuilder.append(delta);
                                 callback.onStreamContent(delta);
                             }
                         } else {
-                            Log.w(TAG, "SSE output_text/reasoning event missing delta field");
+                            Log.w(TAG, "SSE output_text event missing delta field");
+                        }
+                    } else if ("response.reasoning_summary_text.delta".equals(typeStr)) {
+                        if (obj.has("delta")) {
+                            String delta = obj.get("delta").getAsString();
+                            Log.d(TAG, "SSE reasoning_summary_text.delta=" + delta);
+                            if (delta != null && !delta.isEmpty()) {
+                                callback.onReasoningContent(delta);
+                            }
+                        } else {
+                            Log.w(TAG, "SSE reasoning_summary_text event missing delta field");
                         }
                     } else if ("response.output_item.added".equals(typeStr)) {
                         if (obj.has("item") && obj.get("item").isJsonObject()) {
@@ -180,6 +190,7 @@ public class ArkApiService {
                                 if (delta.getToolCalls() != null && !delta.getToolCalls().isEmpty()) {
                                     callback.onToolCalls(delta.getToolCalls());
                                 } else if (delta.getContent() != null) {
+                                    contentBuilder.append(delta.getContent());
                                     callback.onStreamContent(delta.getContent());
                                 }
                             }
@@ -258,5 +269,6 @@ public class ArkApiService {
         void onComplete();
         void onError(String error);
         default void onResponseId(String responseId) {}
+        default void onReasoningContent(String delta) {}
     }
 }

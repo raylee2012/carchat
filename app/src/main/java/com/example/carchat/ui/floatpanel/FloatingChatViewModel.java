@@ -71,7 +71,7 @@ public class FloatingChatViewModel {
         String videoKeyword = VideoSearchHelper.extractVideoSearchKeyword(trimmed);
         if (videoKeyword != null) {
             if (sessionId == null) init();
-            List<Message> current = new ArrayList<>(messages.getValue());
+            List<Message> current = currentMessagesCopy();
             long userCreatedAt = System.currentTimeMillis();
             current.add(new Message(
                 java.util.UUID.randomUUID().toString(),
@@ -105,7 +105,7 @@ public class FloatingChatViewModel {
 
         if (sessionId == null) init();
 
-        List<Message> current = new ArrayList<>(messages.getValue());
+        List<Message> current = currentMessagesCopy();
         Message userMsg = new Message(
             java.util.UUID.randomUUID().toString(),
             sessionId, "user", "text", trimmed, null,
@@ -113,12 +113,16 @@ public class FloatingChatViewModel {
         );
         current.add(userMsg);
 
+        boolean showReasoning = ApiKeyManager.isReasoningDisplayEnabled(appContext);
         Message typingMsg = new Message(
             java.util.UUID.randomUUID().toString(),
-            sessionId, "assistant", "typing", "", null,
+            sessionId, "assistant", showReasoning ? "text" : "typing", "", null,
             System.currentTimeMillis()
         );
         typingMsg.setStreaming(true);
+        if (showReasoning) {
+            typingMsg.startReasoning(System.currentTimeMillis());
+        }
         current.add(typingMsg);
         messages.setValue(current);
 
@@ -128,10 +132,12 @@ public class FloatingChatViewModel {
             new FunctionCallUseCase.FunctionCallCallback() {
                 @Override
                 public void onToolPlan(List<ToolCall> plan, Consumer<List<ToolCallDecision>> onDecision) {
-                    List<Message> currentList = new ArrayList<>(messages.getValue());
-                    // Remove typing indicators
+                    List<Message> currentList = currentMessagesCopy();
+                    // Remove pending assistant placeholders before showing a tool plan.
                     for (int i = currentList.size() - 1; i >= 0; i--) {
-                        if ("typing".equals(currentList.get(i).getContentType())) {
+                        Message msg = currentList.get(i);
+                        if ("assistant".equals(msg.getRole())
+                                && ("typing".equals(msg.getContentType()) || msg.isStreaming())) {
                             currentList.remove(i);
                         }
                     }
@@ -151,14 +157,33 @@ public class FloatingChatViewModel {
                 }
 
                 @Override
+                public void onReasoningContent(String delta) {
+                    List<Message> currentList = currentMessagesCopy();
+                    for (int i = currentList.size() - 1; i >= 0; i--) {
+                        Message msg = currentList.get(i);
+                        if ("assistant".equals(msg.getRole()) && msg.isStreaming()) {
+                            if (!msg.isReasoningEnabled()) {
+                                msg.startReasoning(System.currentTimeMillis());
+                            }
+                            if ("typing".equals(msg.getContentType())) {
+                                msg.setContentType("text");
+                            }
+                            msg.appendReasoningContent(delta);
+                            messages.setValue(currentList);
+                            return;
+                        }
+                    }
+                }
+
+                @Override
                 public void onStreamContent(String delta) {
-                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    List<Message> currentList = currentMessagesCopy();
                     // Replace last typing indicator with text placeholder in-place
                     boolean replaced = false;
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         if ("typing".equals(currentList.get(i).getContentType())) {
                             currentList.get(i).setContentType("text");
-                            currentList.get(i).setContent(delta);
+                            currentList.get(i).setContent(delta == null ? "" : delta);
                             replaced = true;
                             break;
                         }
@@ -166,14 +191,19 @@ public class FloatingChatViewModel {
                     if (!replaced) {
                         Message last = currentList.isEmpty() ? null : currentList.get(currentList.size() - 1);
                         if (last != null && "assistant".equals(last.getRole()) && last.isStreaming()) {
-                            last.setContent(last.getContent() + delta);
+                            String currentContent = last.getContent() == null ? "" : last.getContent();
+                            String safeDelta = delta == null ? "" : delta;
+                            last.setContent(currentContent + safeDelta);
                         } else {
                             Message placeholder = new Message(
                                 java.util.UUID.randomUUID().toString(),
-                                sessionId, "assistant", "text", delta, null,
+                                sessionId, "assistant", "text", delta == null ? "" : delta, null,
                                 System.currentTimeMillis()
                             );
                             placeholder.setStreaming(true);
+                            if (ApiKeyManager.isReasoningDisplayEnabled(appContext)) {
+                                placeholder.startReasoning(System.currentTimeMillis());
+                            }
                             currentList.add(placeholder);
                         }
                     }
@@ -182,30 +212,48 @@ public class FloatingChatViewModel {
 
                 @Override
                 public void onComplete(Message fullMessage) {
-                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    if (fullMessage == null) {
+                        isLoading.setValue(false);
+                        isSending.set(false);
+                        windowOverlayManager.endAutoShowVehicleChanges();
+                        return;
+                    }
+                    List<Message> currentList = currentMessagesCopy();
+                    boolean replaced = false;
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         if ("typing".equals(currentList.get(i).getContentType())
                                 || (currentList.get(i).isStreaming())) {
+                            copyAndFinishReasoning(currentList.get(i), fullMessage);
+                            fullMessage.setStreaming(false);
                             currentList.set(i, fullMessage);
+                            replaced = true;
                             break;
                         }
+                    }
+                    if (!replaced && fullMessage.getContent() != null && !fullMessage.getContent().isEmpty()) {
+                        fullMessage.setStreaming(false);
+                        currentList.add(fullMessage);
                     }
                     messages.setValue(currentList);
                     isLoading.setValue(false);
                     isSending.set(false);
                     windowOverlayManager.endAutoShowVehicleChanges();
                     injectNaviConfirmIfNeeded(fullMessage.getCreatedAt(), beforeNavigationVersion);
-                    mVoiceKitManager.tts().startPlay(fullMessage.getContent());
+                    String ttsText = fullMessage.getContent() == null ? "" : fullMessage.getContent();
+                    if (!ttsText.isEmpty()) {
+                        mVoiceKitManager.tts().startPlay(ttsText);
+                    }
                 }
 
                 @Override
                 public void onError(String err) {
-                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    List<Message> currentList = currentMessagesCopy();
                     for (int i = currentList.size() - 1; i >= 0; i--) {
                         Message msg = currentList.get(i);
                         if ("typing".equals(msg.getContentType()) || msg.isStreaming()) {
                             msg.setError(true);
                             msg.setStreaming(false);
+                            msg.clearReasoning();
                             msg.setContent("[閿欒: " + err + "]");
                             break;
                         }
@@ -230,11 +278,11 @@ public class FloatingChatViewModel {
                 @Override
                 public void onVideoSearch(String keyword) {
                     /* 视频搜索标记触发：删除 typing 消息，插入视频搜索卡片 */
-                    List<Message> currentList = new ArrayList<>(messages.getValue());
+                    List<Message> currentList = currentMessagesCopy();
                     for (int i = currentList.size() - 1; i >= 0; i--) {
-                        if ("typing".equals(currentList.get(i).getContentType())) {
+                        if ("typing".equals(currentList.get(i).getContentType())
+                                || currentList.get(i).isStreaming()) {
                             currentList.remove(i);
-                            break;
                         }
                     }
                     /* 插入文本回复 */
@@ -273,7 +321,7 @@ public class FloatingChatViewModel {
         String dest = vehicleState.getDestination();
         if (dest == null || dest.isEmpty()) return;
 
-        List<Message> currentList = new ArrayList<>(messages.getValue());
+        List<Message> currentList = currentMessagesCopy();
         for (int i = currentList.size() - 1; i >= 0; i--) {
             if ("navi_confirm".equals(currentList.get(i).getContentType())) {
                 currentList.remove(i);
@@ -299,5 +347,21 @@ public class FloatingChatViewModel {
         return vehicleState.hasNavi()
             && vehicleState.hasCoordinates()
             && vehicleState.getNavigationChangeVersion() > beforeNavigationVersion;
+    }
+
+    private List<Message> currentMessagesCopy() {
+        List<Message> value = messages.getValue();
+        return value == null ? new ArrayList<>() : new ArrayList<>(value);
+    }
+
+    private void copyAndFinishReasoning(Message streamingMsg, Message fullMessage) {
+        if (streamingMsg == null || fullMessage == null || !streamingMsg.isReasoningEnabled()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long start = streamingMsg.getReasoningStartTime() > 0 ? streamingMsg.getReasoningStartTime() : now;
+        fullMessage.startReasoning(start);
+        fullMessage.appendReasoningContent(streamingMsg.getReasoningContent());
+        fullMessage.finishReasoning(now);
     }
 }

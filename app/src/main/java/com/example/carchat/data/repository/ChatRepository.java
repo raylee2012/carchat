@@ -138,13 +138,14 @@ public class ChatRepository {
             }
             inputList.add(userItem);
 
+            boolean enableReasoning = ApiKeyManager.isReasoningDisplayEnabled(context);
             ChatRequest request = new ChatRequest(
                 ArkApiService.MODEL_ID,
                 ReplyStylePromptBuilder.buildInstruction(ApiKeyManager.getReplyStyle(context)),
                 inputList,
                 previousResponseId,
                 null, webSearch, true,
-                false
+                enableReasoning
             );
 
             // 4. Create placeholder assistant message
@@ -159,6 +160,11 @@ public class ChatRepository {
                 public void onStreamContent(String delta) {
                     fullContent.append(delta);
                     mainHandler.post(() -> callback.onStreamContent(delta));
+                }
+
+                @Override
+                public void onReasoningContent(String delta) {
+                    mainHandler.post(() -> callback.onReasoningContent(delta));
                 }
 
                 @Override

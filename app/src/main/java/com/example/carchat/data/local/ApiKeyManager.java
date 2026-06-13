@@ -13,6 +13,7 @@ public class ApiKeyManager {
     private static final String KEY_SYSTEM_PROMPT = "system_prompt";
     private static final String DEFAULT_SYSTEM_PROMPT = "你是一个简洁的助手。回答尽量简短，直击要点，不要多余的解释。能用一句话说清楚就不要用两句话。";
     private static final String KEY_REPLY_STYLE = "reply_style";
+    public static final String KEY_REASONING_DISPLAY_ENABLED = "reasoning_display_enabled";
     private static final String KEY_TOOL_TRANSPARENCY = "tool_transparency";
     private static final String KEY_VIDEO_SEARCH_PLATFORM = "video_search_platform";
     public static final String PLATFORM_DOUYIN = "douyin";
@@ -119,6 +120,22 @@ public class ApiKeyManager {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_REPLY_STYLE, ReplyStylePromptBuilder.normalizeStyle(style))
+            .apply();
+    }
+
+    public static boolean isReasoningDisplayEnabled(Context context) {
+        try {
+            return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_REASONING_DISPLAY_ENABLED, true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    public static void setReasoningDisplayEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_REASONING_DISPLAY_ENABLED, enabled)
             .apply();
     }
 

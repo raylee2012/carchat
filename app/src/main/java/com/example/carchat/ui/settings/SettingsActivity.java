@@ -16,6 +16,7 @@ import com.example.carchat.R;
 import com.example.carchat.data.local.ApiKeyManager;
 import com.example.carchat.data.remote.ArkApiService;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import javax.inject.Inject;
 
@@ -116,6 +117,12 @@ public class SettingsActivity extends AppCompatActivity {
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
+
+        // Reasoning display switch
+        SwitchMaterial reasoningDisplaySwitch = findViewById(R.id.switch_reasoning_display);
+        reasoningDisplaySwitch.setChecked(ApiKeyManager.isReasoningDisplayEnabled(this));
+        reasoningDisplaySwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+            ApiKeyManager.setReasoningDisplayEnabled(SettingsActivity.this, isChecked));
 
         // 视频搜索平台选择
         Spinner spinnerVideoPlatform = findViewById(R.id.spinner_video_platform);

@@ -15,6 +15,15 @@ public class Message {
     private String mode;
     private String originalUserText;
     private transient java.util.function.Consumer<java.util.List<ToolCallDecision>> decisionConsumer;
+    private transient String reasoningContent;
+    private transient boolean reasoningExpanded;
+    private transient boolean reasoningFinished;
+    private transient boolean reasoningEnabled;
+    private transient long reasoningStartTime;
+    private transient long reasoningDurationMs;
+
+    private static final int MAX_REASONING_CONTENT_LENGTH = 1000;
+    private static final String REASONING_OMITTED_PREFIX = "...已省略较早的思考内容";
 
     public Message(String id, String sessionId, String role, String contentType,
                    String content, String fileUrl, long createdAt) {
@@ -55,4 +64,69 @@ public class Message {
     public void setOriginalUserText(String originalUserText) { this.originalUserText = originalUserText; }
     public java.util.function.Consumer<java.util.List<ToolCallDecision>> getDecisionConsumer() { return decisionConsumer; }
     public void setDecisionConsumer(java.util.function.Consumer<java.util.List<ToolCallDecision>> decisionConsumer) { this.decisionConsumer = decisionConsumer; }
+    public String getReasoningContent() { return reasoningContent; }
+    public boolean hasReasoning() { return reasoningEnabled; }
+    public boolean isReasoningExpanded() { return reasoningExpanded; }
+    public void setReasoningExpanded(boolean reasoningExpanded) { this.reasoningExpanded = reasoningExpanded; }
+    public boolean isReasoningFinished() { return reasoningFinished; }
+    public boolean isReasoningEnabled() { return reasoningEnabled; }
+    public long getReasoningStartTime() { return reasoningStartTime; }
+    public long getReasoningDurationMs() { return reasoningDurationMs; }
+
+    public void startReasoning(long nowMs) {
+        reasoningEnabled = true;
+        reasoningExpanded = true;
+        reasoningFinished = false;
+        reasoningStartTime = nowMs;
+        reasoningDurationMs = 0;
+    }
+
+    public void appendReasoningContent(String delta) {
+        if (delta == null || delta.isEmpty()) {
+            return;
+        }
+        reasoningEnabled = true;
+        String current = reasoningContent == null ? "" : reasoningContent;
+        String combined = current + delta;
+        if (combined.length() > MAX_REASONING_CONTENT_LENGTH) {
+            int suffixLength = MAX_REASONING_CONTENT_LENGTH - REASONING_OMITTED_PREFIX.length();
+            int startIndex = combined.length() - suffixLength;
+            if (startIndex > 0 && Character.isLowSurrogate(combined.charAt(startIndex))) {
+                startIndex++;
+            }
+            combined = REASONING_OMITTED_PREFIX + combined.substring(startIndex);
+        }
+        reasoningContent = combined;
+    }
+
+    public void finishReasoning(long nowMs) {
+        reasoningEnabled = true;
+        reasoningExpanded = false;
+        reasoningFinished = true;
+        reasoningDurationMs = Math.max(0, nowMs - reasoningStartTime);
+    }
+
+    public void clearReasoning() {
+        reasoningContent = null;
+        reasoningExpanded = false;
+        reasoningFinished = false;
+        reasoningEnabled = false;
+        reasoningStartTime = 0;
+        reasoningDurationMs = 0;
+    }
+
+    public String getReasoningDisplayText() {
+        if (reasoningContent != null && !reasoningContent.isEmpty()) {
+            return reasoningContent;
+        }
+        return reasoningFinished ? "本次没有返回详细思考摘要。" : "正在思考...";
+    }
+
+    public String getReasoningTitle() {
+        if (!reasoningFinished) {
+            return "正在思考...";
+        }
+        long seconds = Math.max(1, Math.round(reasoningDurationMs / 1000.0));
+        return "已思考 " + seconds + " 秒";
+    }
 }

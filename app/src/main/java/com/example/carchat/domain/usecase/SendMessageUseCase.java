@@ -10,5 +10,6 @@ public interface SendMessageUseCase {
         void onStreamContent(String delta);
         void onComplete(Message fullMessage);
         void onError(String error);
+        default void onReasoningContent(String delta) {}
     }
 }

@@ -44,6 +44,7 @@ public class FunctionCallUseCase {
     private final Gson gson = new Gson();
     private final MainThreadPoster mainThreadPoster;
     private final Supplier<String> replyStyleProvider;
+    private final Supplier<Boolean> reasoningEnabledProvider;
 
     interface MainThreadPoster {
         void post(Runnable runnable);
@@ -57,6 +58,7 @@ public class FunctionCallUseCase {
             toolRegistry,
             vehicleState,
             () -> ApiKeyManager.getReplyStyle(context),
+            () -> ApiKeyManager.isReasoningDisplayEnabled(context),
             new Handler(Looper.getMainLooper())::post
         );
     }
@@ -68,10 +70,18 @@ public class FunctionCallUseCase {
 
     FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState,
                         Supplier<String> replyStyleProvider, MainThreadPoster mainThreadPoster) {
+        this(apiService, toolRegistry, vehicleState, replyStyleProvider, () -> false, mainThreadPoster);
+    }
+
+    FunctionCallUseCase(ArkApiService apiService, ToolRegistry toolRegistry, VehicleState vehicleState,
+                        Supplier<String> replyStyleProvider,
+                        Supplier<Boolean> reasoningEnabledProvider,
+                        MainThreadPoster mainThreadPoster) {
         this.apiService = apiService;
         this.toolRegistry = toolRegistry;
         this.vehicleState = vehicleState;
         this.replyStyleProvider = replyStyleProvider;
+        this.reasoningEnabledProvider = reasoningEnabledProvider;
         this.mainThreadPoster = mainThreadPoster;
     }
 
@@ -81,6 +91,7 @@ public class FunctionCallUseCase {
         void onComplete(Message finalMessage);
         void onError(String error);
         default void onResponseId(String responseId) {}
+        default void onReasoningContent(String delta) {}
         default void onToolExecutionStarted() {}
         /* 视频搜索标记被 LLM 触发时回调 */
         default void onVideoSearch(String keyword) {}
@@ -95,6 +106,8 @@ public class FunctionCallUseCase {
     public void execute(String sessionId, String previousResponseId,
                         String userText, String contentType,
                         boolean webSearch, FunctionCallCallback callback) {
+        videoSearchMode = false;
+        videoSearchBuffer.setLength(0);
         Log.d(TAG, "execute: sessionId=" + sessionId + " text=" + userText.substring(0, Math.min(20, userText.length())));
         List<Map<String, Object>> input = new ArrayList<>();
         String systemPrompt = buildSystemPrompt();
@@ -116,6 +129,7 @@ public class FunctionCallUseCase {
         JsonArray tools = toolRegistry.toApiSchema();
         Log.d(TAG, "tools schema size=" + tools.size() + " previousResponseId=" + previousResponseId);
 
+        boolean enableReasoning = reasoningEnabledProvider.get();
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
             buildReplyStyleInstructions(),
@@ -124,7 +138,7 @@ public class FunctionCallUseCase {
             tools,
             webSearch,
             true,
-            true
+            enableReasoning
         );
 
         apiService.streamChat(request, new ArkApiService.StreamCallback() {
@@ -156,6 +170,10 @@ public class FunctionCallUseCase {
                             /* 缓冲超限未匹配到标记，回退为普通文本 */
                             Log.d(TAG, "onStreamContent: buffer exceeds 200, fallback to text");
                             videoSearchMode = false;
+                            String fullText = videoSearchBuffer.toString();
+                            videoSearchBuffer.setLength(0);
+                            contentBuilder.append(fullText);
+                            mainThreadPoster.post(() -> callback.onStreamContent(fullText));
                             return;
                         }
                         /* 未匹配、未超限，继续等待更多 delta */
@@ -183,6 +201,7 @@ public class FunctionCallUseCase {
                         Log.d(TAG, "onStreamContent: buffer exceeds 200, fallback to text");
                         videoSearchMode = false;
                         String fullText = videoSearchBuffer.toString();
+                        videoSearchBuffer.setLength(0);
                         contentBuilder.append(fullText);
                         mainThreadPoster.post(() -> callback.onStreamContent(fullText));
                         return;
@@ -195,6 +214,11 @@ public class FunctionCallUseCase {
             public void onToolCalls(List<ChatResponse.ToolCall> toolCalls) {
                 Log.d(TAG, "onToolCalls: count=" + toolCalls.size());
                 pendingToolCalls = toolCalls;
+            }
+
+            @Override
+            public void onReasoningContent(String delta) {
+                mainThreadPoster.post(() -> callback.onReasoningContent(delta));
             }
 
             @Override
@@ -339,6 +363,7 @@ public class FunctionCallUseCase {
             toolOutputs.add(gson.fromJson(outputObj, Map.class));
         }
 
+        boolean enableReasoning = reasoningEnabledProvider.get();
         ChatRequest request = new ChatRequest(
             ArkApiService.MODEL_ID,
             buildToolResultInstructions(),
@@ -347,7 +372,7 @@ public class FunctionCallUseCase {
             new JsonArray(),
             webSearch,
             true,
-            true
+            enableReasoning
         );
         Log.d(TAG, "toolRound[" + round + "] request: " + gson.toJson(request));
 
@@ -367,6 +392,11 @@ public class FunctionCallUseCase {
             public void onToolCalls(List<ChatResponse.ToolCall> toolCalls) {
                 Log.d(TAG, "toolRound[" + round + "] onToolCalls: count=" + toolCalls.size());
                 moreToolCalls = toolCalls;
+            }
+
+            @Override
+            public void onReasoningContent(String delta) {
+                mainThreadPoster.post(() -> callback.onReasoningContent(delta));
             }
 
             @Override
