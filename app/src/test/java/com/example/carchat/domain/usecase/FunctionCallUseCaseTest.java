@@ -83,9 +83,51 @@ public class FunctionCallUseCaseTest {
 
         /* 应触发 onVideoSearch，不应触发 onStreamContent */
         verify(callback, never()).onStreamContent(anyString());
-        verify(callback).onVideoSearch("暖风不制热");
+        verify(callback).onVideoSearch("汽车暖风不制热");
         /* 应调用 cancelCurrentStream 取消后续流 */
         verify(apiService, atLeastOnce()).cancelCurrentStream();
+    }
+
+    @Test
+    public void onVideoSearch_vehicleContext_addsVehicleQualifierWhenKeywordIsGeneric() {
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("[VIDEO_SEARCH:空调不能制冷排查]");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "我车子怎么不制冷", "text", false, callback);
+
+        verify(callback).onVideoSearch("汽车空调不能制冷排查");
+    }
+
+    @Test
+    public void onVideoSearch_vehicleContext_keepsKeywordWithVehicleQualifier() {
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("[VIDEO_SEARCH:汽车空调不制冷排查]");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "我车子怎么不制冷", "text", false, callback);
+
+        verify(callback).onVideoSearch("汽车空调不制冷排查");
+    }
+
+    @Test
+    public void onVideoSearch_nonVehicleContext_keepsGenericKeyword() {
+        doAnswer(invocation -> {
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            streamCallback.onStreamContent("[VIDEO_SEARCH:空调不能制冷排查]");
+            streamCallback.onComplete();
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "家里空调怎么不制冷", "text", false, callback);
+
+        verify(callback).onVideoSearch("空调不能制冷排查");
     }
 
     @Test

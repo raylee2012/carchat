@@ -162,8 +162,7 @@ public class FunctionCallUseCase {
                             videoSearchMode = false;  // 重置标记状态，防止 onComplete 重复触发
                             videoSearchBuffer.setLength(0);
                             apiService.cancelCurrentStream();
-                            String finalKeyword = keyword;
-                            mainThreadPoster.post(() -> callback.onVideoSearch(finalKeyword));
+                            dispatchVideoSearch(userText, callback, keyword);
                             return;
                         }
                         if (videoSearchBuffer.length() >= 200) {
@@ -192,8 +191,7 @@ public class FunctionCallUseCase {
                         videoSearchMode = false;  // 重置标记状态，防止 onComplete 重复触发
                         videoSearchBuffer.setLength(0);
                         apiService.cancelCurrentStream();
-                        String finalKeyword = keyword;
-                        mainThreadPoster.post(() -> callback.onVideoSearch(finalKeyword));
+                        dispatchVideoSearch(userText, callback, keyword);
                         return;
                     }
                     if (videoSearchBuffer.length() >= 200) {
@@ -233,7 +231,7 @@ public class FunctionCallUseCase {
                     if (keyword != null) {
                         /* 缓冲中包含完整标记，触发视频搜索（不再创建 finalMsg） */
                         Log.d(TAG, "onComplete: videoSearch detected in buffer on complete");
-                        mainThreadPoster.post(() -> callback.onVideoSearch(keyword));
+                        dispatchVideoSearch(userText, callback, keyword);
                         return;
                     }
                     /* 不是标记，追加到 contentBuilder 作为普通文本的一部分 */
@@ -488,6 +486,8 @@ public class FunctionCallUseCase {
         sb.append("1. 关键词必须简洁、精准，控制在15个字以内\n");
         sb.append("2. 不要输出「好的」、「帮你搜一下」等任何开场白或解释文字\n");
         sb.append("3. 如果用户的问题是需要文字知识解答的，正常回答即可，不输出标记\n");
+        sb.append("4. 你是车机助手，车辆故障、车辆功能、车内设备相关问题的关键词必须保留车辆语境，优先使用「汽车」「车载」等限定词\n");
+        sb.append("5. 例如用户问「我车子怎么不制冷」，输出 [VIDEO_SEARCH:汽车空调不制冷排查]，不要输出家用场景的「空调不能制冷排查」\n");
         return sb.toString();
     }
 
@@ -502,6 +502,43 @@ public class FunctionCallUseCase {
         );
     }
 
+    private void dispatchVideoSearch(String userText, FunctionCallCallback callback, String keyword) {
+        String normalizedKeyword = normalizeVideoSearchKeyword(userText, keyword);
+        if (normalizedKeyword == null || normalizedKeyword.isEmpty()) return;
+        mainThreadPoster.post(() -> callback.onVideoSearch(normalizedKeyword));
+    }
+
+    private String normalizeVideoSearchKeyword(String userText, String keyword) {
+        if (keyword == null) return null;
+        String trimmedKeyword = keyword.trim();
+        if (trimmedKeyword.isEmpty()) return trimmedKeyword;
+        if (hasVehicleQualifier(trimmedKeyword) || !isVehicleContext(userText)) {
+            return limitVideoSearchKeyword(trimmedKeyword);
+        }
+        return limitVideoSearchKeyword("汽车" + trimmedKeyword);
+    }
+
+    private boolean isVehicleContext(String text) {
+        if (text == null) return false;
+        return text.contains("车")
+            || text.contains("汽车")
+            || text.contains("车辆")
+            || text.contains("车载");
+    }
+
+    private boolean hasVehicleQualifier(String keyword) {
+        return keyword.contains("汽车")
+            || keyword.contains("车载")
+            || keyword.contains("车辆")
+            || keyword.contains("车用")
+            || keyword.contains("车内")
+            || keyword.contains("车机");
+    }
+
+    private String limitVideoSearchKeyword(String keyword) {
+        return keyword.length() > 30 ? keyword.substring(0, 30) : keyword;
+    }
+
     /* 从缓冲中提取视频搜索关键词，返回 null 表示未匹配 */
     private String tryParseVideoSearch(String buffer) {
         Pattern p = Pattern.compile(
@@ -510,8 +547,7 @@ public class FunctionCallUseCase {
         if (m.find()) {
             String keyword = m.group(1).trim(); // 提取关键词并去除首尾空格
             if (keyword.isEmpty()) return null;  // 空关键词视为无效
-            if (keyword.length() > 30) keyword = keyword.substring(0, 30); // 截断超长关键词
-            return keyword;
+            return limitVideoSearchKeyword(keyword);
         }
         return null;
     }
