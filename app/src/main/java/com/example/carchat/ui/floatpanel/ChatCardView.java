@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.graphics.Rect;
 import android.widget.EditText;
@@ -56,6 +57,7 @@ public class ChatCardView extends LinearLayout {
     private Observer<Boolean> loadingObserver;
     private IAsrResultListener asrListener;
     private boolean isVoiceRecording = false;
+    private boolean scrollToBottomPending = false;
 
     VoiceKitManager mVoiceKitManager;
 
@@ -91,12 +93,7 @@ public class ChatCardView extends LinearLayout {
         messageList.setAdapter(adapter);
         ((SimpleItemAnimator) messageList.getItemAnimator()).setSupportsChangeAnimations(false);
 
-        messagesObserver = messages -> {
-            if (messages == null) return;
-            adapter.updateMessages(messages);
-            int last = messages.size() - 1;
-            if (last >= 0) messageList.smoothScrollToPosition(last);
-        };
+        messagesObserver = messages -> updateMessages(messages);
         viewModel.getMessages().observeForever(messagesObserver);
 
         loadingObserver = loading -> {
@@ -228,12 +225,7 @@ public class ChatCardView extends LinearLayout {
         mVoiceKitManager.asr().setOnAsrResultListener(asrListener);
         // Re-register observers if they were removed by release()
         if (messagesObserver == null) {
-            messagesObserver = messages -> {
-                if (messages == null) return;
-                adapter.updateMessages(messages);
-                int last = messages.size() - 1;
-                if (last >= 0) messageList.smoothScrollToPosition(last);
-            };
+            messagesObserver = messages -> updateMessages(messages);
             viewModel.getMessages().observeForever(messagesObserver);
         }
         if (loadingObserver == null) {
@@ -242,6 +234,40 @@ public class ChatCardView extends LinearLayout {
             };
             viewModel.getIsLoading().observeForever(loadingObserver);
         }
+    }
+
+    private void updateMessages(List<Message> messages) {
+        if (messages == null) return;
+        adapter.updateMessages(messages);
+        scrollMessagesToBottom();
+    }
+
+    private void scrollMessagesToBottom() {
+        if (messageList == null || adapter == null || adapter.getItemCount() == 0) return;
+        if (scrollToBottomPending) return;
+        scrollToBottomPending = true;
+        messageList.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                scrollToBottomPending = false;
+                if (!messageList.getViewTreeObserver().isAlive()) return true;
+                messageList.getViewTreeObserver().removeOnPreDrawListener(this);
+                int delta = calculateScrollToBottomDelta(
+                    messageList.computeVerticalScrollRange(),
+                    messageList.computeVerticalScrollExtent(),
+                    messageList.computeVerticalScrollOffset()
+                );
+                if (delta > 0) {
+                    messageList.scrollBy(0, delta);
+                }
+                return true;
+            }
+        });
+    }
+
+    static int calculateScrollToBottomDelta(int scrollRange, int scrollExtent, int scrollOffset) {
+        int remaining = scrollRange - scrollExtent - scrollOffset;
+        return Math.max(0, remaining);
     }
 
     public void hide() {
