@@ -37,6 +37,7 @@ import com.example.carchat.data.local.ApiKeyManager
 import com.example.carchat.data.repository.SessionRepository
 import com.example.carchat.databinding.FragmentChatBinding
 import com.example.carchat.ui.MainActivity
+import com.example.carchat.ui.common.AsrInputGate
 import com.example.carchat.ui.common.FilePickerHelper
 import com.example.carchat.ui.common.MarkdownRenderer
 import com.example.carchat.ui.preview.ImagePreviewActivity
@@ -61,6 +62,7 @@ class ChatFragment : Fragment() {
     private var previousMessageCount = 0
     private var isAtBottom = true
     private var isVoiceRecording = false
+    private val asrInputGate = AsrInputGate()
     private var lastMessageContentType: String? = null
 
     @Inject
@@ -300,6 +302,7 @@ class ChatFragment : Fragment() {
 
     private fun startVoiceRecording() {
         isVoiceRecording = true
+        asrInputGate.startSession()
         startPulseAnimation(binding.btnRecord)
         voiceKitManager.asr().startRecord()
     }
@@ -427,6 +430,10 @@ class ChatFragment : Fragment() {
         }
 
         viewModel.sendText(text)
+        if (isVoiceRecording) {
+            stopVoiceRecording()
+        }
+        asrInputGate.cancelSession()
         binding.editText.setText("")
     }
 
@@ -445,6 +452,7 @@ class ChatFragment : Fragment() {
             override fun onFail(errorMsg: String?) {
                 requireActivity().runOnUiThread {
                     isVoiceRecording = false
+                    asrInputGate.cancelSession()
                     stopPulseAnimation(binding.btnRecord)
                     binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle)
                 }
@@ -458,13 +466,15 @@ class ChatFragment : Fragment() {
 
             override fun onResult(@VoiceKitDef.AsrResultStatus status: Int, result: String?) {
                 requireActivity().runOnUiThread {
-                    binding.editText.setText(result)
+                    val acceptedResult = asrInputGate.acceptResult(result) ?: return@runOnUiThread
+                    binding.editText.setText(acceptedResult)
                 }
             }
 
             override fun onFinish() {
                 requireActivity().runOnUiThread {
                     isVoiceRecording = false
+                    asrInputGate.cancelSession()
                     stopPulseAnimation(binding.btnRecord)
                     binding.btnRecord.setBackgroundResource(R.drawable.bg_send_circle)
                 }

@@ -26,6 +26,7 @@ import com.cornex.voicekit.constants.VoiceKitDef
 import com.example.carchat.R
 import com.example.carchat.domain.model.Message
 import com.example.carchat.ui.chat.MessageAdapter
+import com.example.carchat.ui.common.AsrInputGate
 import com.example.carchat.ui.common.MarkdownRenderer
 import kotlin.math.max
 
@@ -54,6 +55,7 @@ class ChatCardView(context: Context) : LinearLayout(ContextThemeWrapper(context,
     private var loadingObserver: Observer<Boolean>? = null
     private var asrListener: IAsrResultListener? = null
     private var isVoiceRecording = false
+    private val asrInputGate = AsrInputGate()
     private var scrollToBottomPending = false
 
     private lateinit var voiceKitManager: VoiceKitManager
@@ -118,6 +120,7 @@ class ChatCardView(context: Context) : LinearLayout(ContextThemeWrapper(context,
         asrListener = object : IAsrResultListener {
             override fun onFail(errorMsg: String?) {
                 stopVoiceRecording()
+                asrInputGate.cancelSession()
             }
 
             override fun onStart() {
@@ -125,12 +128,16 @@ class ChatCardView(context: Context) : LinearLayout(ContextThemeWrapper(context,
             }
 
             override fun onResult(@VoiceKitDef.AsrResultStatus status: Int, result: String?) {
-                editText.post { editText.setText(result) }
+                editText.post {
+                    val acceptedResult = asrInputGate.acceptResult(result) ?: return@post
+                    editText.setText(acceptedResult)
+                }
             }
 
             override fun onFinish() {
                 btnVoice.post {
                     isVoiceRecording = false
+                    asrInputGate.cancelSession()
                     stopPulseAnimation(btnVoice)
                     btnVoice.setBackgroundResource(R.drawable.bg_send_circle)
                 }
@@ -189,11 +196,16 @@ class ChatCardView(context: Context) : LinearLayout(ContextThemeWrapper(context,
         val text = editText.text.toString().trim()
         if (text.isEmpty()) return
         viewModel.sendText(text)
+        if (isVoiceRecording) {
+            stopVoiceRecording()
+        }
+        asrInputGate.cancelSession()
         editText.setText("")
     }
 
     private fun startVoiceRecording() {
         isVoiceRecording = true
+        asrInputGate.startSession()
         startPulseAnimation(btnVoice)
         voiceKitManager.asr().startRecord()
     }
