@@ -36,4 +36,18 @@ public class ArkApiServiceReasoningTest {
 
         assertEquals("需要搜索视频", ArkApiService.extractReasoningText(event));
     }
+
+    @Test
+    public void dedupeReasoningTextForAppend_ignoresDoneTextAlreadyBuiltFromDeltas() {
+        assertEquals(
+            "",
+            ArkApiService.dedupeReasoningTextForAppend("先分析车控意图", "先分析车控意图"));
+    }
+
+    @Test
+    public void dedupeReasoningTextForAppend_keepsOnlyMissingSuffixWhenDoneTextExtendsDeltas() {
+        assertEquals(
+            "，再搜索视频",
+            ArkApiService.dedupeReasoningTextForAppend("先分析车控意图", "先分析车控意图，再搜索视频"));
+    }
 }

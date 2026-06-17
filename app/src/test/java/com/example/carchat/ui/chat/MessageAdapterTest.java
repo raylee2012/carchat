@@ -12,6 +12,7 @@ public class MessageAdapterTest {
     public void parseNaviContent_returnsNullForMalformedContent() {
         assertNull(MessageAdapter.parseNaviContent(null));
         assertNull(MessageAdapter.parseNaviContent("bad-content"));
+        assertNull(MessageAdapter.parseNaviContent("机场|30km|35min|31.2|121.5|8|"));
         assertNull(MessageAdapter.parseNaviContent("机场|30km|35min|not-lat|121.5|8|25"));
     }
 
