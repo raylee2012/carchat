@@ -9,6 +9,7 @@ import com.example.carchat.data.local.ReplyStylePromptBuilder;
 import com.example.carchat.data.remote.ArkApiService;
 import com.example.carchat.data.remote.dto.ChatRequest;
 import com.example.carchat.data.remote.dto.ChatResponse;
+import com.example.carchat.domain.model.Message;
 import com.example.carchat.domain.model.Tool;
 import com.example.carchat.domain.model.ToolResult;
 import com.example.carchat.domain.model.VehicleState;
@@ -57,6 +58,17 @@ public class FunctionCallUseCaseTest {
             null,
             args -> new ToolResult("call-1", "vehicle_ac_control",
                 ToolResult.Status.SUCCESS, "已打开空调")
+        ));
+        when(toolRegistry.getTool("video_search")).thenReturn(new ToolDefinition(
+            "video_search",
+            "search video",
+            "{\"type\":\"object\",\"properties\":{\"keyword\":{\"type\":\"string\"}}}",
+            Tool.Sensitivity.LOW,
+            Tool.Mode.SILENT,
+            null,
+            null,
+            args -> new ToolResult("call-video", "video_search",
+                ToolResult.Status.SUCCESS, "已准备视频搜索")
         ));
         useCase = new FunctionCallUseCase(apiService, toolRegistry, vehicleState, Runnable::run);
     }
@@ -225,6 +237,29 @@ public class FunctionCallUseCaseTest {
     }
 
     @Test
+    public void videoSearchToolCall_dispatchesVideoSearchAfterFinalReply() {
+        AtomicInteger callCount = new AtomicInteger();
+        doAnswer(invocation -> {
+            int currentCall = callCount.incrementAndGet();
+            ArkApiService.StreamCallback streamCallback = invocation.getArgument(1);
+            if (currentCall == 1) {
+                streamCallback.onResponseId("resp-1");
+                streamCallback.onToolCalls(Collections.singletonList(videoSearchToolCall("空调不制热排查")));
+                streamCallback.onComplete();
+            } else {
+                streamCallback.onStreamContent("已处理车辆指令");
+                streamCallback.onComplete();
+            }
+            return null;
+        }).when(apiService).streamChat(any(ChatRequest.class), any(ArkApiService.StreamCallback.class));
+
+        useCase.execute("session-1", null, "导航到黄鹤楼，打开座椅按摩，我的车子怎么不制热", "text", false, callback);
+
+        verify(callback).onComplete(any(Message.class));
+        verify(callback).onVideoSearch("汽车空调不制热排查");
+    }
+
+    @Test
     public void execute_humorStyle_addsReplyStyleInstructionToRequest() {
         FunctionCallUseCase humorUseCase = new FunctionCallUseCase(
             apiService,
@@ -254,6 +289,17 @@ public class FunctionCallUseCaseTest {
         ChatResponse.ToolCall.Function function = new ChatResponse.ToolCall.Function();
         function.setName("vehicle_ac_control");
         function.setArguments("{\"on\":true,\"temperature\":22,\"mode\":\"cooling\",\"fan_speed\":4}");
+        toolCall.setFunction(function);
+        return toolCall;
+    }
+
+    private ChatResponse.ToolCall videoSearchToolCall(String keyword) {
+        ChatResponse.ToolCall toolCall = new ChatResponse.ToolCall();
+        toolCall.setId("call-video");
+        toolCall.setType("function");
+        ChatResponse.ToolCall.Function function = new ChatResponse.ToolCall.Function();
+        function.setName("video_search");
+        function.setArguments("{\"keyword\":\"" + keyword + "\"}");
         toolCall.setFunction(function);
         return toolCall;
     }

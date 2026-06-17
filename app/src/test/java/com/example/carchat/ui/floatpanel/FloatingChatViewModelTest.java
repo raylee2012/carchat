@@ -153,7 +153,7 @@ public class FloatingChatViewModelTest {
         Message textReply = messages.get(1);
         assertEquals("assistant", textReply.getRole());
         assertEquals("text", textReply.getContentType());
-        assertEquals("???????????", textReply.getContent());
+        assertEquals("已为您找到以下视频结果", textReply.getContent());
         assertTrue(textReply.isReasoningEnabled());
         assertTrue(textReply.isReasoningFinished());
         assertFalse(textReply.isReasoningExpanded());
@@ -161,6 +161,34 @@ public class FloatingChatViewModelTest {
 
         assertEquals("video_search", messages.get(2).getContentType());
         assertEquals("tire repair", messages.get(2).getContent());
+    }
+
+    @Test
+    public void llmVideoSearch_afterFinalReply_appendsVideoCardWithoutReplacingFinalReply() {
+        viewModel.init();
+        viewModel.sendText("导航到黄鹤楼，打开座椅按摩，我的车子怎么不制热");
+
+        ArgumentCaptor<FunctionCallUseCase.FunctionCallCallback> callbackCaptor =
+            ArgumentCaptor.forClass(FunctionCallUseCase.FunctionCallCallback.class);
+        verify(functionCallUseCase).execute(
+            anyString(), nullable(String.class), eq("导航到黄鹤楼，打开座椅按摩，我的车子怎么不制热"), eq("text"), eq(false), callbackCaptor.capture());
+
+        FunctionCallUseCase.FunctionCallCallback callback = callbackCaptor.getValue();
+        Message finalMessage = new Message(
+            "assistant-1", "session-1", "assistant", "text", "已为你规划路线并打开座椅按摩", null, System.currentTimeMillis());
+        callback.onComplete(finalMessage);
+        callback.onVideoSearch("汽车空调不制热排查");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(4, messages.size());
+        assertEquals("已为你规划路线并打开座椅按摩", messages.get(1).getContent());
+        assertEquals("text", messages.get(2).getContentType());
+        assertEquals("已为您找到以下视频结果", messages.get(2).getContent());
+        assertEquals("video_search", messages.get(3).getContentType());
+        assertEquals("汽车空调不制热排查", messages.get(3).getContent());
+        verify(tts).startPlay("已为你规划路线并打开座椅按摩");
+        verify(tts).startPlay("已为您找到以下视频结果");
     }
 
     @Test

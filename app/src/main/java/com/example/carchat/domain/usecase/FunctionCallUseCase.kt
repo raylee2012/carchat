@@ -106,6 +106,7 @@ class FunctionCallUseCase {
     private var firstResponseId: String? = null
     private val videoSearchBuffer = StringBuilder()
     private var videoSearchMode = false
+    private var pendingToolVideoSearchKeyword: String? = null
 
     fun execute(
         sessionId: String,
@@ -117,6 +118,7 @@ class FunctionCallUseCase {
     ) {
         videoSearchMode = false
         videoSearchBuffer.setLength(0)
+        pendingToolVideoSearchKeyword = null
         Log.d(TAG, "execute: sessionId=" + sessionId + " text=" + userText.substring(0, minOf(20, userText.length)))
 
         val input = ArrayList<Map<String, Any>>()
@@ -238,7 +240,10 @@ class FunctionCallUseCase {
                 } else {
                     val finalMsg = Message(UUID.randomUUID().toString(), sessionId, "assistant", "text", contentBuilder.toString(), null, System.currentTimeMillis())
                     Log.d(TAG, "onComplete finalMsg content=" + finalMsg.content)
-                    mainThreadPoster.post(Runnable { callback.onComplete(finalMsg) })
+                    mainThreadPoster.post(Runnable {
+                        callback.onComplete(finalMsg)
+                        dispatchPendingToolVideoSearch(callback)
+                    })
                 }
             }
 
@@ -289,6 +294,10 @@ class FunctionCallUseCase {
             var args = function?.getArguments().orEmpty()
             if (args.isNullOrEmpty()) args = "{}"
             Log.d(TAG, "handleToolCalls tc: name=" + functionName + " id=" + tc.getId().orEmpty() + " args=" + args)
+            val videoKeyword = parseVideoSearchToolKeyword(functionName, args)
+            if (!videoKeyword.isNullOrEmpty()) {
+                pendingToolVideoSearchKeyword = videoKeyword
+            }
             val def = toolRegistry.getTool(functionName)
             val result = if (def == null) {
                 ToolResult(tc.getId().orEmpty(), functionName, ToolResult.Status.ERROR, "未知工具")
@@ -338,7 +347,10 @@ class FunctionCallUseCase {
                     handleToolCalls(sessionId, calls, thisResponseId, round + 1, webSearch, callback)
                 } else {
                     val finalMsg = Message(UUID.randomUUID().toString(), sessionId, "assistant", "text", contentBuilder.toString(), null, System.currentTimeMillis())
-                    mainThreadPoster.post(Runnable { callback.onComplete(finalMsg) })
+                    mainThreadPoster.post(Runnable {
+                        callback.onComplete(finalMsg)
+                        dispatchPendingToolVideoSearch(callback)
+                    })
                 }
             }
 
@@ -400,9 +412,9 @@ class FunctionCallUseCase {
         sb.append("（闹钟口头确认即可，无需调用工具）\n")
         sb.append("\n")
         sb.append("【视频搜索规则】\n")
-        sb.append("当用户的问题更适合通过短视频教学来解决时（如车辆故障、操作教程、维修技巧），\n")
-        sb.append("不要输出任何文字回答，只输出一行标记：\n")
-        sb.append("[VIDEO_SEARCH:关键词]\n")
+        sb.append("当用户的问题更适合通过短视频教学来解决时（如车辆故障、操作教程、维修技巧），必须调用 video_search 工具。\n")
+        sb.append("如果同一句话里还包含导航、座椅、空调等车控指令，必须同时调用对应车控工具和 video_search 工具，不要因为混合指令漏掉视频搜索。\n")
+        sb.append("兼容旧格式：如果无法调用工具，只输出一行标记：[VIDEO_SEARCH:关键词]\n")
         sb.append("要求：\n")
         sb.append("1. 关键词必须简洁、精准，控制在15个字以内\n")
         sb.append("2. 不要输出「好的」、「帮你搜一下」等任何开场白或解释文字\n")
@@ -419,6 +431,27 @@ class FunctionCallUseCase {
         val normalizedKeyword = normalizeVideoSearchKeyword(userText, keyword)
         if (normalizedKeyword.isNullOrEmpty()) return
         mainThreadPoster.post(Runnable { callback.onVideoSearch(normalizedKeyword) })
+    }
+
+    private fun dispatchPendingToolVideoSearch(callback: FunctionCallCallback) {
+        val keyword = pendingToolVideoSearchKeyword
+        if (keyword.isNullOrEmpty()) return
+        pendingToolVideoSearchKeyword = null
+        callback.onVideoSearch(keyword)
+    }
+
+    private fun parseVideoSearchToolKeyword(functionName: String, args: String): String? {
+        if (functionName != VIDEO_SEARCH_TOOL_NAME) return null
+        return try {
+            val obj = gson.fromJson(args, JsonObject::class.java)
+            if (obj != null && obj.has("keyword") && obj.get("keyword").isJsonPrimitive) {
+                normalizeVideoSearchKeyword("车", obj.get("keyword").asString)
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun normalizeVideoSearchKeyword(userText: String?, keyword: String?): String? {
@@ -455,6 +488,7 @@ class FunctionCallUseCase {
     companion object {
         private const val TAG = "FunctionCall"
         private const val MAX_TOOL_ROUNDS = 5
+        private const val VIDEO_SEARCH_TOOL_NAME = "video_search"
         private const val TOOL_RESULT_SUMMARY_INSTRUCTIONS = "根据已执行的工具调用结果，用一句话向用户汇报结果。不要再调用任何工具。"
         private val VIDEO_SEARCH_PATTERN = Pattern.compile("\\[VIDEO_SEARCH:([^\\]]+)\\]", Pattern.CASE_INSENSITIVE)
     }

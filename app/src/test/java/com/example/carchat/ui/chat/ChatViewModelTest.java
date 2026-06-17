@@ -232,6 +232,32 @@ public class ChatViewModelTest {
     }
 
     @Test
+    public void onVideoSearch_afterFinalReply_appendsVideoCardWithoutReplacingFinalReply() {
+        viewModel.setCurrentSession("session-1");
+        viewModel.sendText("导航到黄鹤楼，打开座椅按摩，我的车子怎么不制热");
+
+        verify(functionCallUseCase).execute(
+            eq("session-1"), nullable(String.class), eq("导航到黄鹤楼，打开座椅按摩，我的车子怎么不制热"), eq("text"), eq(false), callbackCaptor.capture());
+
+        FunctionCallUseCase.FunctionCallCallback callback = callbackCaptor.getValue();
+        Message finalMsg = new Message(
+            "final-1", "session-1", "assistant", "text",
+            "已为你规划路线并打开座椅按摩", null, System.currentTimeMillis()
+        );
+        callback.onComplete(finalMsg);
+        callback.onVideoSearch("汽车空调不制热排查");
+
+        List<Message> messages = viewModel.getMessages().getValue();
+        assertNotNull(messages);
+        assertEquals(4, messages.size());
+        assertEquals("已为你规划路线并打开座椅按摩", messages.get(1).getContent());
+        assertEquals("text", messages.get(2).getContentType());
+        assertEquals("已为您找到以下视频结果", messages.get(2).getContent());
+        assertEquals("video_search", messages.get(3).getContentType());
+        assertEquals("汽车空调不制热排查", messages.get(3).getContent());
+    }
+
+    @Test
     public void onStreamContent_appendsToAssistantMessage() throws InterruptedException {
         viewModel.setCurrentSession("session-1");
         viewModel.sendText("Hello");

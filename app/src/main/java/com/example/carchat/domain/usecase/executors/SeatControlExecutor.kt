@@ -23,6 +23,7 @@ class SeatControlExecutor @Inject constructor(
             "cooling" -> state.setSeatHeating(position, 0)
             "fold" -> state.setSeatPosition(position, "收起")
             "unfold" -> state.setSeatPosition(position, "标准")
+            "massage" -> state.setSeatPosition(position, "按摩中")
             else -> return ToolResult(null, "seat_control", ToolResult.Status.ERROR, "不支持的操作: " + action)
         }
 
